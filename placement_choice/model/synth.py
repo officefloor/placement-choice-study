@@ -57,7 +57,9 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
         stage = cp / t.checkpoints
         for k, c in classes.items():
             class_rows.append({"cp_from": cp, "cp_to": cp, "cls": k, "path": k + ".java", "type": k.split("/")[-1],
-                               "methods": 1, "size": c["size"], "handler": c["handler"]})
+                               "methods": 1, "size": c["size"], "handler": c["handler"],
+                               # encapsulation and link weight for H10's code path: they grow with what is bound
+                               "fields": len(c["members"]), "link_weight": 2 * c["mass"] + len(c["members"])})
         units.append({"cp": cp, "commit": f"c{cp}", "parent": f"c{cp - 1}", "label": f"p{cp}", "noop": False, "date": "",
                       "type": "mutative" if mutative else "additive", "mutates": " ".join(map(str, mutates)),
                       "problem": f"p{cp}", "endpoints": t.handlers,

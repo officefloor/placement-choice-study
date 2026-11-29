@@ -49,29 +49,28 @@ def held_out(c: Cluster) -> list:
     return [ch for ch in c.choices if ch.cp >= c.split_cp and not ch.born and ch.cls in have]
 
 
-def score_where(clusters: list[Cluster], fits: dict[str, fitting.Fit | None]) -> dict[str, float]:
-    """Mean held-out log probability per choice, per model (features frozen at the split)."""
-    out = {}
-    for name, fit in fits.items():
-        total, n = 0.0, 0
-        for c in clusters:
-            ho = held_out(c)
-            if not ho:
-                continue
-            if fit is None:
-                X = np.zeros((len(c.snapshot["cand"]), 0))
-                beta = np.zeros(0)
-            else:
-                X = _snapshot_X(c, fit.names)
-                beta = fit.beta
-            z = X @ beta
+def score_where(clusters: list[Cluster], fits: dict[str, fitting.Fit | None]) -> dict:
+    """Per model, the mean held-out log probability per choice (features frozen at the split), and per
+    chain its sum and count (``per_cluster``), so intervals can resample chains."""
+    per: dict[str, dict[str, list[float]]] = {}
+    for c in clusters:
+        ho = held_out(c)
+        if not ho:
+            continue
+        idx = {k: i for i, k in enumerate(c.snapshot["cand"])}
+        row = {}
+        for name, fit in fits.items():
+            z = _snapshot_X(c, fit.names) @ fit.beta if fit is not None else np.zeros(len(c.snapshot["cand"]))
             lse = z.max() + math.log(np.exp(z - z.max()).sum())
-            idx = {k: i for i, k in enumerate(c.snapshot["cand"])}
-            for ch in ho:
-                total += z[idx[ch.cls]] - lse
-                n += 1
-        out[name] = total / n if n else None
+            row[name] = [float(sum(z[idx[ch.cls]] - lse for ch in ho)), len(ho)]
+        per[c.name] = row
+    out = {}
+    for name in fits:
+        tot = sum(v[name][0] for v in per.values())
+        n = sum(v[name][1] for v in per.values())
+        out[name] = tot / n if n else None
     out["n_choices"] = sum(len(held_out(c)) for c in clusters)
+    out["per_cluster"] = per
     return out
 
 
@@ -164,6 +163,7 @@ def score_crossing(clusters: list[Cluster], model: parts.Model | None, rng, n_si
     out = {"horizon": model.horizon, "classes": len(keys), "crossing": int(sum(y))}
     sim = simulate_crossing(clusters, model, rng, n_sims)
     out["forces"] = auc([sim.get(k, 0.0) for k in keys], y)
+    out["scores"] = []                      # per class: chain, label and every score, for intervals
     feats = {}
     for c in clusters:
         if c.snapshot is None:
@@ -172,7 +172,32 @@ def score_crossing(clusters: list[Cluster], model: parts.Model | None, rng, n_si
             feats[(c.name, k)] = {f: float(v[i]) for f, v in c.snapshot["feats"].items()}
     for m in ["size"] + METRICS:
         out[m if m != "size" else "size alone"] = auc([feats[k].get(m, 0.0) for k in keys], y)
+    for k, lab in zip(keys, y):
+        out["scores"].append({"cluster": k[0], "class": k[1], "crossed": lab, "forces": sim.get(k, 0.0),
+                              **{(m if m != "size" else "size alone"): feats[k].get(m, 0.0) for m in ["size"] + METRICS}})
     return out
+
+
+def where_draw(per: dict, names: list[str]) -> dict[str, float | None]:
+    """Mean held-out log probability per model over the chains given (a resample may repeat a chain)."""
+    out = {}
+    for m in {k for v in per.values() for k in v}:
+        tot = sum(per[c][m][0] for c in names if c in per)
+        n = sum(per[c][m][1] for c in names if c in per)
+        out[m] = tot / n if n else None
+    return out
+
+
+def crossing_draw(scores: list[dict], names: list[str]) -> dict[str, float | None]:
+    """AUC per score over the classes of the chains given (a resample repeats a chain's classes)."""
+    by: dict[str, list[dict]] = {}
+    for s in scores:
+        by.setdefault(s["cluster"], []).append(s)
+    rows = [s for c in names for s in by.get(c, [])]
+    if not rows:
+        return {}
+    y = [s["crossed"] for s in rows]
+    return {k: auc([s[k] for s in rows], y) for k in rows[0] if k not in ("cluster", "class", "crossed")}
 
 
 # ---- S3: forces first, shape follows ----

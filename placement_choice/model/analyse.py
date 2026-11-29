@@ -21,7 +21,7 @@ import numpy as np
 
 from .. import manifest, paths, registry
 from . import forecast, parts
-from .data import FORCES, SHAPE, Cluster, arms_of, load_dataset, load_relevance
+from .data import FORCES, SHAPE, Cluster, arms_of, load_dataset, load_relevance, simple
 
 OUT = paths.RESULTS / "model"
 GAIN = "metrics' gain over forces"
@@ -63,6 +63,31 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
         out[f"new positions per problem [{a}]"] = float(np.mean(added)) if added else None
         top3 = [parts.concentration([c.cls for c in x.choices])["top3"] for x in cl]
         out[f"top-3 share [{a}]"] = float(np.mean(top3)) if top3 else None
+        first, later = handler_first(cl)
+        out[f"H6 first problem into its handler [{a}]"], out[f"H6 later problems into their handler [{a}]"] = first, later
+        out[f"H6 fall after the first problem [{a}]"] = first - later if first is not None and later is not None else None
+        out[f"handlers at the end [{a}]"] = float(np.mean([handlers_at_end(x) for x in cl]))
+    horizons = {}
+    if len(names) == 2 and all(arms.get(a) for a in names):
+        both = arms[names[0]] + arms[names[1]]
+        h = parts.horizon(parts.fit_forcing(both), both, share)
+        horizons = {a: h for a in names}
+    else:
+        horizons = {a: parts.horizon(fits[a][1], arms[a], share) for a in fits}
+    for a, h in horizons.items():
+        g = growth(arms[a], h)
+        for k, v in g.items():
+            out[f"{k} [{a}]"] = v
+        out[f"H10 fill ratio [{a}]"] = (g["fields gained per choice, black holes"] / g["fields gained per choice, others"]
+                                        if g["fields gained per choice, black holes"] is not None
+                                        and g["fields gained per choice, others"] else None)
+        out[f"H10 link-weight ratio [{a}]"] = (g["link weight gained per choice, black holes"]
+                                               / g["link weight gained per choice, others"]
+                                               if g["link weight gained per choice, black holes"] is not None
+                                               and g["link weight gained per choice, others"] else None)
+        per = [p["past"] / handlers_at_end(x) for p, x in zip(parts.past_horizon(arms[a], h)["per_chain"], arms[a])
+               if handlers_at_end(x)] if math.isfinite(h) else []
+        out[f"past horizon per handler [{a}]"] = float(np.mean(per)) if per else None
     if len(names) == 2 and all(arms.get(a) for a in names):
         A, B = names
         bf = parts.fit_birth_arms(arms[A], arms[B])
@@ -81,7 +106,66 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
         out["S1 amount ratio"] = na / nb if na and nb else None
         ta, tb = out.get(f"top-3 share [{A}]"), out.get(f"top-3 share [{B}]")
         out["S1 concentration ratio"] = ta / tb if ta and tb else None
+        qa, qb = out.get(f"past horizon per handler [{A}]"), out.get(f"past horizon per handler [{B}]")
+        out["H14 planets per handler ratio"] = qa / qb if qa is not None and qb else None
     return out
+
+
+def handlers_at_end(c: Cluster) -> int:
+    """The handler classes at the chain's last unit."""
+    return len(str(c.units.get(c.last, {}).get("handlers") or "").split())
+
+
+def handler_first(clusters: list[Cluster]) -> tuple[float | None, float | None]:
+    """H6, read per handler (PLAN.md §6): for each handler class, the additive problems the relevance
+    judge (D5) ties to it, in order; the share whose new lines went into the handler at its first such
+    problem, and at the later ones. None where relevance was not judged."""
+    first, later = [], []
+    for c in clusters:
+        by_cp: dict[int, set[str]] = {}
+        for ch in c.choices:
+            by_cp.setdefault(ch.cp, set()).add(simple(ch.cls))
+        seen: dict[str, int] = {}
+        for cp in sorted(c.units):
+            u = c.units[cp]
+            rel = u.get("_relevant")
+            if rel is None or u.get("type") == "mutative":
+                continue
+            for hname in sorted(set(str(u.get("handlers") or "").split()) & set(rel)):
+                k = seen.get(hname, 0)
+                (first if k == 0 else later).append(hname in by_cp.get(cp, set()))
+                seen[hname] = k + 1
+    m = lambda xs: float(np.mean(xs)) if xs else None
+    return m(first), m(later)
+
+
+def growth(clusters: list[Cluster], h: float) -> dict[str, float | None]:
+    """H10: per receiving class with at least two class choices, the fields its encapsulation gained
+    and the link weight it gained, per class choice, from its first choice to the end; the mean over
+    black holes (sinew at the end past the horizon h) and over the other receiving classes."""
+    acc = {"black": {"f": [], "l": []}, "other": {"f": [], "l": []}}
+    for c in clusters:
+        counts: dict[str, list[int]] = {}
+        for ch in c.choices:
+            counts.setdefault(ch.cls, []).append(ch.cp)
+        for cls, cps in counts.items():
+            ser = (c.series or {}).get(cls)
+            if len(cps) < 2 or not ser:
+                continue
+            f0 = l0 = 0.0
+            for cp, f, l in ser:
+                if cp <= min(cps):
+                    f0, l0 = f, l
+            _, f1, l1 = ser[-1]
+            g = acc["black" if math.isfinite(h) and c.sinew_end.get(cls, 0) >= h else "other"]
+            g["f"].append((f1 - f0) / len(cps))
+            g["l"].append((l1 - l0) / len(cps))
+    m = lambda xs: float(np.mean(xs)) if xs else None
+    return {"fields gained per choice, black holes": m(acc["black"]["f"]),
+            "fields gained per choice, others": m(acc["other"]["f"]),
+            "link weight gained per choice, black holes": m(acc["black"]["l"]),
+            "link weight gained per choice, others": m(acc["other"]["l"]),
+            "black holes with two or more choices": len(acc["black"]["f"])}
 
 
 def handler_shares(clusters: list[Cluster]) -> tuple[float | None, float | None]:
@@ -199,10 +283,22 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
             "above", 1.0, "paper A", note="common horizon fitted on both arms (D2)")
         for a in names:
             row("H5", f"mutative new lines go home [{a}]", f"mutative into home [{a}]", "describe", None, "secondary")
-            row("H6", f"additive into handlers, first half [{a}]", f"handler share early [{a}]", "describe", None, "secondary")
-            row("H6", f"additive into handlers, second half [{a}]", f"handler share late [{a}]", "describe", None, "secondary")
+            row("H6", f"per handler: its first problem's new lines go into it [{a}]",
+                f"H6 first problem into its handler [{a}]", "describe", None, "secondary", note="needs relevance (D5)")
+            row("H6", f"per handler: later problems' new lines go into it [{a}]",
+                f"H6 later problems into their handler [{a}]", "describe", None, "secondary", note="needs relevance (D5)")
+            row("H6", f"per handler: the fall after the first problem [{a}]", f"H6 fall after the first problem [{a}]",
+                "above", 0.0, "secondary", note="predicted above 0 in OfficeFloor, about 0 in Spring")
+            row("H6", f"additive into handlers, first half of the stream [{a}]", f"handler share early [{a}]",
+                "describe", None, "secondary", note="the per-stage reading, beside it")
+            row("H6", f"additive into handlers, second half of the stream [{a}]", f"handler share late [{a}]",
+                "describe", None, "secondary")
             row("H7", f"the loop: sinew gained, forced minus chosen [{a}]", f"loop gain forced − chosen [{a}]",
                 "above", 0.0, "secondary")
+        enough = all((point.get(f"handlers at the end [{a}]") or 0) >= 10 for a in names)
+        row("H14", f"planets per handler: classes past the horizon per handler, {A} over {B}",
+            "H14 planets per handler ratio", "below" if enough else "describe", 1.0, "secondary",
+            note="testable where each arm has at least 10 handlers" + ("" if enough else ": not testable here"))
         row("S1", f"amount of new code per problem, {A} over {B}", "S1 amount ratio", "describe", None, "secondary",
             note="inside 0.8 to 1.25 for 'same amount'")
         row("S1", f"top-3 concentration, {A} over {B}", "S1 concentration ratio", "describe", None, "secondary",
@@ -210,26 +306,47 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
     else:
         row("H11/H13", "sinew forces in histories: sinew slope", "sinew slope [history]", "above", 0.0, "secondary")
         row("—", "loop: sinew gained, forced minus chosen", "loop gain forced − chosen [history]", "above", 0.0, "secondary")
+    for a in names:
+        row("H10", f"black holes fill their encapsulation faster: fields gained per choice, over others' [{a}]",
+            f"H10 fill ratio [{a}]", "above", 1.0, "secondary")
+        row("H10", f"black holes add link weight faster: link weight gained per choice, over others' [{a}]",
+            f"H10 link-weight ratio [{a}]", "above", 1.0, "secondary")
+    margin = float(settings.get("forecast_margin", 0.01))
+    for a in names:
+        row("S2", f"where code goes: forces minus the best metric, log probability per choice [{a}]",
+            f"S2 forces minus best metric [{a}]", "above", 0.0, "paper B")
+        row("S2", f"adds little: the metrics' gain over the forces [{a}]", f"S2 metrics' gain [{a}]", "below", margin,
+            "paper B", note=f"margin {margin} (D8)")
+        row("S2", f"crossing the horizon: forces' AUC minus the best metric's [{a}]", f"S2 AUC forces minus best metric [{a}]",
+            "above", 0.0, "paper B")
+        row("H12", f"forecasting the black hole: forces' AUC minus size alone's [{a}]", f"H12 AUC forces minus size [{a}]",
+            "above", 0.0, "paper B")
+        row("H12", f"forecasting the black hole: forces' AUC minus the hotspot's [{a}]", f"H12 AUC forces minus hotspot [{a}]",
+            "above", 0.0, "paper B")
     holm(rows, "paper A")
+    holm(rows, "paper B")
     return rows
 
 
 def holm(rows: list[dict], family: str, alpha: float = 0.05) -> None:
-    """Holm's step-down over the family's p-values (H3's two slopes count once, by the larger p)."""
+    """Holm's step-down over the family's hypotheses. A hypothesis read on several rows (H3's two slopes,
+    S2's three parts, H12's two baselines, one per arm) counts once, by its largest p: it passes only if
+    all its parts do."""
     fam = [r for r in rows if r["family"] == family and r["p"] is not None]
     if not fam:
         return
-    order = sorted(fam, key=lambda r: r["p"])
+    worst: dict[str, float] = {}
+    for r in fam:
+        worst[r["hypothesis"]] = max(worst.get(r["hypothesis"], 0.0), r["p"])
+    order = sorted(worst.items(), key=lambda kv: kv[1])
     m = len(order)
-    stop = False
-    for i, r in enumerate(order):
+    decided, stop = {}, False
+    for i, (h, p) in enumerate(order):
         thr = alpha / (m - i)
-        r["holm_threshold"] = thr
-        if stop or r["p"] > thr:
-            stop = True
-            r["holm"] = "not rejected"
-        else:
-            r["holm"] = "rejected"
+        stop = stop or p > thr
+        decided[h] = ("not rejected" if stop else "rejected", thr)
+    for r in fam:
+        r["holm"], r["holm_threshold"] = decided[r["hypothesis"]]
 
 
 # ---------------------------------------------------------------- simulation and H8, H9
@@ -271,10 +388,13 @@ def shape_pull(ds: dict, arms: dict[str, list[Cluster]]) -> dict:
     return out
 
 
-def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: int) -> dict:
+def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: int, B: int) -> tuple[dict, dict, dict]:
+    """The forecasts per arm, and the S2 and H12 statistics with their bootstrap draws. The models are
+    fitted once on the training parts; the intervals resample chains (or repositories) over their
+    held-out scores. The best metric is the one best on the whole data, kept fixed in every draw."""
     rng = np.random.default_rng(seed)
     share = float(settings["horizon_share"])
-    out = {}
+    out, point, draws = {}, {}, {}
     for a, cl in arms.items():
         train = [c.training() for c in cl]
         specs = forecast.model_specs(forces_for(ds, cl))
@@ -282,15 +402,36 @@ def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: in
         where = forecast.score_where(cl, fits)
         model = parts.build(train, forces_for(ds, cl), share)
         cross = forecast.score_crossing(cl, model, rng, int(settings.get("simulations", 200)) // 4 or 10)
-        best_metric = max((v for k, v in where.items() if k in forecast.METRICS + ["metrics"] and v is not None),
-                          default=None)
-        out[a] = {"where": where, "crossing": cross, "s3": forecast.cross_lag(cl),
-                  "forces minus best metric": (where["forces"] - best_metric) if where.get("forces") is not None
-                  and best_metric is not None else None,
-                  "metrics' gain over forces": (where["forces + metrics"] - where["forces"])
-                  if where.get("forces + metrics") is not None and where.get("forces") is not None else None,
-                  "margin": settings.get("forecast_margin")}
-    return out
+        metric_names = forecast.METRICS + ["metrics"]
+        best_where = max((k for k in metric_names if where.get(k) is not None), key=lambda k: where[k], default=None)
+        best_auc = max((k for k in forecast.METRICS if cross.get(k) is not None), key=lambda k: cross[k], default=None)
+
+        def stat(w: dict, c: dict) -> dict:
+            f = w.get("forces")
+            return {
+                f"S2 forces minus best metric [{a}]": f - w[best_where] if f is not None and best_where and w.get(best_where) is not None else None,
+                f"S2 metrics' gain [{a}]": w["forces + metrics"] - f if f is not None and w.get("forces + metrics") is not None else None,
+                f"S2 AUC forces minus best metric [{a}]": c["forces"] - c[best_auc] if c.get("forces") is not None and best_auc and c.get(best_auc) is not None else None,
+                f"H12 AUC forces minus size [{a}]": c["forces"] - c["size alone"] if c.get("forces") is not None and c.get("size alone") is not None else None,
+                f"H12 AUC forces minus hotspot [{a}]": c["forces"] - c["changes"] if c.get("forces") is not None and c.get("changes") is not None else None,
+            }
+
+        names = [c.name for c in cl]
+        point.update(stat({k: v for k, v in where.items() if k not in ("per_cluster", "n_choices")},
+                          {k: v for k, v in cross.items() if k not in ("scores",)}))
+        for _ in range(B):
+            pick = [names[i] for i in rng.integers(len(names), size=len(names))]
+            w = forecast.where_draw(where["per_cluster"], pick)
+            c = forecast.crossing_draw(cross.get("scores", []), pick)
+            for k, v in stat(w, c).items():
+                if v is not None and math.isfinite(v):
+                    draws.setdefault(k, []).append(float(v))
+        out[a] = {"where": {k: v for k, v in where.items() if k != "per_cluster"}, "where_per_cluster": where["per_cluster"],
+                  "crossing": cross, "s3": forecast.cross_lag(cl), "best metric (where)": best_where,
+                  "best metric (crossing)": best_auc,
+                  "forces minus best metric": point.get(f"S2 forces minus best metric [{a}]"),
+                  GAIN: point.get(f"S2 metrics' gain [{a}]"), "margin": settings.get("forecast_margin")}
+    return out, point, draws
 
 
 # ---------------------------------------------------------------- the report
@@ -372,9 +513,14 @@ def report(ds: dict, out: Path, point: dict, hyp: list[dict], fits: dict, sim: d
                                                                  if k != "changes"))
             s3 = v["s3"]
             L += ["", f"S3: {s3}", ""]
-    L += ["## Not read here", "", "- H10 (black holes fill their encapsulation and add link weight faster): the encapsulation "
-          "and link-weight measures are not built in this pipeline yet.", "- H14 (planets per handler): needs at least "
-          "10 handlers an arm; read on the ui runs.", ""]
+    L += ["## How some rows are read", "",
+          "- H6 per handler needs the relevance judge (D5): without it those rows are not estimable, and the per-stage "
+          "rows stand beside them.",
+          "- H10's black holes are the receiving classes whose sinew reached the horizon (common to both arms where "
+          "there are two); classes need two or more class choices to have a rate.",
+          "- H14 is read only where each arm averages at least 10 handlers at the end (not petclinic: one endpoint).",
+          "- S2 and H12: the models are fitted once on the training parts; the intervals resample chains or repositories "
+          "over their held-out scores (the fits are not redone in each draw).", ""]
     text = "\n".join(L) + "\n"
     (out / "REPORT.md").write_text(text)
     return text
@@ -400,6 +546,11 @@ def analyse(name: str, B: int | None = None, skip_forecast: bool = False) -> Pat
                   "forced": sum(ch.forced for c in cl for ch in c.choices)} for a, cl in arms.items()}
     point = stats(ds, arms, settings)
     draws = bootstrap(lambda x: stats(ds, x, settings), arms, B, seed)
+    fc = {}
+    if not skip_forecast:
+        fc, fpoint, fdraws = forecasts(ds, arms, settings, seed + 2, B)
+        point.update(fpoint)
+        draws.update(fdraws)
     hyp = hypotheses(ds, point, draws, settings, registered)
     share = float(settings["horizon_share"])
     fits = {}
@@ -414,7 +565,6 @@ def analyse(name: str, B: int | None = None, skip_forecast: bool = False) -> Pat
                                  "forcing": f.converged if f else None}}
     sim = simulation(ds, arms, settings, seed + 1) if ds["kind"] == "chains" else {}
     shp = shape_pull(ds, arms)
-    fc = {} if skip_forecast else forecasts(ds, arms, settings, seed + 2)
     dump = lambda p, x: (out / p).write_text(json.dumps(x, indent=1, default=_json) + "\n")
     dump("point.json", point)
     dump("hypotheses.json", hyp)

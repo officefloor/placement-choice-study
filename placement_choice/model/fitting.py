@@ -231,4 +231,5 @@ def logit(X: np.ndarray, y: np.ndarray, cluster: np.ndarray, names: list[str]) -
 
 
 def predict_logit(fit: Fit, X: np.ndarray) -> np.ndarray:
-    return 1 / (1 + np.exp(-(np.asarray(X, float) @ fit.beta)))
+    from scipy.special import expit
+    return expit(np.asarray(X, float) @ fit.beta)

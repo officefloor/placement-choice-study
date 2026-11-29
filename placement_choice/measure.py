@@ -37,7 +37,7 @@ from pathlib import Path
 
 from . import chains, gitio, lines, manifest, paths, registry, stream, tools
 
-MEASURE_VERSION = 1
+MEASURE_VERSION = 2          # 2: the encapsulation and link weight of each class (H10), bystanders
 REPLACEMENT_SHARE = 0.5       # a host whose added positions are at least half moved code is a re-placement
 STUCK = ("not_slimmable", "slimmable_with_record")
 OUT = paths.RESULTS / "measure"
@@ -284,6 +284,33 @@ def coupling(places: dict[str, dict]) -> dict[str, dict]:
     return out
 
 
+def encapsulation(places: dict[str, dict]) -> dict[str, dict]:
+    """Per class key, what its encapsulation holds and how tightly it is linked (H10):
+
+    - fields: every field (state, injected dependencies, constants); state_fields: those holding state
+    - private_members: private fields and methods (what no other class can reach)
+    - state_links: (method, state field) pairs where a method of the class uses its own state
+    - link_weight: calls out + calls in (``coupling``) + state links
+    """
+    out: dict[str, dict] = {}
+    for p, f in places.items():
+        for c in f.get("classes", []):
+            k = class_key(p, c["name"])
+            fields = c.get("fields") or {}
+            out[k] = {"fields": len(fields), "state_fields": len(c.get("state") or []),
+                      "private_members": sum(1 for a in fields.values() if a == "private"), "state_links": 0,
+                      "_state": set(c.get("state") or [])}
+    for p, f in places.items():
+        for m in f.get("methods", []):
+            k = class_key(p, m["type"])
+            if k in out:
+                out[k]["private_members"] += m.get("access") == "private"
+                out[k]["state_links"] += len(set(m.get("own") or []) & out[k]["_state"])
+    for v in out.values():
+        v.pop("_state")
+    return out
+
+
 # ---------------------------------------------------------------- forced: could another class hold it?
 
 def choice_class(r: dict, members_field: list[str], injected: list[str], members_method: list[str],
@@ -316,6 +343,9 @@ def placement_rows(records: list[dict], places_at: dict[str, dict], intruded: di
         ti = sorted({v for x in runs for v in x.get("binding_field_injected", [])})
         tc = sorted({v for x in runs for v in x["binding_class_method"]})
         tm = sorted({v for x in runs for v in x["binding_method"]})
+        # bystanders: the fields of the class visible to the added code that it does not use (H10)
+        visible = max((sum(x.get("vis_fields") or [0]) for x in runs), default=0)
+        used = len({v for x in runs for v in x.get("need_field_names", [])})
         moved = r["moved_rm"] + r["moved_text"]
         replacement = r["added"] > 0 and moved / r["added"] >= REPLACEMENT_SHARE
         edits = sum(1 for x in runs if x["replaces"] > 0)
@@ -335,6 +365,7 @@ def placement_rows(records: list[dict], places_at: dict[str, dict], intruded: di
             "choice_class": "" if cc is None else cc, "forced": cc == 0,
             "binding_method": len(tm), "binding_class": len(tf) + len(tc),
             "members": " ".join(tf + [m + "()" for m in tc]),
+            "fields_visible": visible, "bystanders": max(0, visible - used),
         })
     return rows
 
@@ -379,6 +410,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
         places_at[u.tag] = places
         shaped = class_shape(shapes, text_of)
         coup = coupling(places)
+        enc = encapsulation(places)
         handlers = set(handlers_of(u)) if handlers_of else set()
         quality = {}
         if u.tag in read_at:
@@ -394,8 +426,10 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
                    **{c: s[c] for c in ("methods", "size", "largest_share", "s1_long", "s2_stuck", "s3_junctions",
                                         "s4_outliers", "s4_max_z", "s5_gini", "cognitive")},
                    **coup.get(k, {"calls_out": 0, "calls_in": 0}),
+                   **{c: enc.get(k, {}).get(c, 0) for c in ENCAPSULATION},
                    **{c: quality.get(k, {}).get(c, "") for c in QUALITY},
                    "handler": simple(s["type"]) in handlers}
+            row["link_weight"] = row["calls_out"] + row["calls_in"] + row["state_links"]
             values = tuple(row.values())
             o = open_rows.get(k)
             if o is not None and o["_values"] == values and o["cp_to"] == prev_n:
@@ -424,13 +458,16 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
     return {"units": len(units), "placements": len(placements), "class_rows": len(class_rows)}
 
 
+ENCAPSULATION = ("fields", "state_fields", "private_members", "state_links")
 QUALITY = ("ck_cbo", "ck_wmc", "ck_rfc", "ck_lcom_star", "ck_tcc", "ck_fanin", "ck_fanout",
            "pmd_god_class", "pmd_data_class")
 PLACEMENT_FIELDS = ["cp", "cls", "path", "type", "signature", "host_new", "class_new", "injected", "pre_positions",
                     "added", "moved", "removed", "edits", "replacement", "placed", "intrudes", "new_lines_simple",
-                    "new_lines", "choice_class", "forced", "binding_method", "binding_class", "members"]
+                    "new_lines", "choice_class", "forced", "binding_method", "binding_class", "members",
+                    "fields_visible", "bystanders"]
 CLASS_FIELDS = ["cp_from", "cp_to", "cls", "path", "type", "methods", "size", "largest_share", "s1_long", "s2_stuck",
                 "s3_junctions", "s4_outliers", "s4_max_z", "s5_gini", "cognitive", "calls_out", "calls_in",
+                *ENCAPSULATION, "link_weight",
                 *QUALITY, "handler"]
 SINEW_FIELDS = ["cp", "cls", "sinew", "gained", "changes"]
 

@@ -39,7 +39,7 @@ CARRIED = ["ck_cbo", "ck_wmc", "ck_rfc", "ck_lcom_star", "ck_tcc", "ck_fanin", "
            "pmd_data_class"]
 NUMERIC = ["size", "methods", "largest_share", "s1_long", "s2_stuck", "s3_junctions", "s4_outliers", "s4_max_z",
            "s5_gini", "cognitive", "calls_out", "calls_in", "ck_cbo", "ck_wmc", "ck_rfc", "ck_lcom_star", "ck_tcc",
-           "ck_fanin", "ck_fanout"]
+           "ck_fanin", "ck_fanout", "fields", "state_fields", "private_members", "state_links", "link_weight"]
 
 
 def transform(name: str, v: np.ndarray) -> np.ndarray:
@@ -88,12 +88,13 @@ class Cluster:
     added: dict[int, int]                     # unit -> positions of new lines placed
     units: dict[int, dict]
     split_cp: int | None = None               # the first unit of the held-out part (D8)
+    series: dict | None = None                # class -> [(unit, fields, link_weight)], H10
     snapshot: dict | None = None              # every class at split_cp, features as they stood
 
     def training(self) -> "Cluster":
         """The cluster up to the split: its choices before split_cp."""
         return Cluster(self.name, self.arm, self.last, [c for c in self.choices if c.cp < (self.split_cp or 10**9)],
-                       self.sinew_end, self.sinew_at, self.start, self.added, self.units)
+                       self.sinew_end, self.sinew_at, self.start, self.added, self.units, series=self.series)
 
 
 def _bool(x) -> bool:
@@ -206,6 +207,8 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
             first_cp = cp
         names = sorted(cands)
         rel = relevance.get(problem, set())
+        if cp in units:
+            units[cp]["_relevant"] = rel if relevance else None      # D5, for H6 read per handler
         base = {
             "mass": np.array([mass.get(n, 0) for n in names], float),
             "size": np.array([_num(cands[n]["size"]) for n in names]),
@@ -248,7 +251,11 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
         for n in start:
             start[n]["handler"] = start[n]["handler"] or simple(n) in hs
     sinew_end = {c: s[-1][1] for c, s in sinew_at.items()}
-    return Cluster(str(d), arm, last, choices, sinew_end, sinew_at, start, added, units, split_cp, snapshot)
+    series: dict[str, list[tuple[int, float, float]]] = {}
+    for r in sorted(class_rows, key=lambda r: int(r["cp_from"])):
+        series.setdefault(r["cls"], []).append((int(r["cp_from"]), _num(r.get("fields")), _num(r.get("link_weight"))))
+    return Cluster(str(d), arm, last, choices, sinew_end, sinew_at, start, added, units, split_cp=split_cp,
+                   snapshot=snapshot, series=series)
 
 
 def load_dataset(ds: dict, settings: dict, relevance: dict | None = None, seed: int = 0) -> dict[str, list[Cluster]]:
