@@ -1,0 +1,209 @@
+"""Forecasts (PLAN.md §6, paper B): forces against shape and quality metrics.
+
+Each chain or history is split at ``forecast_split`` of its units (D8). Every model is fitted on the
+choices before the split, then forecasts the rest **from the split**: with each class's forces and
+metrics frozen as they stood there, among the classes that existed there.
+
+- **Where code goes (S2):** the mean log probability per held-out choice into a class that existed at
+  the split. Models: the forces; size alone; each shape and quality metric alone; all metrics; forces
+  and metrics together ("adds little": the gain of the metrics over the forces, below the margin).
+- **Which classes cross the horizon (S2, H12):** the classes below the horizon at the split, labelled
+  by whether their sinew reached it by the end. The forces' score is the share of simulated futures
+  (from the split, with the fitted model) in which the class crosses; each metric's score is its value
+  at the split; the baselines are size alone and the change-frequency hotspot. AUC each.
+- **S3:** across classes alive at the split and the end, whether forces at the split predict shape at
+  the end (given shape at the split) better than shape at the split predicts forces at the end.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import Counter
+
+import numpy as np
+
+from . import fitting, parts
+from .data import FORCES, HOTSPOT, QUALITY, SHAPE, Cluster, transform
+
+METRICS = SHAPE + QUALITY + HOTSPOT
+
+
+def model_specs(forces: list[str]) -> dict[str, list[str]]:
+    specs = {"forces": list(forces), "size alone": ["size"]}
+    for m in METRICS:
+        specs[m] = [m]
+    specs["metrics"] = list(METRICS)
+    specs["forces + metrics"] = list(forces) + list(METRICS)
+    return specs
+
+
+def _snapshot_X(c: Cluster, features: list[str]) -> np.ndarray:
+    s = c.snapshot
+    return np.column_stack([transform(f, s["feats"][f]) for f in features])
+
+
+def held_out(c: Cluster) -> list:
+    if c.snapshot is None:
+        return []
+    have = set(c.snapshot["cand"])
+    return [ch for ch in c.choices if ch.cp >= c.split_cp and not ch.born and ch.cls in have]
+
+
+def score_where(clusters: list[Cluster], fits: dict[str, fitting.Fit | None]) -> dict[str, float]:
+    """Mean held-out log probability per choice, per model (features frozen at the split)."""
+    out = {}
+    for name, fit in fits.items():
+        total, n = 0.0, 0
+        for c in clusters:
+            ho = held_out(c)
+            if not ho:
+                continue
+            if fit is None:
+                X = np.zeros((len(c.snapshot["cand"]), 0))
+                beta = np.zeros(0)
+            else:
+                X = _snapshot_X(c, fit.names)
+                beta = fit.beta
+            z = X @ beta
+            lse = z.max() + math.log(np.exp(z - z.max()).sum())
+            idx = {k: i for i, k in enumerate(c.snapshot["cand"])}
+            for ch in ho:
+                total += z[idx[ch.cls]] - lse
+                n += 1
+        out[name] = total / n if n else None
+    out["n_choices"] = sum(len(held_out(c)) for c in clusters)
+    return out
+
+
+def fit_training(clusters: list[Cluster], specs: dict[str, list[str]]) -> dict[str, fitting.Fit | None]:
+    train = [c.training() for c in clusters]
+    fits = {name: parts.fit_choice(train, feats) for name, feats in specs.items()}
+    fits["uniform"] = None
+    return fits
+
+
+# ---- crossing the horizon ----
+
+def simulate_crossing(clusters: list[Cluster], model: parts.Model, rng: np.random.Generator, n: int) -> dict:
+    """Per (cluster, class at the split): the share of ``n`` simulated futures in which its sinew reaches
+    the horizon. Each future replays the held-out units' problem kinds and number of class choices."""
+    out = {}
+    for c in clusters:
+        s = c.snapshot
+        if s is None or not math.isfinite(model.horizon):
+            continue
+        by_cp: dict[int, list] = {}
+        for ch in c.choices:
+            if ch.cp >= c.split_cp:
+                by_cp.setdefault(ch.cp, []).append(ch)
+        crossed = Counter()
+        for _ in range(n):
+            st = {k: {"mass": s["feats"]["mass"][i], "size": s["feats"]["size"][i], "handler": s["feats"]["handler"][i],
+                      "sinew": s["feats"]["sinew"][i]} for i, k in enumerate(s["cand"])}
+            for cp, group in sorted(by_cp.items()):
+                taken = set()
+                for ch in group:
+                    pb = fitting.predict_logit(model.birth, np.array([{"one": 1.0, "mutative": float(ch.mutative),
+                                                                         "stage": ch.stage}[t] for t in model.birth.names]))
+                    if rng.random() < pb or not (set(st) - taken):
+                        continue
+                    cand = [k for k in st if k not in taken]
+                    X = np.column_stack([transform(f, np.array([st[k].get(f, 0.0) for k in cand], float))
+                                         for f in model.choice.names])
+                    z = X @ model.choice.beta
+                    p = np.exp(z - z.max())
+                    k = cand[rng.choice(len(cand), p=p / p.sum())]
+                    taken.add(k)
+                    fo = False
+                    if model.forcing is not None:
+                        f = st[k]
+                        row = {"one": 1.0, "sinew": math.log1p(f["sinew"]), "mass": math.log1p(f["mass"]),
+                               "size": math.log1p(f["size"]), "mutative": float(ch.mutative), "stage": ch.stage}
+                        fo = rng.random() < fitting.predict_logit(model.forcing, np.array([row[t] for t in model.forcing.names]))
+                    pool = model.gains[bool(fo)] or [0]
+                    st[k]["mass"] += 1
+                    st[k]["sinew"] += pool[rng.integers(len(pool))]
+            for k, v in st.items():
+                if v["sinew"] >= model.horizon:
+                    crossed[k] += 1
+        for k in s["cand"]:
+            out[(c.name, k)] = crossed[k] / n
+    return out
+
+
+def auc(scores: list[float], labels: list[bool]) -> float | None:
+    """The probability a crossing class scores above a non-crossing one (ties count half)."""
+    pos = [s for s, l in zip(scores, labels) if l]
+    neg = [s for s, l in zip(scores, labels) if not l]
+    if not pos or not neg:
+        return None
+    from scipy.stats import rankdata
+    r = rankdata(pos + neg)
+    return float((r[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
+
+
+def crossing_labels(clusters: list[Cluster], h: float) -> dict:
+    """Per (cluster, class at the split below the horizon): whether its sinew reached it by the end."""
+    out = {}
+    for c in clusters:
+        s = c.snapshot
+        if s is None or not math.isfinite(h):
+            continue
+        for i, k in enumerate(s["cand"]):
+            if s["feats"]["sinew"][i] < h:
+                out[(c.name, k)] = c.sinew_end.get(k, 0) >= h
+    return out
+
+
+def score_crossing(clusters: list[Cluster], model: parts.Model | None, rng, n_sims: int) -> dict:
+    if model is None or not math.isfinite(model.horizon):
+        return {"note": "no finite horizon: sinew does not raise forcing in the training part"}
+    labels = crossing_labels(clusters, model.horizon)
+    keys = list(labels)
+    y = [labels[k] for k in keys]
+    out = {"horizon": model.horizon, "classes": len(keys), "crossing": int(sum(y))}
+    sim = simulate_crossing(clusters, model, rng, n_sims)
+    out["forces"] = auc([sim.get(k, 0.0) for k in keys], y)
+    feats = {}
+    for c in clusters:
+        if c.snapshot is None:
+            continue
+        for i, k in enumerate(c.snapshot["cand"]):
+            feats[(c.name, k)] = {f: float(v[i]) for f, v in c.snapshot["feats"].items()}
+    for m in ["size"] + METRICS:
+        out[m if m != "size" else "size alone"] = auc([feats[k].get(m, 0.0) for k in keys], y)
+    return out
+
+
+# ---- S3: forces first, shape follows ----
+
+def cross_lag(clusters: list[Cluster]) -> dict:
+    """Standardised coefficients of two regressions over classes alive at the split and at the end:
+    shape(end) ~ forces(split) + shape(split), and forces(end) ~ shape(split) + forces(split). Forces:
+    log(1 + mass); shape: log(1 + long + stuck + junctions + outliers)."""
+    rows = []
+    for c in clusters:
+        s = c.snapshot
+        if s is None:
+            continue
+        end = [ch for ch in c.choices if ch.cp == max(x.cp for x in c.choices)]
+        if not end:
+            continue
+        e = end[0]
+        idx_end = {k: i for i, k in enumerate(e.cand)}
+        for i, k in enumerate(s["cand"]):
+            if k not in idx_end:
+                continue
+            j = idx_end[k]
+            shape = lambda F, ii: math.log1p(sum(F[x][ii] for x in ("s1_long", "s2_stuck", "s3_junctions", "s4_outliers")))
+            rows.append((math.log1p(s["feats"]["mass"][i]), shape(s["feats"], i), math.log1p(e.feats["mass"][j]),
+                         shape(e.feats, j)))
+    if len(rows) < 10:
+        return {"note": "too few classes alive at the split and the end", "classes": len(rows)}
+    A = np.array(rows)
+    A = (A - A.mean(0)) / np.where(A.std(0) > 0, A.std(0), 1)
+    f0, s0, f1, s1 = A.T
+    b_shape = np.linalg.lstsq(np.column_stack([f0, s0, np.ones(len(f0))]), s1, rcond=None)[0]
+    b_force = np.linalg.lstsq(np.column_stack([s0, f0, np.ones(len(f0))]), f1, rcond=None)[0]
+    return {"classes": len(rows), "forces_to_shape": float(b_shape[0]), "shape_to_forces": float(b_force[0]),
+            "difference": float(b_shape[0] - b_force[0])}

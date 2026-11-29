@@ -187,7 +187,8 @@ reports every hypothesis assigned to it, whatever the verdict. The verdicts are 
 
 ## 7. Measurement
 
-Carried over from placement-gravity-study, imported at a pinned commit: step 4 (chains) and step 7
+Carried over from placement-gravity-study (§11 row 5: its instrument copied into `instrument/` and tidied,
+the rest rewritten here, not imported at a pinned commit): step 4 (chains) and step 7
 (histories); `hosts.csv` (placements, forcing, bindings, new lines and edits); `containers.csv`
 (candidates and size); `lines.follow`; the shape pass (S1–S5); endpoints and handlers; the encapsulation, link-weight and
 co-change measures; the samplers and samples; the cluster bootstrap.
@@ -268,9 +269,9 @@ Both papers cite the report, so the hypotheses' exploratory origin is on the rec
 |---|---|---|
 | **D1** | Size is a force (mass of code), not shape | Without the rule S2 can be won or lost by labelling |
 | **D2** | The event horizon | Half forced? At what sinew? Exploration: 3 to 9 members |
-| **D3** | The exploratory open-source set | `open-source-human` (re-roled) or a fresh draw with a new seed. Needed before phase 2 |
+| **D3** | The exploratory open-source set | **Decided (§11 row 5):** a fresh draw, `open-source-explore`, seed 20261129, the confirming set's criteria. `open-source-human` stays locked and unused. Any overlap is dropped from the confirming sets when they are read |
 | **D4** | The unit of choice | Class per checkpoint (as explored), or host; the method level beside it |
-| **D5** | Problem relevance | How judged (by whom or what, blind to the code) |
+| **D5** | Problem relevance | **Decided (§11 row 5):** an LLM judge (`claude-opus-5-5`, runs.yaml `relevance:`) reads only the problem's spec and the class names, never the code; each judgement cached by its prompt. Histories have no spec and are read without it |
 | **D6** | The lag of sinew | k checkpoints (ui) and k commits or days (histories) |
 | **D7** | H3's equivalence margin | How different the slopes can be and still be one law; power at the ui design |
 | **D8** | S2's score and margin | e.g. held-out log-likelihood and horizon AUC; "adds little" fixed in advance |
@@ -286,3 +287,4 @@ Both papers cite the report, so the hypotheses' exploratory origin is on the rec
 | 2 | 29 November 2026 | Phases, scripts, the code lock on the confirmatory data and lab notes (§8): the exploratory data sets are run first through the same scripts, the plan frozen only after them. Papers, decisions and amendments renumbered to §9 to §11. |
 | 3 | 29 November 2026 | Petclinic's single endpoint recorded as a limit of the exploration (§2); entry points defined for repositories without handlers (§3); H6 read per handler, H14 planets per handler added, H11 read with and without handlers (§6); phase 2 to include repositories of each kind (§8.1); D11 and D12 added. |
 | 4 | 29 November 2026 | The open-source histories are read without the handler term (the author: they cannot be expected to have handlers); the entry-point definition, H11's split by handlers and D11 (as it was) withdrawn; the old D12 is now D11. |
+| 5 | 30 November 2026 | Phase 0 built (the author's answers of 29 November). The instrument (`Pull.java`) and the RefactoringMiner module are copied from placement-gravity-study (commit 229eebd) and tidied (CodeTracker removed); everything else is written fresh in `placement_choice/`. D3 and D5 decided (§10). **Parameter recovery changed the choice model:** a checkpoint that puts new lines into several existing classes chooses a set without repeats, so its likelihood sums over the orders the set could have been drawn in (exact up to six classes); counting the other classes chosen at the same checkpoint as rejected, as the exploration did, biased every choice weight towards zero, and a random order did not remove the bias. Handlers are read in the tree before the checkpoint. CK and PMD are read on a grid of trees (every fifth checkpoint, twenty points along a history, plus the forecast split and the end) and carried forward; S1 to S5 at every unit. Histories sample each choice's candidates to the chosen classes and 50 others (uniform sampling of alternatives, McFadden 1978). H10's encapsulation and link-weight measures are not built yet. Recovery also showed the cluster-robust intervals too narrow with ten chains (84% coverage at 1.96); model-based intervals use Student's t on chains − 1 (Cameron and Miller 2015); the hypotheses use the cluster bootstrap. |

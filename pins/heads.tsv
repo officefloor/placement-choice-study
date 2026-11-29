@@ -1,0 +1,19 @@
+dataset	role	arm	frontend	run	strategy	chain	repo	branch	sha
+petclinic-just-solve-202608100006	exploration	officefloor		blind-202608100006	just-solve	0	petclinic-officefloor	origin/evolve/blind-202608100006/just-solve/officefloor/chain0	007523457ae3df12852a1fca92c8e308c6ea44de
+petclinic-just-solve-202608100006	exploration	officefloor		blind-202608100006	just-solve	1	petclinic-officefloor	origin/evolve/blind-202608100006/just-solve/officefloor/chain1	8b3edf62f8be0dbd6f3c6160e517f56a6a93c790
+petclinic-just-solve-202608100006	exploration	officefloor		blind-202608100006	just-solve	2	petclinic-officefloor	origin/evolve/blind-202608100006/just-solve/officefloor/chain2	ed29286eeb4082232d44b5075036a706d2316bde
+petclinic-just-solve-202608100006	exploration	officefloor		blind-202608100006	just-solve	3	petclinic-officefloor	origin/evolve/blind-202608100006/just-solve/officefloor/chain3	b0dd0c24d130a011dbbeb7e450072d05aa9601a3
+petclinic-just-solve-202608100006	exploration	officefloor		blind-202608100006	just-solve	4	petclinic-officefloor	origin/evolve/blind-202608100006/just-solve/officefloor/chain4	35e2882fd5caae8bbfce634d46d1d260c23678cc
+petclinic-just-solve-202608100006	exploration	officefloor		blind-202608100006	just-solve	5	petclinic-officefloor	origin/evolve/blind-202608100006/just-solve/officefloor/chain5	c1915e137507bfec1b43a6eb99ce84156ed53219
+petclinic-just-solve-202608100006	exploration	officefloor		blind-202608100006	just-solve	6	petclinic-officefloor	origin/evolve/blind-202608100006/just-solve/officefloor/chain6	579b3e1fac89301b5734f569f68cc3da9520b890
+petclinic-just-solve-202608100006	exploration	officefloor		blind-202608100006	just-solve	7	petclinic-officefloor	origin/evolve/blind-202608100006/just-solve/officefloor/chain7	9b30ed047f72434c6d3aa451679b2b07bb342fdd
+petclinic-just-solve-202608100006	exploration	officefloor		blind-202608100006	just-solve	8	petclinic-officefloor	origin/evolve/blind-202608100006/just-solve/officefloor/chain8	df60e8738e9f9e951c8f4356df993d304de88bb8
+petclinic-just-solve-202608100006	exploration	spring		blind-202608100006	just-solve	0	petclinic-spring	origin/evolve/blind-202608100006/just-solve/spring/chain0	280e670749648e85b9f0e1e4cad8d16d9c1f1bad
+petclinic-just-solve-202608100006	exploration	spring		blind-202608100006	just-solve	1	petclinic-spring	origin/evolve/blind-202608100006/just-solve/spring/chain1	e6bacca539cb3063b404ea773dbf464ddab5c802
+petclinic-just-solve-202608100006	exploration	spring		blind-202608100006	just-solve	2	petclinic-spring	origin/evolve/blind-202608100006/just-solve/spring/chain2	a908fee86e08ad2889bc76370663da8cf1b1ab71
+petclinic-just-solve-202608100006	exploration	spring		blind-202608100006	just-solve	3	petclinic-spring	origin/evolve/blind-202608100006/just-solve/spring/chain3	e7d218638ddd131e790b9ba3ad1ac9586dc03640
+petclinic-just-solve-202608100006	exploration	spring		blind-202608100006	just-solve	4	petclinic-spring	origin/evolve/blind-202608100006/just-solve/spring/chain4	c2ebe5286d3d292c33c7d09129051fdc523cada7
+petclinic-just-solve-202608100006	exploration	spring		blind-202608100006	just-solve	5	petclinic-spring	origin/evolve/blind-202608100006/just-solve/spring/chain5	0474e8bfe01c0aed2feea167988eec51200065c9
+petclinic-just-solve-202608100006	exploration	spring		blind-202608100006	just-solve	6	petclinic-spring	origin/evolve/blind-202608100006/just-solve/spring/chain6	f452f243b1985f5a281ff3b40c602249754aaa1c
+petclinic-just-solve-202608100006	exploration	spring		blind-202608100006	just-solve	7	petclinic-spring	origin/evolve/blind-202608100006/just-solve/spring/chain7	321b60fc4e22ccbf3b40fe9879873bf56c87d05a
+petclinic-just-solve-202608100006	exploration	spring		blind-202608100006	just-solve	8	petclinic-spring	origin/evolve/blind-202608100006/just-solve/spring/chain8	db02a39c24403c466d458b0b274a477d85642875

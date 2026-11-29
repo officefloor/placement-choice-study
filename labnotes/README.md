@@ -12,3 +12,8 @@ Each note says:
 
 Notes are written after the phase's outputs exist and are not edited afterwards. A correction is a
 new note that points to the old one.
+
+The steps that end a phase write a **brief** in `briefs/` (`python -m placement_choice.brief N`):
+what ran with each manifest, the generated tables to quote with their files, the open decisions,
+the four headings with prompts, a plain outline for the blog post, and the next command. The brief is
+regenerated; the note written from it is not.

@@ -1,0 +1,192 @@
+{
+ "truth": {
+  "birth": {
+   "one": -1.0,
+   "mutative": -0.5,
+   "stage": -1.0
+  },
+  "choice": {
+   "mass": 1.5,
+   "size": 0.5,
+   "handler": 0.8,
+   "home": 0.7,
+   "sinew": -0.3
+  },
+  "forcing": {
+   "one": -2.0,
+   "sinew": 1.0,
+   "mass": -0.3,
+   "size": 0.0,
+   "mutative": 0.3,
+   "stage": 0.5
+  },
+  "gain_forced": 1.0,
+  "gain_chosen": 0.1,
+  "start_classes": 25,
+  "handlers": 2,
+  "checkpoints": 60,
+  "choices": 1.5
+ },
+ "chains": 10,
+ "replications": 100,
+ "seed": 20261129,
+ "parameters": {
+  "birth.one": {
+   "true": -1.0,
+   "mean": -0.997688025234129,
+   "bias": 0.002311974765870972,
+   "sd": 0.12541086645345093,
+   "replications": 100,
+   "coverage": 0.98,
+   "mean_se": 0.12412716941289484,
+   "pass": true
+  },
+  "birth.mutative": {
+   "true": -0.5,
+   "mean": -0.5003246473696701,
+   "bias": -0.00032464736967008356,
+   "sd": 0.15292558431176642,
+   "replications": 100,
+   "coverage": 0.98,
+   "mean_se": 0.17911908817563368,
+   "pass": true
+  },
+  "birth.stage": {
+   "true": -1.0,
+   "mean": -1.0333297210414425,
+   "bias": -0.033329721041442495,
+   "sd": 0.23366238492140579,
+   "replications": 100,
+   "coverage": 0.97,
+   "mean_se": 0.23275460765049144,
+   "pass": true
+  },
+  "choice.mass": {
+   "true": 1.5,
+   "mean": 1.5014054882123515,
+   "bias": 0.0014054882123515355,
+   "sd": 0.0687265660312405,
+   "replications": 100,
+   "coverage": 0.96,
+   "mean_se": 0.06862050858893433,
+   "pass": true
+  },
+  "choice.size": {
+   "true": 0.5,
+   "mean": 0.5002942598849445,
+   "bias": 0.00029425988494447,
+   "sd": 0.06015262511685077,
+   "replications": 100,
+   "coverage": 0.95,
+   "mean_se": 0.05567902534340198,
+   "pass": true
+  },
+  "choice.handler": {
+   "true": 0.8,
+   "mean": 0.8151588756352866,
+   "bias": 0.015158875635286506,
+   "sd": 0.09840025689487795,
+   "replications": 100,
+   "coverage": 0.93,
+   "mean_se": 0.08873986097790024,
+   "pass": true
+  },
+  "choice.home": {
+   "true": 0.7,
+   "mean": 0.6728248481851443,
+   "bias": -0.027175151814855636,
+   "sd": 0.1951908786305312,
+   "replications": 100,
+   "coverage": 0.94,
+   "mean_se": 0.17472117903270112,
+   "pass": true
+  },
+  "choice.sinew": {
+   "true": -0.3,
+   "mean": -0.30906547261681494,
+   "bias": -0.009065472616814951,
+   "sd": 0.07289117151318056,
+   "replications": 100,
+   "coverage": 0.91,
+   "mean_se": 0.06421919605914951,
+   "pass": true
+  },
+  "forcing.one": {
+   "true": -2.0,
+   "mean": -2.2102470657803943,
+   "bias": -0.21024706578039432,
+   "sd": 0.5362818573713766,
+   "replications": 100,
+   "coverage": 0.94,
+   "mean_se": 0.5249847528193413,
+   "pass": true
+  },
+  "forcing.sinew": {
+   "true": 1.0,
+   "mean": 1.0068024066733008,
+   "bias": 0.006802406673300787,
+   "sd": 0.127075541824083,
+   "replications": 100,
+   "coverage": 0.95,
+   "mean_se": 0.12593596206187402,
+   "pass": true
+  },
+  "forcing.mass": {
+   "true": -0.3,
+   "mean": -0.33671232698225495,
+   "bias": -0.03671232698225496,
+   "sd": 0.14600650258091707,
+   "replications": 100,
+   "coverage": 0.97,
+   "mean_se": 0.1552876410871428,
+   "pass": true
+  },
+  "forcing.size": {
+   "true": 0.0,
+   "mean": 0.05622436334497424,
+   "bias": 0.05622436334497424,
+   "sd": 0.14823337479168314,
+   "replications": 100,
+   "coverage": 0.93,
+   "mean_se": 0.14815205681443602,
+   "pass": true
+  },
+  "forcing.mutative": {
+   "true": 0.3,
+   "mean": 0.28807996037534406,
+   "bias": -0.011920039624655931,
+   "sd": 0.17275795122978516,
+   "replications": 100,
+   "coverage": 0.94,
+   "mean_se": 0.1571434695841025,
+   "pass": true
+  },
+  "forcing.stage": {
+   "true": 0.5,
+   "mean": 0.518477068842969,
+   "bias": 0.018477068842968958,
+   "sd": 0.3148341626511244,
+   "replications": 100,
+   "coverage": 0.95,
+   "mean_se": 0.34444065515657607,
+   "pass": true
+  },
+  "loop.gain_forced": {
+   "true": 1.0,
+   "mean": 1.000240346081572,
+   "bias": 0.0002403460815720848,
+   "sd": 0.06142498338574815,
+   "replications": 100,
+   "pass": true
+  },
+  "loop.gain_chosen": {
+   "true": 0.1,
+   "mean": 0.10052343231637742,
+   "bias": 0.0005234323163774146,
+   "sd": 0.010129863894942826,
+   "replications": 100,
+   "pass": true
+  }
+ },
+ "all_pass": true
+}

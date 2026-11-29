@@ -1,0 +1,236 @@
+# The data this study reads, each with its role (PLAN.md §5, §8.3).
+#
+#   role: exploration   read at any time, by the same scripts the confirmation will use
+#   role: confirmation  LOCKED: the code refuses to fetch, measure, fit, simulate or list it unless the
+#                       tag below exists and is an ancestor of the commit being run
+#
+# The tag is the registration. It is set by Daniel, never by a script.
+
+registration_tag: plan-v1
+
+# The problem streams the agent runs were made on, pinned: each problem's spec, kind and what it mutates.
+streams:
+  petclinic-20:      # the 20-checkpoint stream of run 202608011310 (no mutative problems)
+    repo: ~/spring-petclinic-rest-long-degradation-test
+    remote: git@github.com:officefloor/spring-petclinic-rest-long-degradation-test.git
+    ref: 643aa1f48ef08798c6adb7dc177d9302a8ef87ec
+    checkpoints: checkpoints.yaml
+  petclinic:         # the 60-checkpoint stream of every later petclinic run
+    repo: ~/spring-petclinic-rest-long-degradation-test
+    remote: git@github.com:officefloor/spring-petclinic-rest-long-degradation-test.git
+    ref: 3a3e16fd30901509c26da1c91f4c861f61eee729
+    checkpoints: checkpoints.yaml
+  ui:                # the ui stream at the harness tag run-a (250 checkpoints, many endpoints)
+    repo: ~/ui-long-degradation-test
+    remote: git@github.com:officefloor/ui-long-degradation-test.git
+    ref: run-a
+    checkpoints: checkpoints.yaml
+
+# Where each stack's chains live. `branch` names a chain. `layout: stack` reads the backend root and
+# the OfficeFloor wiring root from the stack's stack.yaml at base_ref (the empty base, not a run).
+repos:
+  petclinic-spring:
+    path: ~/compare/spring
+    remote: https://github.com/officefloor/spring-petclinic-rest.git
+    base_ref: spring-compare-no-tests
+    branch: "evolve/{run}/{strategy}/{arm}/chain{chain}"
+  petclinic-officefloor:
+    path: ~/compare/officefloor
+    remote: https://github.com/officefloor/spring-petclinic-rest.git
+    base_ref: officefloor-compare-no-tests
+    branch: "evolve/{run}/{strategy}/{arm}/chain{chain}"
+  officehq-angular-spring:
+    path: ~/placement-gravity-data/officehq-angular-spring
+    remote: git@github.com:officefloor/officehq-angular-spring.git
+    base_ref: base-empty
+    branch: "evolve/{run}/{strategy}/chain{chain}"
+    layout: stack
+  officehq-tanstack-officefloor:
+    path: ~/placement-gravity-data/officehq-tanstack-officefloor
+    remote: git@github.com:officefloor/officehq-tanstack-officefloor.git
+    base_ref: base-empty
+    branch: "evolve/{run}/{strategy}/chain{chain}"
+    layout: stack
+  officehq-angular-officefloor:
+    path: ~/placement-gravity-data/officehq-angular-officefloor
+    remote: git@github.com:officefloor/officehq-angular-officefloor.git
+    base_ref: base-empty
+    branch: "evolve/{run}/{strategy}/chain{chain}"
+    layout: stack
+  officehq-tanstack-spring:
+    path: ~/placement-gravity-data/officehq-tanstack-spring
+    remote: git@github.com:officefloor/officehq-tanstack-spring.git
+    base_ref: base-empty
+    branch: "evolve/{run}/{strategy}/chain{chain}"
+    layout: stack
+
+# Samples of open-source repositories (histories), drawn with the pinned sampler (lib/sampler).
+samples:
+  open-source-development:           # placement-gravity-study's development sample (2 repositories),
+    role: exploration                # already read there: used only to try the history steps
+    copy_from: ~/placement-gravity-study/samples/open-source-development
+    as_of: "2021-06-29"
+    max_units: 300                   # enough to try the steps; never an analysis
+  open-source-explore:               # D3 (decided 29 November 2026): a fresh draw for phase 2, the
+    role: exploration                # same criteria as the confirming set, a seed nobody has drawn
+    seed: 20261129
+    tiers: [high, mid, low]
+    target: 300
+    per_tier: 100
+    as_of: "2020-12-01"
+    min_functions: 50
+    min_files_with_functions: 15
+    exclude_owners: [officefloor, sagenschneider]
+  open-source-human:                 # placement-gravity-study's corpus B first set. Not used here
+    role: confirmation               # (D3 chose a fresh draw); kept locked so it stays unread.
+    csv:
+      repo: ~/long-method-slim-study
+      remote: git@github.com:officefloor/long-method-slim-study.git
+      ref: 1dc68ac82ba3624bf6ccfd51149556ef453ded7e
+      path: sample/open-source-repository-sample.csv
+    per_tier: 100
+    as_of: "2020-12-01"
+  open-source-human-confirm:         # paper B: people's code
+    role: confirmation
+    seed: 20261118
+    tiers: [high, mid, low]
+    target: 450
+    per_tier: 100
+    as_of: "2020-12-01"
+    min_functions: 50
+    min_files_with_functions: 15
+    exclude_owners: [officefloor, sagenschneider]
+    # Any repository also in open-source-explore is dropped when this set is read (after the tag),
+    # so the exploration never needs to list this set's contents.
+    drop_overlap_with: [open-source-explore, open-source-human]
+  open-source-agent:                 # paper B: declared agent commits
+    role: confirmation
+    seed: 20261119
+    target: 100
+    min_functions: 50
+    min_files_with_functions: 15
+    min_agent_commits: 30
+    max_clones: 6000
+    exclude_owners: [officefloor, sagenschneider]
+    commits: agent                   # only the commits that declare an agent
+    drop_overlap_with: [open-source-explore]
+
+# The data sets the steps read. kind: chains (agent runs, two forms on one stream) or history.
+# Petclinic heads are pinned to the commits placement-gravity-study recorded (its results/heads.tsv),
+# copied into pins/heads.tsv by step03.
+datasets:
+  - name: petclinic-just-solve-202608100006
+    role: exploration
+    kind: chains
+    stream: petclinic
+    exclude_chains: [9]              # the predecessor's pilot chain
+    sources:
+      - {arm: spring, repo: petclinic-spring, run: blind-202608100006, strategy: just-solve}
+      - {arm: officefloor, repo: petclinic-officefloor, run: blind-202608100006, strategy: just-solve}
+  - name: petclinic-impact_gated-202609010045
+    role: exploration
+    kind: chains
+    stream: petclinic
+    sources:
+      - {arm: spring, repo: petclinic-spring, run: blind-202609010045, strategy: impact_gated}
+      - {arm: officefloor, repo: petclinic-officefloor, run: blind-202609010045, strategy: impact_gated}
+  - name: petclinic-impact_gated-202609031757
+    role: exploration
+    kind: chains
+    stream: petclinic
+    sources:
+      - {arm: spring, repo: petclinic-spring, run: blind-202609031757, strategy: impact_gated}
+      - {arm: officefloor, repo: petclinic-officefloor, run: blind-202609031757, strategy: impact_gated}
+  - name: petclinic-cohesion-prompt-202609160027
+    role: exploration
+    kind: chains
+    stream: petclinic
+    sources:
+      - {arm: spring, repo: petclinic-spring, run: blind-202609160027, strategy: cohesion-prompt}
+      - {arm: officefloor, repo: petclinic-officefloor, run: blind-202609160027, strategy: cohesion-prompt}
+  - name: petclinic-reviewed-202609290948
+    role: exploration
+    kind: chains
+    stream: petclinic
+    sources:
+      - {arm: spring, repo: petclinic-spring, run: blind-202609290948, strategy: reviewed}
+      - {arm: officefloor, repo: petclinic-officefloor, run: blind-202609290948, strategy: reviewed}
+  - name: petclinic-just-solve-202608011310
+    role: exploration
+    kind: chains
+    stream: petclinic-20
+    sources:
+      - {arm: spring, repo: petclinic-spring, run: "202608011310", strategy: just-solve}
+      - {arm: officefloor, repo: petclinic-officefloor, run: "202608011310", strategy: just-solve}
+  - name: petclinic-just-solve-full-202608102319
+    role: exploration
+    kind: chains
+    stream: petclinic
+    sources:
+      - {arm: spring, repo: petclinic-spring, run: full-202608102319, strategy: just-solve}
+      - {arm: officefloor, repo: petclinic-officefloor, run: full-202608102319, strategy: just-solve}
+  - name: petclinic-just-solve-202608081920
+    role: exploration
+    kind: chains
+    stream: petclinic
+    sources:
+      - {arm: spring, repo: petclinic-spring, run: "202608081920", strategy: just-solve}
+      - {arm: officefloor, repo: petclinic-officefloor, run: "202608081920", strategy: just-solve}
+
+  - name: open-source-development    # to try the history steps (phase 2's dry run)
+    role: exploration
+    kind: history
+    sample: open-source-development
+  - name: open-source-explore        # phase 2
+    role: exploration
+    kind: history
+    sample: open-source-explore
+
+  # ---- LOCKED until plan-v1 ----
+  - name: ui-primary                 # paper A: Runs A and B (the arm and the run are confounded within
+    role: confirmation               # each front-end pair; predecessor's §3.1a)
+    kind: chains
+    stream: ui
+    chains: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    complete_at: 250                 # every chain at checkpoint 250, or nothing is read
+    sources:
+      - {arm: spring, frontend: angular, repo: officehq-angular-spring, run: 202610271-as, strategy: just-solve}
+      - {arm: officefloor, frontend: tanstack, repo: officehq-tanstack-officefloor, run: 202610271-to, strategy: just-solve}
+      - {arm: officefloor, frontend: angular, repo: officehq-angular-officefloor, run: 202611221-ao, strategy: just-solve}
+      - {arm: spring, frontend: tanstack, repo: officehq-tanstack-spring, run: 202611221-ts, strategy: just-solve}
+  # Runs C (no injection) and D (no encapsulation) are added here by dated amendment, with their
+  # repositories and run ids, before any of their Java is read.
+  - name: open-source-human-confirm
+    role: confirmation
+    kind: history
+    sample: open-source-human-confirm
+  - name: open-source-agent
+    role: confirmation
+    kind: history
+    sample: open-source-agent
+
+# The model's settings: the open decisions (PLAN.md §10) at their working values. Phase 3 freezes
+# them; until then each lab note reports what they were.
+model:
+  unit: class                # D4: a class choice is one class receiving new lines in one checkpoint
+  sinew_lag: 1               # D6: sinew read this many checkpoints (or history units) before
+  horizon_share: 0.5         # D2: the event horizon is the sinew at which this share is forced
+  equivalence_margin: 0.5    # D7: H3's margin on the difference of the sinew slopes (placeholder)
+  forecast_split: 0.6        # D8: fit on the first 60% of each chain or history, score the rest
+  forecast_margin: 0.01
+  metrics_every: 5           # CK and PMD read every 5th checkpoint of a chain (histories: 20 points), plus
+                             # the forecast split and the end; the model carries each value forward
+  new_lines_rule: new_lines  # §3's finer rule (an insertion between an earlier problem's lines is an edit);
+                             # new_lines_simple is the plain rule, reported beside it in phase 1
+  alt_sample: 50             # histories: each choice's candidates sampled to the chosen class and 50 others
+                             # (McFadden 1978: uniform sampling of alternatives keeps the conditional logit
+                             # consistent); chains use every class      # D8: "adds little": metrics' gain in held-out log-likelihood per choice
+  bootstrap: 200             # cluster bootstrap refits in exploration (1,000 at confirmation)
+  bootstrap_confirm: 1000
+  seed: 20261129             # fixed again at registration
+  simulations: 200           # replays per chain in the simulation check
+
+# D5: problem relevance, judged by a model reading only the problem's spec and the class names (no code).
+relevance:
+  model: claude-opus-5-5
+  max_tokens: 2000

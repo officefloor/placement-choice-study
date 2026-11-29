@@ -1,0 +1,33 @@
+{
+ "step": "parameter recovery",
+ "command": "python -m /home/daniel/placement-choice-study/placement_choice/model/recovery.py --replications 100",
+ "date": "2026-11-29T16:25:00+00:00",
+ "study": {
+  "commit": "847c9d4b5615c2785120b1e6df2cb5084e97b9e3",
+  "dirty": true,
+  "tags": []
+ },
+ "tools": {
+  "python": "3.14.4",
+  "officefloorslim.jar": "34df911cc689e002008eb2046d1e78fd97c1544c25557d20bdad5b6c62e434bf",
+  "ck.jar": "2ddfdc275b6b59c2033e03253c4fec511c338fe494a10b70f651bc039a72c74d",
+  "Pull.java": "9484e39db59572a9d0d960e728f6e90e6e79e9d808ce863e0e46f4756e43ab75",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pandas": "3.1.1",
+  "statsmodels": "0.15.0"
+ },
+ "seeds": {
+  "recovery": 20261129
+ },
+ "settings": {
+  "replications": 100,
+  "chains": 10,
+  "min_coverage": 0.85
+ },
+ "inputs": {},
+ "outputs": {
+  "RECOVERY.md": "f9a4bb51c13e5f34563dac5573ef932ec30ac743e9582f7486bc4e8186f1ce6f",
+  "recovery.json": "d34c6354dd5c6ed6155e6cd93562f55b86b81e92f71c168251a72d9155cf855e"
+ }
+}

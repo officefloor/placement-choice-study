@@ -15,3 +15,16 @@ code-quality metrics as forecasts.
   from.
 - Predecessor: [placement-gravity-study](../placement-gravity-study), whose measurement this study
   imports.
+
+## Running it
+
+Every result comes from a numbered step script; each prints the next command when it finishes, and
+the steps that end a phase write the brief for its lab note in `labnotes/briefs/`.
+
+    ./step01_setup.sh            # environment and pinned tools
+    ./step02_selftest.sh         # phase 0: tests, the lock, parameter recovery, R cross-check
+    ./step03_pin_chains.sh       # phase 1: petclinic ...
+    ...                          # through step13 (phases 4 and 5 are locked until plan-v1)
+
+`reproduce.sh N` reruns a phase from its raw inputs. Every output directory has a `manifest.json`
+(commit, inputs' hashes, seeds, settings, command).

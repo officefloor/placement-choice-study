@@ -16,16 +16,19 @@ same problems; the forces are set against shape and code-quality metrics as fore
 - `labnotes/`: one note per phase (convention in its README). Blog posts are drafted in `blog/`
   (gitignored) and published on blog.officefloor.net (Google Blogger), in the author's voice.
 
-**Where the study stands (29 November 2026):** plan drafted; nothing built. **Next: phase 0, build.**
+**Where the study stands (30 November 2026):** phase 0 built (PLAN.md §11 row 5): the step scripts
+`step01_…` to `step13_…`, the package `placement_choice/`, tests, parameter recovery, the R cross-check.
+Each step ends by printing the next command; steps 02, 07, 10, 11, 12 and 13 write the brief for a lab
+note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then phase 1 from step 03.**
 
 ## Rules
 
 1. **The confirmatory data are locked.** Never read, fit, simulate, project or even list the
    contents of: the ui runs (`~/placement-gravity-data/officehq-*`, Runs A and B; later Runs C and
-   D), `open-source-human-confirm`, `open-source-agent`, and `open-source-human` until decision D3
-   makes it exploration. Not even "a quick look". The lock is to be built into the code (PLAN.md
-   §8.3) and tested in phase 0. Exploration data: the eight petclinic analyses (and, after D3, one
-   open-source set).
+   D), `open-source-human-confirm`, `open-source-agent`, and `open-source-human` (it stays locked: D3
+   chose a fresh draw, `open-source-explore`). Not even "a quick look". The lock is to be built into the code (PLAN.md
+   §8.3) and tested in phase 0. Exploration data: the eight petclinic analyses, `open-source-explore` and
+   the predecessor's two-repository `open-source-development` sample (for dry runs only).
 2. **Every result comes from a committed script.** No numbers from hand-typed commands in a lab
    note, plan or paper; quote only generated outputs and name the file. Each output carries a
    manifest (commit, inputs' hashes, seeds, command). Scratch exploration is fine for thinking, but
@@ -49,7 +52,26 @@ same problems; the forces are set against shape and code-quality metrics as fore
 7. **He created OfficeFloor.** Report results against OfficeFloor as prominently as results for
    it. The plan's H3 predicts *no* difference between the forms; keep it that way unless he changes it.
 
-## Phase 0: what to build (PLAN.md §7, §8)
+## The steps
+
+| Step | Phase | Does |
+|---|---|---|
+| `step01_setup.sh` | 0 | environment, pinned tools, R |
+| `step02_selftest.sh` | 0 | tests (the lock among them), parameter recovery, R cross-check; brief 0 |
+| `step03_pin_chains.sh` | 1 | petclinic heads from the predecessor's `results/heads.tsv` into `pins/heads.tsv` |
+| `step04_measure_chains.sh` | 1 | `results/measure/<dataset>/<arm>-chain<n>/` (heavy, ~3 min a chain) |
+| `step05_relevance.sh` | 1 | D5's judge (Anthropic API, cached) |
+| `step06_model.sh` | 1 | `results/model/<dataset>/REPORT.md` |
+| `step07_phase1_report.sh` | 1 | exploration beside pipeline; brief 1 |
+| `step08`–`step10` | 2 | draw, measure, model the histories; brief 2 |
+| `step11_freeze.sh` | 3 | power, cross-check again; brief 3 (the tag is Daniel's) |
+| `step12`, `step13` | 4, 5 | locked until `plan-v1` |
+
+Module map: `registry` (runs.yaml and the lock), `manifest`, `chains`/`histories`/`pin` (inputs),
+`measure` + `lines` + `tools` (tables), `model/` (`data`, `fitting`, `parts`, `forecast`, `analyse`,
+`synth`, `recovery`, `crosscheck`, `power`), `relevance`, `compare`, `brief`, `nextstep`.
+
+## Phase 0: what was to be built (PLAN.md §7, §8)
 
 In roughly this order, each with tests:
 

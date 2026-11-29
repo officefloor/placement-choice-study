@@ -1,0 +1,322 @@
+"""From the measured tables to the model's data (PLAN.md §3, §4).
+
+A **class choice** is one class receiving new lines in one unit (D4). Its candidates are the classes
+in the tree before the unit. It is a **birth** when the class was not among them. For each candidate
+the forces are read as they stood before the unit:
+
+- mass: earlier class choices into the class, in this chain or history
+- size: positions of its methods' bodies (D1: a force, mass of code, not shape)
+- sinew: the distinct members of the class that code placed in it has bound to, read ``lag`` units
+  before (D6), so it is never the placement's own binding
+- handler: the class holds an endpoint handler (agent chains only)
+- home: for a mutative problem, earlier placements of the problems it mutates into the class
+- relevance: the class is named or implied by the problem's spec (D5), where judged
+- changes: earlier units that changed it (the change-frequency hotspot; a competitor, not a force)
+- shape S1 to S5 and the quality metrics (competitors, read in H9, S2, S3)
+
+The choice is **forced** when any of its new-line placements had no other class to go to.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from .. import paths
+
+FORCES = ["mass", "size", "handler", "home", "sinew", "relevance"]
+INDICATORS = {"handler", "relevance", "pmd_god_class", "pmd_data_class"}
+PLAIN = {"s5_gini", "largest_share", "s4_max_z", "ck_lcom_star", "ck_tcc"}
+SHAPE = ["s1_long", "s2_stuck", "s3_junctions", "s4_outliers", "s5_gini"]
+QUALITY = ["ck_cbo", "ck_wmc", "ck_rfc", "ck_lcom_star", "ck_tcc", "pmd_god_class", "calls_in", "calls_out"]
+HOTSPOT = ["changes"]
+CARRIED = ["ck_cbo", "ck_wmc", "ck_rfc", "ck_lcom_star", "ck_tcc", "ck_fanin", "ck_fanout", "pmd_god_class",
+           "pmd_data_class"]
+NUMERIC = ["size", "methods", "largest_share", "s1_long", "s2_stuck", "s3_junctions", "s4_outliers", "s4_max_z",
+           "s5_gini", "cognitive", "calls_out", "calls_in", "ck_cbo", "ck_wmc", "ck_rfc", "ck_lcom_star", "ck_tcc",
+           "ck_fanin", "ck_fanout"]
+
+
+def transform(name: str, v: np.ndarray) -> np.ndarray:
+    """Counts on log(1 + x); indicators and ratios as they are."""
+    v = np.asarray(v, float)
+    if name in INDICATORS or name in PLAIN:
+        return v
+    return np.log1p(np.clip(v, 0, None))
+
+
+@dataclass
+class Choice:
+    cluster: str
+    arm: str
+    cp: int
+    stage: float              # cp / last unit
+    mutative: bool
+    problem: str
+    cls: str
+    born: bool
+    forced: bool
+    dsinew: int               # members first bound by code placed in the class at this unit
+    lines: int                # positions of new lines placed in the class at this unit
+    cand: list[str] = field(default_factory=list)
+    feats: dict[str, np.ndarray] = field(default_factory=dict)
+
+    @property
+    def late(self) -> bool:
+        return self.stage > 0.5
+
+    @property
+    def chosen_index(self) -> int:
+        return self.cand.index(self.cls) if not self.born else -1
+
+
+@dataclass
+class Cluster:
+    """One chain or history, with what the simulation and the horizon need."""
+    name: str
+    arm: str
+    last: int
+    choices: list[Choice]
+    sinew_end: dict[str, int]                 # every class that received code: its sinew at the end
+    sinew_at: dict[str, list[tuple[int, int]]]  # class -> [(unit, sinew after it)]
+    start: dict[str, dict]                    # classes before the first unit with a choice: size, handler
+    added: dict[int, int]                     # unit -> positions of new lines placed
+    units: dict[int, dict]
+    split_cp: int | None = None               # the first unit of the held-out part (D8)
+    snapshot: dict | None = None              # every class at split_cp, features as they stood
+
+    def training(self) -> "Cluster":
+        """The cluster up to the split: its choices before split_cp."""
+        return Cluster(self.name, self.arm, self.last, [c for c in self.choices if c.cp < (self.split_cp or 10**9)],
+                       self.sinew_end, self.sinew_at, self.start, self.added, self.units)
+
+
+def _bool(x) -> bool:
+    return str(x) == "True"
+
+
+def _num(x) -> float:
+    try:
+        v = float(x)
+        return v if math.isfinite(v) else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _read(path: Path) -> list[dict]:
+    if not path.exists() or path.stat().st_size == 0:
+        return []
+    with path.open() as f:
+        return list(csv.DictReader(f))
+
+
+def simple(key: str) -> str:
+    return key.rsplit("/", 1)[-1].split(".")[-1]
+
+
+def load_relevance(stream: str | None) -> dict[str, set[str]]:
+    """problem id -> the class names judged relevant to it (D5); empty where not judged."""
+    if not stream:
+        return {}
+    f = paths.RESULTS / "relevance" / stream / "relevance.json"
+    if not f.exists():
+        return {}
+    return {k: set(v) for k, v in json.loads(f.read_text()).items()}
+
+
+def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", relevance=None,
+                 alt_sample: int | None = None, rng: np.random.Generator | None = None,
+                 with_handlers: bool = True, split: float | None = None) -> Cluster | None:
+    units = {int(u["cp"]): u for u in _read(d / "units.csv")}
+    if not units:
+        return None
+    placements = _read(d / "placements.csv")
+    class_rows = _read(d / "classes.csv")
+    sinew_rows = _read(d / "sinew.csv")
+    last = max(units)
+    relevance = relevance or {}
+
+    # CK and PMD are read on a grid of trees: each class carries its last reading forward
+    last_q: dict[str, dict] = {}
+    for r in sorted(class_rows, key=lambda r: int(r["cp_from"])):
+        if r.get("ck_wmc") not in ("", None) or r.get("pmd_god_class") not in ("", None):
+            last_q[r["cls"]] = {k: r.get(k) for k in CARRIED}
+        elif r["cls"] in last_q:
+            r.update(last_q[r["cls"]])
+    # the classes in the tree before each unit
+    tree: dict[int, dict[str, dict]] = {}
+    for r in class_rows:
+        for cp in range(int(r["cp_from"]), int(r["cp_to"]) + 1):
+            if cp in units:
+                tree.setdefault(cp, {})[r["cls"]] = r
+    # sinew after each unit that placed code, and changes
+    sinew_at: dict[str, list[tuple[int, int]]] = {}
+    changes_at: dict[str, list[tuple[int, int]]] = {}
+    gained: dict[tuple[int, str], int] = {}
+    for r in sinew_rows:
+        sinew_at.setdefault(r["cls"], []).append((int(r["cp"]), int(r["sinew"])))
+        changes_at.setdefault(r["cls"], []).append((int(r["cp"]), int(r["changes"])))
+        gained[(int(r["cp"]), r["cls"])] = int(r["gained"])
+
+    def as_of(series: dict[str, list[tuple[int, int]]], cls: str, cp: int) -> int:
+        v = 0
+        for c, s in series.get(cls, []):
+            if c <= cp:
+                v = s
+            else:
+                break
+        return v
+
+    by_cp: dict[int, list[dict]] = {}
+    for p in placements:
+        by_cp.setdefault(int(p["cp"]), []).append(p)
+    live = sorted(cp for cp, rows in by_cp.items() if any(_bool(p[rule]) for p in rows))
+    split_cp = live[min(len(live) - 1, int(len(live) * split))] if (split and live) else None
+    snapshot = None
+    mass: dict[str, int] = {}
+    placed_by: dict[int, dict[str, int]] = {}
+    choices: list[Choice] = []
+    added: dict[int, int] = {}
+    first_cp = None
+    for cp in sorted(by_cp):
+        rows = by_cp[cp]
+        u = units.get(cp, {})
+        mutative = u.get("type") == "mutative"
+        mutates = [int(m) for m in str(u.get("mutates") or "").split()]
+        problem = u.get("problem") or u.get("label") or ""
+        cands = tree.get(cp, {})
+        handlers = set(str(u.get("handlers") or "").split()) if with_handlers else set()
+        home: dict[str, int] = {}
+        for m in mutates:
+            for c, k in placed_by.get(m, {}).items():
+                home[c] = home.get(c, 0) + k
+        chosen: dict[str, dict] = {}
+        for p in rows:
+            if _bool(p[rule]):
+                c = chosen.setdefault(p["cls"], {"forced": False, "lines": 0})
+                c["forced"] = c["forced"] or _bool(p["forced"])
+                c["lines"] += int(p["added"]) - int(p["moved"])
+        added[cp] = sum(c["lines"] for c in chosen.values())
+        if chosen and first_cp is None:
+            first_cp = cp
+        names = sorted(cands)
+        rel = relevance.get(problem, set())
+        base = {
+            "mass": np.array([mass.get(n, 0) for n in names], float),
+            "size": np.array([_num(cands[n]["size"]) for n in names]),
+            "handler": np.array([simple(n) in handlers or _bool(cands[n].get("handler")) for n in names], float),
+            "home": np.array([home.get(n, 0) if mutative else 0 for n in names], float),
+            "sinew": np.array([as_of(sinew_at, n, cp - lag) for n in names], float),
+            "relevance": np.array([simple(n) in rel for n in names], float),
+            "changes": np.array([as_of(changes_at, n, cp - 1) for n in names], float),
+        }
+        for k in NUMERIC:
+            if k != "size":
+                base[k] = np.array([_num(cands[n].get(k)) for n in names])
+        base["pmd_god_class"] = np.array([_bool(cands[n].get("pmd_god_class")) for n in names], float)
+        if cp == split_cp:
+            snapshot = {"cp": cp, "cand": names, "feats": base, "mutative": mutative}
+        # A class receives new lines at most once a unit, so a unit's choices into existing classes are
+        # one set drawn without repeats; its likelihood sums over the orders it could have been drawn in
+        # (fitting.clogit). Every choice of the unit carries the same candidates.
+        idx = list(range(len(names)))
+        if alt_sample and len(names) > alt_sample + len(chosen) and rng is not None:
+            others = [i for i in idx if names[i] not in chosen]
+            pick = set(rng.choice(others, alt_sample, replace=False).tolist())
+            idx = [i for i in idx if i in pick or names[i] in chosen]
+        for c, info in sorted(chosen.items()):
+            born = c not in cands
+            choices.append(Choice(
+                cluster=str(d), arm=arm, cp=cp, stage=cp / last, mutative=mutative, problem=problem, cls=c,
+                born=born, forced=info["forced"], dsinew=gained.get((cp, c), 0), lines=info["lines"],
+                cand=[names[i] for i in idx], feats={k: v[idx].astype(np.float32) for k, v in base.items()}))
+        for c in chosen:
+            mass[c] = mass.get(c, 0) + 1
+        pb = placed_by.setdefault(cp, {})
+        for p in rows:
+            if _bool(p["placed"]):
+                pb[p["cls"]] = pb.get(p["cls"], 0) + 1
+    start_cp = first_cp or min(units)
+    start = {n: {"size": _num(r["size"]), "handler": _bool(r.get("handler"))} for n, r in tree.get(start_cp, {}).items()}
+    if with_handlers:
+        hs = set(str(units.get(start_cp, {}).get("handlers") or "").split())
+        for n in start:
+            start[n]["handler"] = start[n]["handler"] or simple(n) in hs
+    sinew_end = {c: s[-1][1] for c, s in sinew_at.items()}
+    return Cluster(str(d), arm, last, choices, sinew_end, sinew_at, start, added, units, split_cp, snapshot)
+
+
+def load_dataset(ds: dict, settings: dict, relevance: dict | None = None, seed: int = 0) -> dict[str, list[Cluster]]:
+    """Every chain (or repository) of a data set, by arm. A history's arm is the data set itself."""
+    root = paths.RESULTS / "measure" / ds["name"]
+    rng = np.random.default_rng(seed)
+    out: dict[str, list[Cluster]] = {}
+    history = ds["kind"] == "history"
+    for d in sorted(p for p in root.iterdir() if p.is_dir() and (p / "units.csv").exists()) if root.exists() else []:
+        arm = "history" if history else d.name.split("-")[0]
+        c = load_cluster(d, arm, lag=int(settings.get("sinew_lag", 1)), rule=settings.get("new_lines_rule", "new_lines"),
+                         relevance=relevance, alt_sample=settings.get("alt_sample") if history else None, rng=rng,
+                         with_handlers=not history, split=float(settings.get("forecast_split", 0.6)))
+        if c is not None and c.choices:
+            out.setdefault(arm, []).append(c)
+    return out
+
+
+def arms_of(ds: dict) -> list[str]:
+    """The arms in the order runs.yaml lists them: the first is set against the second."""
+    if ds["kind"] == "history":
+        return ["history"]
+    seen = []
+    for s in ds["sources"]:
+        if s["arm"] not in seen:
+            seen.append(s["arm"])
+    return seen
+
+
+# ---- design matrices ----
+
+def choice_matrix(clusters: list[Cluster], features: list[str], where=None):
+    """The conditional logit's long data: one group per (chain, unit), over the classes in the tree
+    before it, with every class the unit chose marked (a set of one or more). Births are not in it.
+    ``where(choice)`` selects choices (default: every non-birth). Returns X, group, chosen, cluster."""
+    Xs, groups, chosen, cl = [], [], [], []
+    g = 0
+    for c in clusters:
+        by_cp: dict[int, list[Choice]] = {}
+        for ch in c.choices:
+            if not ch.born and (where is None or where(ch)):
+                by_cp.setdefault(ch.cp, []).append(ch)
+        for cp, chs in sorted(by_cp.items()):
+            first = chs[0]
+            k = len(first.cand)
+            if k < 2 or len(chs) >= k:
+                continue
+            Xs.append(np.column_stack([transform(f, first.feats[f]) for f in features]) if features else np.zeros((k, 0)))
+            groups.append(np.full(k, g))
+            y = np.zeros(k, bool)
+            for ch in chs:
+                y[ch.chosen_index] = True
+            chosen.append(y)
+            cl.append(np.full(k, c.name, dtype=object))
+            g += 1
+    if not Xs:
+        return np.zeros((0, len(features))), np.zeros(0, int), np.zeros(0, bool), np.zeros(0, object)
+    return np.vstack(Xs), np.concatenate(groups), np.concatenate(chosen), np.concatenate(cl)
+
+
+def usable(X: np.ndarray, group: np.ndarray, features: list[str]) -> list[int]:
+    """Features that vary within at least one choice (a constant within every choice has no weight)."""
+    keep = []
+    for j in range(X.shape[1]):
+        col = X[:, j]
+        starts = np.r_[0, np.flatnonzero(np.diff(group)) + 1]
+        lo = np.minimum.reduceat(col, starts)
+        hi = np.maximum.reduceat(col, starts)
+        if np.any(hi - lo > 1e-12):
+            keep.append(j)
+    return keep

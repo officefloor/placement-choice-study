@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Step 05, phase 1: problem relevance (D5). A model (runs.yaml `relevance:`) reads each problem's spec
+# and the class names only, never code, and names the classes the spec names or implies. Cached by
+# prompt in results/relevance/<stream>/judgements.jsonl, so a rerun costs nothing. One call per problem:
+# 60 for the petclinic stream, 20 for petclinic-20. Needs Anthropic credentials.
+#   ./step05_relevance.sh
+source "$(dirname "$0")/scripts/common.sh"
+read -r -a sixty <<< "$("$PY" -m placement_choice.nextstep names petclinic-60)"
+read -r -a twenty <<< "$("$PY" -m placement_choice.nextstep names petclinic-20)"
+"$PY" -m placement_choice.relevance --dataset "${sixty[@]}"
+[ ${#twenty[@]} -eq 0 ] || "$PY" -m placement_choice.relevance --dataset "${twenty[@]}"
+"$PY" -m placement_choice.nextstep 05
