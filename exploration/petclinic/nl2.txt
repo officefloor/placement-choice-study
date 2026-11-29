@@ -1,0 +1,32 @@
+== just-solve-202608100006 spring
+   forced share by the class's sinew (members):  0:  11% (n=161)  1-3:  31% (n=256)  4-8:  26% (n=151)  9+:  44% (n=73)
+   forced share by the class's mass (placements): 0:  17% (n=36)  1-3:  24% (n=103)  4-8:  31% (n=150)  9+:  26% (n=352)
+   additive new lines into a handler:  cp1-5:  49% (n=67)  cp6-15:  44% (n=107)  cp16-30:  48% (n=144)  cp31+:  38% (n=188)
+== just-solve-202608100006 officefloor
+   forced share by the class's sinew (members):  0:   9% (n=299)  1-3:  30% (n=57)  4-8:  29% (n=14)  9+: -
+   forced share by the class's mass (placements): 0:   6% (n=52)  1-3:  16% (n=196)  4-8:  15% (n=68)  9+:   7% (n=54)
+   additive new lines into a handler:  cp1-5:  67% (n=33)  cp6-15:   0% (n=40)  cp16-30:  36% (n=66)  cp31+:  39% (n=126)
+== impact_gated-202609031757 spring
+   forced share by the class's sinew (members):  0:  16% (n=186)  1-3:  28% (n=244)  4-8:  34% (n=124)  9+:  52% (n=133)
+   forced share by the class's mass (placements): 0:  27% (n=66)  1-3:  23% (n=129)  4-8:  26% (n=144)  9+:  36% (n=348)
+   additive new lines into a handler:  cp1-5:  50% (n=68)  cp6-15:  45% (n=115)  cp16-30:  49% (n=146)  cp31+:  39% (n=213)
+== impact_gated-202609031757 officefloor
+   forced share by the class's sinew (members):  0:   9% (n=383)  1-3:  36% (n=58)  4-8:  50% (n=2)  9+: -
+   forced share by the class's mass (placements): 0:  17% (n=59)  1-3:  17% (n=218)  4-8:   2% (n=80)  9+:   9% (n=86)
+   additive new lines into a handler:  cp1-5:  67% (n=43)  cp6-15:   8% (n=51)  cp16-30:  23% (n=81)  cp31+:  33% (n=162)
+== reviewed-202609290948 spring
+   forced share by the class's sinew (members):  0:  15% (n=96)  1-3:  32% (n=104)  4-8:  27% (n=44)  9+:  41% (n=17)
+   forced share by the class's mass (placements): 0:  11% (n=18)  1-3:  25% (n=63)  4-8:  28% (n=69)  9+:  26% (n=111)
+   additive new lines into a handler:  cp1-5:  20% (n=25)  cp6-15:  10% (n=40)  cp16-30:  18% (n=56)  cp31+:  16% (n=83)
+== reviewed-202609290948 officefloor
+   forced share by the class's sinew (members):  0:  13% (n=315)  1-3:  24% (n=110)  4-8:  53% (n=47)  9+:  42% (n=52)
+   forced share by the class's mass (placements): 0:   6% (n=54)  1-3:  20% (n=218)  4-8:  17% (n=84)  9+:  31% (n=168)
+   additive new lines into a handler:  cp1-5:  50% (n=40)  cp6-15:   9% (n=68)  cp16-30:  22% (n=94)  cp31+:  21% (n=196)
+== cohesion-prompt-202609160027 spring
+   forced share by the class's sinew (members):  0:  26% (n=277)  1-3:  44% (n=403)  4-8:  30% (n=135)  9+:  45% (n=95)
+   forced share by the class's mass (placements): 0:  42% (n=72)  1-3:  37% (n=297)  4-8:  43% (n=225)  9+:  30% (n=316)
+   additive new lines into a handler:  cp1-5:  26% (n=106)  cp6-15:  16% (n=165)  cp16-30:  24% (n=202)  cp31+:  19% (n=273)
+== cohesion-prompt-202609160027 officefloor
+   forced share by the class's sinew (members):  0:  22% (n=322)  1-3:  25% (n=171)  4-8:  23% (n=26)  9+:  32% (n=28)
+   forced share by the class's mass (placements): 0:  18% (n=56)  1-3:  31% (n=231)  4-8:  10% (n=96)  9+:  23% (n=164)
+   additive new lines into a handler:  cp1-5:  31% (n=29)  cp6-15:   0% (n=78)  cp16-30:  17% (n=105)  cp31+:  10% (n=215)

@@ -1,0 +1,112 @@
+== petclinic-just-solve-202608100006 spring: forced 320, into a new class 0 (0%), into a never-forced class 50 (16%), unmatched 0
+   volume+forced          loglik   -557.7  AIC  1119.5  volume=1.45±0.47  forced=0.77±0.47
+   volume+ties            loglik   -553.6  AIC  1111.2  volume=1.28±0.55  ties=0.68±0.43
+   volume+members         loglik   -546.5  AIC  1097.1  volume=1.22±0.61  members=1.12±0.73
+   volume+fields          loglik   -555.3  AIC  1114.5  volume=1.77±0.27  fields=0.92±0.37
+   volume+forced+ties     loglik   -553.4  AIC  1112.8  volume=1.26±0.60  forced=-0.24±1.22  ties=0.86±1.18
+   volume+forced+members  loglik   -546.2  AIC  1098.5  volume=1.23±0.57  forced=-0.19±0.96  members=1.30±1.39
+   volume+forced+fields   loglik   -548.9  AIC  1103.8  volume=1.46±0.44  forced=0.49±0.38  fields=0.66±0.34
+== petclinic-just-solve-202608100006 officefloor: forced 151, into a new class 0 (0%), into a never-forced class 83 (55%), unmatched 0
+   volume+forced          loglik   -564.5  AIC  1133.0  volume=1.02±0.14  forced=1.84±0.55
+   volume+ties            loglik   -568.3  AIC  1140.6  volume=1.00±0.15  ties=1.45±0.40
+   volume+members         loglik   -569.7  AIC  1143.3  volume=1.00±0.17  members=1.58±0.46
+   volume+fields          loglik   -606.7  AIC  1217.3  volume=1.22±0.17  fields=0.88±0.45
+   volume+forced+ties     loglik   -564.4  AIC  1134.9  volume=1.03±0.15  forced=2.07±1.62  ties=-0.20±1.12
+   volume+forced+members  loglik   -564.4  AIC  1134.9  volume=1.02±0.16  forced=1.72±1.63  members=0.12±1.32
+   volume+forced+fields   loglik   -557.5  AIC  1121.0  volume=1.08±0.11  forced=2.33±0.28  fields=-0.91±0.58
+== petclinic-just-solve-202608081920 spring: forced 59, into a new class 0 (0%), into a never-forced class 12 (20%), unmatched 0
+   volume+forced          loglik    -93.8  AIC   191.6  volume=1.72±1.53  forced=0.35±0.93
+   volume+ties            loglik    -92.7  AIC   189.5  volume=1.47±1.40  ties=0.42±0.61
+   volume+members         loglik    -94.2  AIC   192.4  volume=1.80±1.79  members=0.27±1.08
+   volume+fields          loglik    -94.4  AIC   192.9  volume=2.20±0.77  fields=-0.20±0.04
+   volume+forced+ties     loglik    -91.1  AIC   188.2  volume=1.38±1.31  forced=-1.64±1.93  ties=1.63±0.83
+   volume+forced+members  loglik    -93.6  AIC   193.1  volume=1.80±1.83  forced=0.82±0.39  members=-0.55±1.72
+   volume+forced+fields   loglik    -89.7  AIC   185.4  volume=1.88±0.59  forced=1.62±2.09  fields=-2.36±2.75
+== petclinic-just-solve-202608081920 officefloor: forced 33, into a new class 0 (0%), into a never-forced class 21 (64%), unmatched 0
+   volume+forced          loglik   -121.3  AIC   246.6  volume=1.43±0.04  forced=0.65±0.53
+   volume+ties            loglik   -121.1  AIC   246.2  volume=1.41±0.05  ties=0.55±0.82
+   volume+members         loglik   -119.8  AIC   243.6  volume=1.34±0.03  members=0.97±0.80
+   volume+fields          loglik   -122.0  AIC   248.0  volume=1.51±0.17  fields=0.29±0.72
+   volume+forced+ties     loglik   -121.1  AIC   248.2  volume=1.40±0.06  forced=-0.21±2.54  ties=0.70±2.60
+   volume+forced+members  loglik   -119.1  AIC   244.3  volume=1.35±0.03  forced=-1.02±0.41  members=1.69±1.07
+   volume+forced+fields   loglik   -121.2  AIC   248.4  volume=1.44±0.08  forced=0.87±1.25  fields=-0.41±1.83
+== petclinic-just-solve-full-202608102319 spring: forced 363, into a new class 0 (0%), into a never-forced class 53 (15%), unmatched 0
+   volume+forced          loglik   -634.5  AIC  1272.9  volume=1.43±0.32  forced=1.02±0.32
+   volume+ties            loglik   -638.5  AIC  1280.9  volume=1.16±0.43  ties=0.89±0.34
+   volume+members         loglik   -614.6  AIC  1233.1  volume=1.07±0.29  members=1.49±0.38
+   volume+fields          loglik   -624.8  AIC  1253.7  volume=1.69±0.13  fields=1.24±0.21
+   volume+forced+ties     loglik   -633.5  AIC  1273.0  volume=1.30±0.44  forced=0.74±0.41  ties=0.30±0.46
+   volume+forced+members  loglik   -613.7  AIC  1233.4  volume=1.06±0.31  forced=0.24±0.61  members=1.28±0.74
+   volume+forced+fields   loglik   -614.4  AIC  1234.7  volume=1.41±0.25  forced=0.59±0.28  fields=0.88±0.26
+== petclinic-just-solve-full-202608102319 officefloor: forced 146, into a new class 0 (0%), into a never-forced class 79 (54%), unmatched 0
+   volume+forced          loglik   -502.2  AIC  1008.4  volume=1.09±0.12  forced=1.62±0.36
+   volume+ties            loglik   -505.1  AIC  1014.2  volume=1.09±0.12  ties=1.29±0.26
+   volume+members         loglik   -503.3  AIC  1010.5  volume=1.08±0.13  members=1.47±0.27
+   volume+fields          loglik   -527.5  AIC  1059.0  volume=1.25±0.14  fields=1.08±0.41
+   volume+forced+ties     loglik   -502.0  AIC  1010.0  volume=1.10±0.11  forced=2.10±2.73  ties=-0.41±2.17
+   volume+forced+members  loglik   -501.8  AIC  1009.7  volume=1.08±0.12  forced=1.08±2.32  members=0.52±2.06
+   volume+forced+fields   loglik   -498.6  AIC  1003.3  volume=1.14±0.10  forced=2.13±0.39  fields=-0.77±0.43
+== petclinic-impact_gated-202609031757 spring: forced 388, into a new class 0 (0%), into a never-forced class 68 (18%), unmatched 0
+   volume+forced          loglik   -767.5  AIC  1539.0  volume=1.06±0.20  forced=1.21±0.15
+   volume+ties            loglik   -749.7  AIC  1503.4  volume=0.69±0.27  ties=1.17±0.21
+   volume+members         loglik   -747.2  AIC  1498.3  volume=0.81±0.24  members=1.51±0.22
+   volume+fields          loglik   -786.9  AIC  1577.8  volume=1.45±0.25  fields=1.20±0.20
+   volume+forced+ties     loglik   -749.3  AIC  1504.5  volume=0.65±0.40  forced=-0.24±1.18  ties=1.37±1.09
+   volume+forced+members  loglik   -747.1  AIC  1500.3  volume=0.80±0.24  forced=-0.07±0.68  members=1.58±0.75
+   volume+forced+fields   loglik   -760.8  AIC  1527.6  volume=1.06±0.26  forced=0.90±0.32  fields=0.52±0.37
+== petclinic-impact_gated-202609031757 officefloor: forced 156, into a new class 1 (1%), into a never-forced class 104 (67%), unmatched 0
+   volume+forced          loglik   -659.5  AIC  1323.1  volume=0.81±0.27  forced=1.84±0.77
+   volume+ties            loglik   -658.5  AIC  1321.1  volume=0.78±0.28  ties=1.59±0.60
+   volume+members         loglik   -654.6  AIC  1313.2  volume=0.77±0.27  members=1.98±0.55
+   volume+fields          loglik   -690.0  AIC  1384.1  volume=0.94±0.25  fields=1.40±0.79
+   volume+forced+ties     loglik   -658.1  AIC  1322.1  volume=0.79±0.27  forced=0.66±1.89  ties=1.05±1.35
+   volume+forced+members  loglik   -653.7  AIC  1313.4  volume=0.77±0.26  forced=0.59±1.40  members=1.47±1.13
+   volume+forced+fields   loglik   -658.6  AIC  1323.3  volume=0.83±0.27  forced=2.01±0.85  fields=-0.54±0.96
+== petclinic-impact_gated-202609010045 spring: forced 178, into a new class 1 (1%), into a never-forced class 84 (47%), unmatched 0
+   volume+forced          loglik   -621.3  AIC  1246.7  volume=-0.04±0.21  forced=2.12±0.25
+   volume+ties            loglik   -641.5  AIC  1287.0  volume=-0.13±0.25  ties=1.76±0.33
+   volume+members         loglik   -619.7  AIC  1243.4  volume=-0.00±0.24  members=2.50±0.41
+   volume+fields          loglik   -707.9  AIC  1419.7  volume=0.24±0.22  fields=1.79±0.28
+   volume+forced+ties     loglik   -620.8  AIC  1247.7  volume=-0.05±0.23  forced=1.70±0.85  ties=0.40±0.89
+   volume+forced+members  loglik   -610.3  AIC  1226.7  volume=-0.04±0.21  forced=1.13±0.55  members=1.37±0.65
+   volume+forced+fields   loglik   -621.1  AIC  1248.2  volume=-0.03±0.21  forced=2.17±0.29  fields=-0.13±0.31
+== petclinic-impact_gated-202609010045 officefloor: forced 86, into a new class 0 (0%), into a never-forced class 54 (63%), unmatched 0
+   volume+forced          loglik   -363.1  AIC   730.2  volume=0.53±0.13  forced=3.58±0.49
+   volume+ties            loglik   -363.4  AIC   730.8  volume=0.58±0.13  ties=3.11±0.40
+   volume+members         loglik   -359.9  AIC   723.7  volume=0.57±0.13  members=3.36±0.48
+   volume+fields          loglik   -410.7  AIC   825.5  volume=0.71±0.12  fields=2.69±1.00
+   volume+forced+ties     loglik   -362.4  AIC   730.9  volume=0.55±0.13  forced=1.91±2.29  ties=1.51±1.92
+   volume+forced+members  loglik   -359.6  AIC   725.2  volume=0.55±0.13  forced=0.77±1.92  members=2.71±1.79
+   volume+forced+fields   loglik   -363.1  AIC   732.2  volume=0.53±0.14  forced=3.57±0.49  fields=0.05±1.00
+== petclinic-cohesion-prompt-202609160027 spring: forced 541, into a new class 0 (0%), into a never-forced class 142 (26%), unmatched 0
+   volume+forced          loglik  -1621.5  AIC  3246.9  volume=0.46±0.20  forced=1.49±0.20
+   volume+ties            loglik  -1634.0  AIC  3272.1  volume=0.39±0.29  ties=1.20±0.31
+   volume+members         loglik  -1593.4  AIC  3190.7  volume=0.47±0.19  members=1.76±0.27
+   volume+fields          loglik  -1646.1  AIC  3296.2  volume=0.63±0.18  fields=1.58±0.23
+   volume+forced+ties     loglik  -1604.3  AIC  3214.7  volume=0.37±0.23  forced=0.84±0.15  ties=0.62±0.23
+   volume+forced+members  loglik  -1565.8  AIC  3137.7  volume=0.36±0.20  forced=0.77±0.21  members=1.10±0.23
+   volume+forced+fields   loglik  -1581.2  AIC  3168.5  volume=0.41±0.20  forced=1.03±0.21  fields=0.80±0.17
+== petclinic-cohesion-prompt-202609160027 officefloor: forced 274, into a new class 2 (1%), into a never-forced class 145 (53%), unmatched 0
+   volume+forced          loglik  -1077.3  AIC  2158.5  volume=0.71±0.16  forced=1.65±0.35
+   volume+ties            loglik  -1102.8  AIC  2209.5  volume=0.78±0.23  ties=1.03±0.51
+   volume+members         loglik  -1092.9  AIC  2189.9  volume=0.72±0.22  members=1.47±0.33
+   volume+fields          loglik  -1149.7  AIC  2303.3  volume=0.90±0.16  fields=1.05±0.22
+   volume+forced+ties     loglik  -1073.9  AIC  2153.7  volume=0.73±0.13  forced=2.42±0.85  ties=-0.58±0.50
+   volume+forced+members  loglik  -1077.1  AIC  2160.2  volume=0.71±0.16  forced=1.51±0.86  members=0.15±0.80
+   volume+forced+fields   loglik  -1070.8  AIC  2147.5  volume=0.77±0.13  forced=1.98±0.37  fields=-0.52±0.36
+== petclinic-reviewed-202609290948 spring: forced 375, into a new class 0 (0%), into a never-forced class 88 (23%), unmatched 0
+   volume+forced          loglik   -823.4  AIC  1650.7  volume=1.35±0.24  forced=0.96±0.38
+   volume+ties            loglik   -830.5  AIC  1665.1  volume=1.20±0.29  ties=0.73±0.26
+   volume+members         loglik   -820.2  AIC  1644.4  volume=1.13±0.28  members=1.19±0.45
+   volume+fields          loglik   -835.8  AIC  1675.6  volume=1.70±0.21  fields=0.95±0.41
+   volume+forced+ties     loglik   -819.4  AIC  1644.9  volume=1.22±0.28  forced=0.62±0.37  ties=0.33±0.30
+   volume+forced+members  loglik   -814.7  AIC  1635.3  volume=1.15±0.28  forced=0.50±0.39  members=0.70±0.57
+   volume+forced+fields   loglik   -804.5  AIC  1615.0  volume=1.31±0.12  forced=0.72±0.28  fields=0.64±0.32
+== petclinic-reviewed-202609290948 officefloor: forced 230, into a new class 1 (0%), into a never-forced class 90 (39%), unmatched 0
+   volume+forced          loglik   -713.1  AIC  1430.2  volume=0.73±0.10  forced=1.82±0.32
+   volume+ties            loglik   -712.8  AIC  1429.6  volume=0.70±0.09  ties=1.56±0.19
+   volume+members         loglik   -713.1  AIC  1430.1  volume=0.68±0.09  members=1.84±0.18
+   volume+fields          loglik   -754.1  AIC  1512.2  volume=0.88±0.14  fields=1.54±0.33
+   volume+forced+ties     loglik   -711.8  AIC  1429.6  volume=0.71±0.08  forced=0.83±2.45  ties=0.87±1.94
+   volume+forced+members  loglik   -710.2  AIC  1426.3  volume=0.68±0.09  forced=0.93±1.75  members=0.96±1.60
+   volume+forced+fields   loglik   -712.4  AIC  1430.7  volume=0.75±0.10  forced=1.99±0.37  fields=-0.25±0.34

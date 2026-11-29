@@ -1,0 +1,56 @@
+== petclinic-just-solve-202608100006 spring (n=320)
+   lost when dropped:  size  30.2   shape  83.1   feedback  17.1   sinew  26.0
+   alone (loglik):     size  -579.5   shape  -515.3   feedback  -659.8   sinew  -611.7   all  -461.9
+   volume=2.08±1.48  methods=0.70±0.81  largest=-0.09±0.92  gini=0.77±2.93  calls=-1.48±0.40  intcalls=0.73±0.28  forced=-1.59±0.56  members=2.16±0.82
+== petclinic-just-solve-202608100006 officefloor (n=151)
+   lost when dropped:  size  13.2   shape 106.4   feedback   2.3   sinew   5.9
+   alone (loglik):     size  -615.3   shape  -480.1   feedback  -632.3   sinew  -629.7   all  -455.6
+   volume=-2.56±1.39  methods=0.67±0.49  largest=3.28±1.51  gini=1.84±2.36  calls=-0.32±0.28  intcalls=2.72±0.82  forced=-1.06±0.67  members=1.68±0.78
+== petclinic-just-solve-full-202608102319 spring (n=363)
+   lost when dropped:  size  25.7   shape  64.3   feedback   4.5   sinew  22.4
+   alone (loglik):     size  -675.9   shape  -623.0   feedback  -764.5   sinew  -674.3   all  -549.3
+   volume=1.82±1.51  methods=0.54±0.92  largest=-0.20±0.97  gini=1.33±4.10  calls=-1.02±0.36  intcalls=0.42±0.31  forced=-0.63±0.55  members=1.57±0.29
+== petclinic-just-solve-full-202608102319 officefloor (n=146)
+   lost when dropped:  size  13.0   shape  74.9   feedback   0.6   sinew   0.0
+   alone (loglik):     size  -544.6   shape  -452.4   feedback  -571.4   sinew  -567.3   all  -424.7
+   volume=-2.53±0.91  methods=0.96±1.01  largest=3.11±1.09  gini=2.66±1.88  calls=0.19±0.26  intcalls=1.85±0.46  forced=0.76±1.72  members=0.07±1.57
+== petclinic-impact_gated-202609031757 spring (n=388)
+   lost when dropped:  size   2.3   shape  59.5   feedback   4.9   sinew  24.6
+   alone (loglik):     size  -834.3   shape  -741.7   feedback  -847.9   sinew  -787.4   all  -687.0
+   volume=-0.06±0.72  methods=0.41±0.92  largest=0.44±0.79  gini=1.84±2.57  calls=-0.44±0.33  intcalls=1.06±0.36  forced=-0.72±0.72  members=1.73±0.73
+== petclinic-impact_gated-202609031757 officefloor (n=155)
+   lost when dropped:  size  17.4   shape  61.0   feedback   0.3   sinew   2.8
+   alone (loglik):     size  -696.4   shape  -623.6   feedback  -706.3   sinew  -695.4   all  -592.3
+   volume=-2.53±1.44  methods=0.91±0.76  largest=2.79±1.05  gini=2.18±1.52  calls=0.28±0.39  intcalls=1.65±1.06  forced=-0.44±1.86  members=1.39±1.83
+== petclinic-reviewed-202609290948 spring (n=375)
+   lost when dropped:  size  42.7   shape  78.0   feedback   7.6   sinew  12.8
+   alone (loglik):     size  -834.3   shape  -804.0   feedback  -947.8   sinew  -900.2   all  -726.2
+   volume=0.16±0.75  methods=1.91±0.73  largest=1.00±0.95  gini=-0.60±2.21  calls=-0.89±0.29  intcalls=0.74±0.38  forced=-0.72±0.59  members=1.01±0.61
+== petclinic-reviewed-202609290948 officefloor (n=229)
+   lost when dropped:  size  23.9   shape  54.7   feedback   0.9   sinew   0.6
+   alone (loglik):     size  -787.7   shape  -738.9   feedback  -750.6   sinew  -742.1   all  -654.5
+   volume=-3.29±0.89  methods=2.01±0.96  largest=3.63±1.07  gini=1.99±1.65  calls=0.07±0.40  intcalls=1.23±0.46  forced=0.49±1.31  members=0.44±1.39
+== petclinic-cohesion-prompt-202609160027 spring (n=541)
+   lost when dropped:  size   0.1   shape  26.0   feedback  14.7   sinew  23.0
+   alone (loglik):     size -1762.4   shape -1779.3   feedback -1647.5   sinew -1627.4   all -1538.2
+   volume=-0.09±0.52  methods=0.04±0.45  largest=0.15±0.67  gini=2.56±1.18  calls=-0.02±0.07  intcalls=0.33±0.09  forced=0.73±0.32  members=1.05±0.30
+== petclinic-cohesion-prompt-202609160027 officefloor (n=272)
+   lost when dropped:  size  56.4   shape 117.9   feedback  20.7   sinew  10.3
+   alone (loglik):     size -1110.5   shape -1045.1   feedback -1130.9   sinew -1144.6   all  -941.9
+   volume=-4.03±0.96  methods=3.12±0.74  largest=4.26±1.06  gini=1.41±1.54  calls=-0.13±0.20  intcalls=1.31±0.52  forced=1.83±0.63  members=-1.43±0.91
+== petclinic-impact_gated-202609010045 spring (n=177)
+   lost when dropped:  size  27.7   shape  78.1   feedback   0.2   sinew   8.8
+   alone (loglik):     size  -716.7   shape  -623.6   feedback  -621.4   sinew  -619.7   all  -532.1
+   volume=-2.94±1.31  methods=0.78±0.85  largest=2.49±0.97  gini=1.26±1.69  calls=0.11±0.33  intcalls=1.87±0.72  forced=0.18±0.46  members=1.40±0.70
+== petclinic-impact_gated-202609010045 officefloor (n=86)
+   lost when dropped:  size  19.5   shape  45.0   feedback   0.0   sinew   1.1
+   alone (loglik):     size  -417.1   shape  -363.4   feedback  -371.4   sinew  -369.5   all  -314.4
+   volume=-2.96±2.04  methods=-0.23±0.84  largest=2.57±2.25  gini=2.24±2.44  calls=0.90±0.40  intcalls=2.57±1.04  forced=0.01±2.01  members=1.61±1.78
+== petclinic-just-solve-202608081920 spring (n=59)
+   lost when dropped:  size   4.4   shape  13.1   feedback   0.0   sinew   0.1
+   alone (loglik):     size   -92.4   shape   -83.0   feedback  -114.4   sinew  -115.2   all   -78.1
+   volume=2.55±0.50  methods=1.02±2.37  largest=0.98±1.39  gini=-0.16±1.86  calls=-1.33±0.14  intcalls=-0.04±0.83  forced=0.07±1.15  members=-0.35±2.70
+== petclinic-just-solve-202608081920 officefloor (n=33)
+   lost when dropped:  size   1.8   shape  13.0   feedback   1.1   sinew   2.5
+   alone (loglik):     size  -122.0   shape  -109.6   feedback  -150.1   sinew  -143.1   all  -105.5
+   volume=-1.64±0.87  methods=0.69±0.32  largest=2.98±1.05  gini=2.97±0.89  calls=0.29±0.31  intcalls=0.98±1.07  forced=-1.41±1.48  members=2.09±2.08

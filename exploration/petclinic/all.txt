@@ -1,0 +1,176 @@
+== petclinic-just-solve-202608100006 spring: forced 320, into a new class 0 (0%), into a never-forced class 50 (16%), unmatched 0
+   uniform                loglik  -1328.1
+   forced                 loglik   -659.8  AIC  1321.5  forced=2.26±0.20
+   volume                 loglik   -579.8  AIC  1161.6  volume=2.12±0.24
+   methods                loglik   -825.3  AIC  1652.6  methods=2.04±0.14
+   sinew                  loglik  -1296.4  AIC  2594.8  sinew=-0.51±0.50
+   calls                  loglik  -1042.3  AIC  2086.6  calls=1.10±0.15
+   volume+forced          loglik   -557.7  AIC  1119.5  volume=1.45±0.47  forced=0.77±0.47
+   sinew+forced           loglik   -658.2  AIC  1320.4  sinew=-0.11±0.36  forced=2.23±0.27
+   volume+sinew           loglik   -570.6  AIC  1145.1  volume=2.00±0.26  sinew=-0.27±0.41
+   volume+sinew+forced    loglik   -552.9  AIC  1111.9  volume=1.44±0.43  sinew=-0.20±0.45  forced=0.69±0.58
+== petclinic-just-solve-202608100006 officefloor: forced 151, into a new class 0 (0%), into a never-forced class 83 (55%), unmatched 0
+   uniform                loglik   -767.2
+   forced                 loglik   -632.3  AIC  1266.7  forced=2.96±0.36
+   volume                 loglik   -616.0  AIC  1233.9  volume=1.34±0.15
+   methods                loglik   -666.0  AIC  1334.1  methods=1.36±0.17
+   sinew                  loglik   -764.6  AIC  1531.2  sinew=0.22±0.36
+   calls                  loglik   -721.3  AIC  1444.6  calls=0.75±0.17
+   volume+forced          loglik   -564.5  AIC  1133.0  volume=1.02±0.14  forced=1.84±0.55
+   sinew+forced           loglik   -631.9  AIC  1267.7  sinew=-0.09±0.25  forced=3.00±0.23
+   volume+sinew           loglik   -569.9  AIC  1143.8  volume=1.85±0.27  sinew=-0.84±0.31
+   volume+sinew+forced    loglik   -529.7  AIC  1065.5  volume=1.50±0.22  sinew=-0.73±0.14  forced=1.69±0.27
+== petclinic-just-solve-202608011310 spring: forced 65, into a new class 0 (0%), into a never-forced class 30 (46%), unmatched 0
+   uniform                loglik   -263.5
+   forced                 loglik   -172.2  AIC   346.4  forced=3.75±1.48
+   volume                 loglik   -113.0  AIC   228.1  volume=3.54±0.93
+   methods                loglik   -172.7  AIC   347.4  methods=2.11±0.27
+   sinew                  loglik   -261.3  AIC   524.6  sinew=-0.28±0.81
+   calls                  loglik   -207.9  AIC   417.9  calls=1.12±0.35
+   volume+forced          loglik   -102.0  AIC   207.9  volume=2.97±0.82  forced=1.53±1.22
+   sinew+forced           loglik   -172.0  AIC   348.1  sinew=-0.09±0.47  forced=3.70±1.20
+   volume+sinew           loglik   -112.8  AIC   229.7  volume=3.44±1.06  sinew=-0.08±0.60
+   volume+sinew+forced    loglik   -101.9  AIC   209.8  volume=2.93±0.99  sinew=-0.05±0.47  forced=1.53±1.14
+== petclinic-just-solve-202608011310 officefloor: forced 4, into a new class 0 (0%), into a never-forced class 3 (75%), unmatched 0
+   uniform                loglik    -19.4
+   forced                 loglik    -14.5  AIC    31.1  forced=181.78±0.00
+   volume                 loglik    -15.9  AIC    33.7  volume=1.25±0.69
+   methods                loglik    -15.3  AIC    32.6  methods=1.87±1.43
+   sinew                  loglik    -19.0  AIC    40.0  sinew=0.48±1.74
+   calls                  loglik    -16.1  AIC    34.2  calls=1.23±0.71
+   volume+forced          loglik    -12.2  AIC    28.4  volume=1.18±1.02  forced=178.89±0.00
+   sinew+forced           loglik    -13.8  AIC    31.6  sinew=0.73±1.79  forced=10926187757738177439637167818769809757065171789938688.00±0.00
+   volume+sinew           loglik    -13.8  AIC    31.6  volume=2.72±1.82  sinew=-1.55±2.42
+   volume+sinew+forced    loglik    -11.8  AIC    29.6  volume=1.91±2.70  sinew=-0.82±3.11  forced=8639770891648031112685409027208689956491801162416128.00±0.00
+== petclinic-just-solve-202608081920 spring: forced 59, into a new class 0 (0%), into a never-forced class 12 (20%), unmatched 0
+   uniform                loglik   -241.2
+   forced                 loglik   -114.4  AIC   230.8  forced=2.11±0.09
+   volume                 loglik    -94.6  AIC   191.1  volume=2.07±0.74
+   methods                loglik   -155.2  AIC   312.4  methods=2.01±0.44
+   sinew                  loglik   -226.0  AIC   453.9  sinew=-0.93±0.16
+   calls                  loglik   -189.5  AIC   381.1  calls=1.11±0.49
+   volume+forced          loglik    -93.8  AIC   191.6  volume=1.72±1.53  forced=0.35±0.93
+   sinew+forced           loglik   -104.1  AIC   212.2  sinew=-1.40±1.30  forced=2.07±0.36
+   volume+sinew           loglik    -84.5  AIC   173.0  volume=1.91±0.53  sinew=-1.06±1.17
+   volume+sinew+forced    loglik    -83.5  AIC   173.0  volume=1.55±0.96  sinew=-1.17±1.49  forced=0.39±0.68
+== petclinic-just-solve-202608081920 officefloor: forced 33, into a new class 0 (0%), into a never-forced class 21 (64%), unmatched 0
+   uniform                loglik   -165.3
+   forced                 loglik   -150.1  AIC   302.3  forced=2.96±0.05
+   volume                 loglik   -122.1  AIC   246.2  volume=1.54±0.04
+   methods                loglik   -141.4  AIC   284.7  methods=1.37±0.30
+   sinew                  loglik   -163.3  AIC   328.6  sinew=0.39±1.04
+   calls                  loglik   -144.7  AIC   291.4  calls=1.02±0.27
+   volume+forced          loglik   -121.3  AIC   246.6  volume=1.43±0.04  forced=0.65±0.53
+   sinew+forced           loglik   -150.0  AIC   303.9  sinew=0.11±0.60  forced=2.86±0.77
+   volume+sinew           loglik   -114.8  AIC   233.6  volume=1.87±0.42  sinew=-0.65±1.05
+   volume+sinew+forced    loglik   -114.5  AIC   235.0  volume=1.79±0.61  sinew=-0.63±1.03  forced=0.40±0.95
+== petclinic-just-solve-full-202608102319 spring: forced 363, into a new class 0 (0%), into a never-forced class 53 (15%), unmatched 0
+   uniform                loglik  -1501.4
+   forced                 loglik   -764.5  AIC  1531.0  forced=2.31±0.12
+   volume                 loglik   -681.8  AIC  1365.5  volume=2.17±0.15
+   methods                loglik   -936.9  AIC  1875.7  methods=2.03±0.16
+   sinew                  loglik  -1500.3  AIC  3002.6  sinew=-0.08±0.61
+   calls                  loglik  -1202.0  AIC  2406.0  calls=1.06±0.12
+   volume+forced          loglik   -634.5  AIC  1272.9  volume=1.43±0.32  forced=1.02±0.32
+   sinew+forced           loglik   -764.3  AIC  1532.6  sinew=-0.03±0.17  forced=2.31±0.13
+   volume+sinew           loglik   -681.7  AIC  1367.4  volume=2.18±0.26  sinew=0.02±0.34
+   volume+sinew+forced    loglik   -634.2  AIC  1274.5  volume=1.44±0.30  sinew=0.03±0.23  forced=1.03±0.32
+== petclinic-just-solve-full-202608102319 officefloor: forced 146, into a new class 0 (0%), into a never-forced class 79 (54%), unmatched 0
+   uniform                loglik   -738.7
+   forced                 loglik   -571.4  AIC  1144.8  forced=2.96±0.20
+   volume                 loglik   -548.2  AIC  1098.3  volume=1.52±0.31
+   methods                loglik   -589.2  AIC  1180.5  methods=1.52±0.34
+   sinew                  loglik   -704.4  AIC  1410.7  sinew=0.68±0.64
+   calls                  loglik   -647.0  AIC  1295.9  calls=1.04±0.36
+   volume+forced          loglik   -502.2  AIC  1008.4  volume=1.09±0.12  forced=1.62±0.36
+   sinew+forced           loglik   -571.2  AIC  1146.4  sinew=-0.06±0.21  forced=3.01±0.31
+   volume+sinew           loglik   -526.6  AIC  1057.3  volume=1.98±0.25  sinew=-0.55±0.44
+   volume+sinew+forced    loglik   -470.4  AIC   946.9  volume=1.62±0.21  sinew=-0.74±0.23  forced=1.77±0.24
+== petclinic-impact_gated-202609010045 spring: forced 178, into a new class 1 (1%), into a never-forced class 84 (47%), unmatched 0
+   uniform                loglik   -765.1
+   forced                 loglik   -621.4  AIC  1244.8  forced=2.09±0.15
+   volume                 loglik   -748.2  AIC  1498.4  volume=0.49±0.33
+   methods                loglik   -718.3  AIC  1438.6  methods=0.97±0.32
+   sinew                  loglik   -765.1  AIC  1532.3  sinew=0.01±0.41
+   calls                  loglik   -757.8  AIC  1517.5  calls=0.26±0.27
+   volume+forced          loglik   -621.3  AIC  1246.7  volume=-0.04±0.21  forced=2.12±0.25
+   sinew+forced           loglik   -615.6  AIC  1235.2  sinew=-0.23±0.09  forced=2.20±0.20
+   volume+sinew           loglik   -746.3  AIC  1496.7  volume=0.54±0.28  sinew=-0.15±0.35
+   volume+sinew+forced    loglik   -615.5  AIC  1237.0  volume=0.05±0.18  sinew=-0.24±0.08  forced=2.17±0.21
+== petclinic-impact_gated-202609010045 officefloor: forced 86, into a new class 0 (0%), into a never-forced class 54 (63%), unmatched 0
+   uniform                loglik   -440.5
+   forced                 loglik   -371.4  AIC   744.8  forced=4.06±0.45
+   volume                 loglik   -419.3  AIC   840.5  volume=0.72±0.12
+   methods                loglik   -420.5  AIC   842.9  methods=0.97±0.22
+   sinew                  loglik   -438.0  AIC   878.0  sinew=-0.42±0.50
+   calls                  loglik   -417.0  AIC   836.0  calls=0.71±0.13
+   volume+forced          loglik   -363.1  AIC   730.2  volume=0.53±0.13  forced=3.58±0.49
+   sinew+forced           loglik   -368.4  AIC   740.9  sinew=-0.44±0.34  forced=4.10±0.40
+   volume+sinew           loglik   -389.8  AIC   783.6  volume=1.44±0.35  sinew=-1.36±0.60
+   volume+sinew+forced    loglik   -349.1  AIC   704.3  volume=1.05±0.40  sinew=-1.00±0.57  forced=3.02±0.59
+== petclinic-impact_gated-202609031757 spring: forced 388, into a new class 0 (0%), into a never-forced class 68 (18%), unmatched 0
+   uniform                loglik  -1616.1
+   forced                 loglik   -847.9  AIC  1697.8  forced=2.16±0.11
+   volume                 loglik   -858.1  AIC  1718.2  volume=2.08±0.20
+   methods                loglik   -994.3  AIC  1990.6  methods=1.99±0.24
+   sinew                  loglik  -1615.3  AIC  3232.6  sinew=-0.07±0.54
+   calls                  loglik  -1256.8  AIC  2515.7  calls=1.12±0.19
+   volume+forced          loglik   -767.5  AIC  1539.0  volume=1.06±0.20  forced=1.21±0.15
+   sinew+forced           loglik   -844.1  AIC  1692.2  sinew=-0.13±0.20  forced=2.16±0.11
+   volume+sinew           loglik   -855.4  AIC  1714.9  volume=2.03±0.30  sinew=-0.10±0.39
+   volume+sinew+forced    loglik   -766.2  AIC  1538.4  volume=1.04±0.22  sinew=-0.07±0.21  forced=1.21±0.18
+== petclinic-impact_gated-202609031757 officefloor: forced 156, into a new class 1 (1%), into a never-forced class 104 (67%), unmatched 0
+   uniform                loglik   -786.4
+   forced                 loglik   -706.3  AIC  1414.7  forced=2.68±0.46
+   volume                 loglik   -698.5  AIC  1398.9  volume=1.01±0.23
+   methods                loglik   -719.9  AIC  1441.8  methods=1.16±0.12
+   sinew                  loglik   -785.5  AIC  1572.9  sinew=-0.17±0.65
+   calls                  loglik   -745.5  AIC  1493.1  calls=0.70±0.17
+   volume+forced          loglik   -659.5  AIC  1323.1  volume=0.81±0.27  forced=1.84±0.77
+   sinew+forced           loglik   -704.2  AIC  1412.4  sinew=-0.24±0.46  forced=2.71±0.42
+   volume+sinew           loglik   -641.9  AIC  1287.9  volume=1.57±0.22  sinew=-1.11±0.51
+   volume+sinew+forced    loglik   -623.3  AIC  1252.7  volume=1.30±0.29  sinew=-0.94±0.42  forced=1.34±0.62
+== petclinic-cohesion-prompt-202609160027 spring: forced 541, into a new class 0 (0%), into a never-forced class 142 (26%), unmatched 0
+   uniform                loglik  -2350.9
+   forced                 loglik  -1647.5  AIC  3297.0  forced=1.88±0.13
+   volume                 loglik  -1893.4  AIC  3788.8  volume=1.39±0.19
+   methods                loglik  -1788.3  AIC  3578.5  methods=1.60±0.14
+   sinew                  loglik  -2132.1  AIC  4266.3  sinew=0.81±0.21
+   calls                  loglik  -2085.9  AIC  4173.7  calls=0.80±0.11
+   volume+forced          loglik  -1621.5  AIC  3246.9  volume=0.46±0.20  forced=1.49±0.20
+   sinew+forced           loglik  -1646.5  AIC  3297.1  sinew=0.05±0.08  forced=1.84±0.11
+   volume+sinew           loglik  -1849.2  AIC  3702.3  volume=1.27±0.18  sinew=0.32±0.13
+   volume+sinew+forced    loglik  -1621.2  AIC  3248.4  volume=0.46±0.20  sinew=0.03±0.08  forced=1.47±0.22
+== petclinic-cohesion-prompt-202609160027 officefloor: forced 274, into a new class 2 (1%), into a never-forced class 145 (53%), unmatched 0
+   uniform                loglik  -1393.9
+   forced                 loglik  -1130.9  AIC  2263.7  forced=2.33±0.22
+   volume                 loglik  -1192.4  AIC  2386.8  volume=1.16±0.29
+   methods                loglik  -1111.3  AIC  2224.7  methods=1.58±0.24
+   sinew                  loglik  -1335.9  AIC  2673.7  sinew=0.66±0.48
+   calls                  loglik  -1237.0  AIC  2476.0  calls=1.01±0.28
+   volume+forced          loglik  -1077.3  AIC  2158.5  volume=0.71±0.16  forced=1.65±0.35
+   sinew+forced           loglik  -1130.8  AIC  2265.5  sinew=-0.03±0.19  forced=2.36±0.24
+   volume+sinew           loglik  -1176.2  AIC  2356.4  volume=1.51±0.14  sinew=-0.42±0.42
+   volume+sinew+forced    loglik  -1040.7  AIC  2087.5  volume=1.18±0.18  sinew=-0.60±0.15  forced=1.84±0.18
+== petclinic-reviewed-202609290948 spring: forced 375, into a new class 0 (0%), into a never-forced class 88 (23%), unmatched 0
+   uniform                loglik  -1559.5
+   forced                 loglik   -947.8  AIC  1897.6  forced=2.08±0.27
+   volume                 loglik   -885.1  AIC  1772.3  volume=2.10±0.15
+   methods                loglik   -907.2  AIC  1816.5  methods=2.02±0.18
+   sinew                  loglik  -1531.1  AIC  3064.3  sinew=0.37±0.33
+   calls                  loglik  -1198.0  AIC  2397.9  calls=1.12±0.11
+   volume+forced          loglik   -823.4  AIC  1650.7  volume=1.35±0.24  forced=0.96±0.38
+   sinew+forced           loglik   -946.2  AIC  1896.5  sinew=0.07±0.15  forced=2.07±0.27
+   volume+sinew           loglik   -878.4  AIC  1760.8  volume=2.16±0.15  sinew=0.15±0.17
+   volume+sinew+forced    loglik   -819.5  AIC  1645.0  volume=1.40±0.17  sinew=0.11±0.11  forced=0.93±0.33
+== petclinic-reviewed-202609290948 officefloor: forced 230, into a new class 1 (0%), into a never-forced class 90 (39%), unmatched 0
+   uniform                loglik  -1159.5
+   forced                 loglik   -750.6  AIC  1503.2  forced=2.66±0.19
+   volume                 loglik   -843.6  AIC  1689.2  volume=1.50±0.33
+   methods                loglik   -798.0  AIC  1598.0  methods=1.73±0.28
+   sinew                  loglik   -992.7  AIC  1987.4  sinew=1.05±0.45
+   calls                  loglik   -948.8  AIC  1899.7  calls=1.25±0.42
+   volume+forced          loglik   -713.1  AIC  1430.2  volume=0.73±0.10  forced=1.82±0.32
+   sinew+forced           loglik   -750.5  AIC  1505.1  sinew=-0.02±0.14  forced=2.68±0.26
+   volume+sinew           loglik   -841.2  AIC  1686.3  volume=1.66±0.14  sinew=-0.16±0.31
+   volume+sinew+forced    loglik   -697.5  AIC  1401.1  volume=1.04±0.14  sinew=-0.44±0.13  forced=1.94±0.22

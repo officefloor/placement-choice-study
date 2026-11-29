@@ -1,0 +1,40 @@
+== petclinic-just-solve-202608100006 spring additive: 587 class choices, new class 14%, into a handler 44%; forced 20% first half, 25% second half
+   volume=0.64±0.50  methods=0.96±0.46  largest=0.52±0.71  gini=-1.78±1.37  calls=-0.21±0.17  intcalls=-0.57±0.16  handler_early=-1.01±0.39  handler_late=-0.97±0.52  mass=2.23±0.22  members_early=-0.11±0.31  members_late=-0.29±0.24
+== petclinic-just-solve-202608100006 spring mutative: 150 class choices, new class 10%, into a handler 50%, into the mutated problem's home 95%; forced 21% first half, 32% second half
+   volume=1.46±0.44  methods=-0.78±0.52  largest=-1.16±0.66  gini=0.34±2.47  calls=-0.18±0.36  intcalls=-0.88±0.33  handler=-0.30±0.41  mass=2.39±0.36  members=-0.06±0.40  home=0.91±0.26
+== petclinic-just-solve-202608100006 officefloor additive: 746 class choices, new class 64%, into a handler 36%; forced 2% first half, 6% second half
+   volume=-5.07±3.66  methods=3.19±1.84  largest=5.86±3.62  gini=-3.19±3.57  calls=0.16±0.23  intcalls=1.54±1.41  handler_early=0.37±0.70  handler_late=1.26±0.57  mass=1.18±0.21  members_early=0.22±0.66  members_late=-0.17±0.33
+== petclinic-just-solve-202608100006 officefloor mutative: 186 class choices, new class 44%, into a handler 34%, into the mutated problem's home 78%; forced 3% first half, 19% second half
+   volume=0.07±2.79  methods=-1.58±2.06  largest=0.52±2.83  gini=-0.35±1.71  calls=0.00±0.20  intcalls=1.63±0.61  handler=-0.68±0.37  mass=1.36±0.49  members=-0.44±0.31  home=1.56±0.34
+== petclinic-reviewed-202609290948 spring additive: 236 class choices, new class 14%, into a handler 16%; forced 19% first half, 26% second half
+   volume=-0.82±0.38  methods=1.37±0.06  largest=1.76±0.24  gini=-0.83±2.35  calls=0.05±0.12  intcalls=-0.29±0.27  handler_early=0.03±0.87  handler_late=0.52±1.35  mass=1.74±0.11  members_early=-0.45±0.77  members_late=-0.74±0.13
+== petclinic-reviewed-202609290948 spring mutative: 72 class choices, new class 21%, into a handler 7%, into the mutated problem's home 88%; forced 19% first half, 22% second half
+   volume=-0.49±0.85  methods=-0.00±1.22  largest=-0.71±1.05  gini=4.61±4.50  calls=0.14±0.69  intcalls=0.40±0.18  handler=0.53±1.08  mass=2.05±0.36  members=-0.67±0.28  home=0.44±0.58
+== petclinic-reviewed-202609290948 officefloor additive: 904 class choices, new class 56%, into a handler 22%; forced 5% first half, 15% second half
+   volume=-3.40±1.21  methods=1.72±0.97  largest=3.87±1.15  gini=1.21±1.04  calls=0.42±0.13  intcalls=0.46±0.45  handler_early=-0.45±0.50  handler_late=-0.16±0.51  mass=1.66±0.25  members_early=0.58±0.37  members_late=-0.41±0.20
+== petclinic-reviewed-202609290948 officefloor mutative: 233 class choices, new class 46%, into a handler 30%, into the mutated problem's home 88%; forced 6% first half, 17% second half
+   volume=-0.29±1.59  methods=-1.22±1.08  largest=0.69±1.57  gini=-0.27±2.52  calls=0.31±0.33  intcalls=0.63±0.62  handler=-0.37±0.57  mass=1.62±0.37  members=-0.06±0.30  home=1.81±0.62
+== petclinic-impact_gated-202609031757 spring additive: 617 class choices, new class 12%, into a handler 45%; forced 22% first half, 31% second half
+   volume=0.51±0.29  methods=0.34±0.54  largest=0.12±0.36  gini=0.24±0.99  calls=-0.07±0.18  intcalls=0.01±0.24  handler_early=-0.51±0.35  handler_late=-0.84±0.51  mass=1.88±0.31  members_early=-0.18±0.42  members_late=-0.52±0.19
+== petclinic-impact_gated-202609031757 spring mutative: 177 class choices, new class 18%, into a handler 46%, into the mutated problem's home 89%; forced 25% first half, 33% second half
+   volume=0.16±0.83  methods=-0.87±0.70  largest=0.17±0.62  gini=2.41±2.40  calls=0.37±0.32  intcalls=0.33±0.23  handler=-1.56±0.68  mass=1.52±0.44  members=-0.63±0.31  home=1.19±0.44
+== petclinic-impact_gated-202609031757 officefloor additive: 823 class choices, new class 59%, into a handler 31%; forced 2% first half, 7% second half
+   volume=-2.66±1.52  methods=1.93±0.77  largest=3.35±1.32  gini=-0.11±0.78  calls=0.22±0.27  intcalls=0.10±0.57  handler_early=-0.27±0.30  handler_late=0.70±0.36  mass=1.67±0.24  members_early=0.49±0.48  members_late=0.05±0.74
+== petclinic-impact_gated-202609031757 officefloor mutative: 198 class choices, new class 46%, into a handler 42%, into the mutated problem's home 81%; forced 2% first half, 20% second half
+   volume=-1.19±1.16  methods=-0.57±0.79  largest=1.85±1.21  gini=1.66±1.19  calls=0.44±0.23  intcalls=0.68±0.49  handler=-0.61±0.37  mass=0.89±0.37  members=-0.27±0.47  home=1.76±0.38
+== petclinic-cohesion-prompt-202609160027 spring additive: 1091 class choices, new class 32%, into a handler 21%; forced 25% first half, 24% second half
+   volume=-0.24±0.30  methods=0.70±0.30  largest=0.61±0.44  gini=0.11±0.98  calls=0.04±0.10  intcalls=0.00±0.09  handler_early=0.11±0.36  handler_late=-0.09±0.42  mass=1.65±0.12  members_early=0.25±0.18  members_late=-0.35±0.22
+== petclinic-cohesion-prompt-202609160027 spring mutative: 260 class choices, new class 37%, into a handler 15%, into the mutated problem's home 93%; forced 23% first half, 24% second half
+   volume=0.70±0.84  methods=-0.80±0.85  largest=-1.01±1.09  gini=1.48±1.76  calls=-0.03±0.14  intcalls=-0.11±0.28  handler=-1.10±0.71  mass=1.72±0.32  members=-0.24±0.30  home=1.52±0.56
+== petclinic-cohesion-prompt-202609160027 officefloor additive: 1067 class choices, new class 60%, into a handler 11%; forced 6% first half, 14% second half
+   volume=-2.76±1.14  methods=1.45±0.76  largest=3.34±1.03  gini=1.31±1.08  calls=0.52±0.12  intcalls=0.29±0.17  handler_early=-0.89±0.45  handler_late=-0.45±0.71  mass=1.82±0.29  members_early=-0.35±0.49  members_late=-0.61±0.39
+== petclinic-cohesion-prompt-202609160027 officefloor mutative: 261 class choices, new class 54%, into a handler 18%, into the mutated problem's home 88%; forced 7% first half, 15% second half
+   volume=-1.80±1.86  methods=-0.20±1.35  largest=2.53±1.63  gini=-0.64±2.35  calls=0.12±0.25  intcalls=1.06±0.86  handler=-0.62±0.33  mass=2.06±0.46  members=-1.13±0.80  home=2.10±0.24
+== petclinic-impact_gated-202609010045 spring additive: 565 class choices, new class 46%, into a handler 26%; forced 9% first half, 6% second half
+   volume=-0.89±0.55  methods=0.26±0.49  largest=0.99±0.74  gini=0.20±0.82  calls=0.36±0.11  intcalls=0.42±0.20  handler_early=1.01±0.22  handler_late=0.08±0.40  mass=2.26±0.24  members_early=0.50±0.37  members_late=-0.55±0.22
+== petclinic-impact_gated-202609010045 spring mutative: 158 class choices, new class 54%, into a handler 4%, into the mutated problem's home 81%; forced 8% first half, 11% second half
+   volume=0.40±1.77  methods=-1.41±1.19  largest=-0.37±1.57  gini=0.84±2.40  calls=0.02±0.32  intcalls=-0.29±0.84  handler=-3.41±1.41  mass=2.59±0.79  members=-0.78±0.59  home=2.10±0.50
+== petclinic-impact_gated-202609010045 officefloor additive: 709 class choices, new class 66%, into a handler 46%; forced 1% first half, 0% second half
+   volume=-3.74±1.96  methods=2.31±1.05  largest=4.32±1.86  gini=-4.21±2.88  calls=0.48±0.24  intcalls=0.79±0.80  handler_early=0.28±0.48  handler_late=2.32±0.65  mass=2.05±0.30  members_early=0.80±5.06  members_late=0.59±1.11
+== petclinic-impact_gated-202609010045 officefloor mutative: 162 class choices, new class 59%, into a handler 53%, into the mutated problem's home 89%; forced 0% first half, 7% second half
+   volume=1.25±2.29  methods=-2.67±1.62  largest=-0.86±2.52  gini=-0.73±4.62  calls=0.25±0.41  intcalls=0.99±1.29  handler=-0.30±0.53  mass=1.74±0.84  members=-0.90±1.73  home=3.62±0.58

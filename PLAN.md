@@ -1,0 +1,288 @@
+# Plan: the forces that place new code
+
+> **Status: DRAFT, not registered (29 November 2026).** Nothing confirmatory has been read. The
+> study runs in phases (§8): the scripted pipeline is built and tested, run on the exploratory data
+> sets with a lab note at each, and only then is the plan frozen and tagged `plan-v1` and the
+> confirmatory data (§5) read. The hypotheses come from exploration on data already read (§2); they
+> are not supported by it.
+>
+> Successor to [placement-gravity-study](../placement-gravity-study) (registered `plan-v1`,
+> 28 November 2026; amended `plan-v1.1`, untagged), which finishes as registered (§8). Its
+> hypothesis numbers (H1 to H10) are not this plan's: the numbers here are new.
+
+## 1. The question and the claim
+
+**Question.** When an agent adds new solution complexity to a codebase, what decides where it goes,
+and what makes it pile up?
+
+**Claim.** The form of the code decides how new solution complexity is placed. A handler-and-methods
+form (Spring) rarely opens a new class for new code, so new code piles onto a few classes by their
+mass. Once a class holds enough sinew, the new code arriving there is forced, in any form. Forced
+code adds sinew, so the loop builds a class past an event horizon, where most of the new code
+reaching it has nowhere else to go: a black hole. Function injection (OfficeFloor) keeps opening
+new classes, so few classes gather the mass to enter the loop.
+
+**And against the literature.** Shape and the other code-quality metrics are the shape of the
+solution matching the problem. They describe concentration after it has happened; the forces above
+cause it. So the forces, not shape, are what to measure, and they forecast where code goes and which
+classes become black holes, where shape does not.
+
+The vocabulary is physical on purpose (§3): births, mass, sinew, forcing, the loop, the event
+horizon. Each word is a measured quantity.
+
+## 2. Where this came from
+
+placement-gravity-study registered ten hypotheses about forced placement and read them on eight
+petclinic replications (Spring against OfficeFloor, one stream of 60 problems, four agent
+conditions). Most of its confirmatory hypotheses were not supported there; it is reported as
+registered (§8).
+
+After its results were read, a discrete-choice view was explored on the same data
+(`exploration/petclinic/`, with its own README). That exploration is the source of every hypothesis
+below. **It is post hoc**: the model was built by looking at these data, so petclinic is
+exploration only and is not read again for any verdict here.
+
+What it suggested, in short (numbers per analysis are in the exploration outputs):
+
+| Finding | Petclinic, exploratory |
+|---|---|
+| Same amount of code per problem in both forms | ratio 0.80 to 0.97 |
+| Very different concentration of it | top 3 classes: Spring 71 to 87%, OfficeFloor 23 to 31% |
+| Births: new code into a new class | Spring 12 to 15%, OfficeFloor 54 to 64% |
+| Where new lines go is led by mass | weight 1.2 to 2.3, both forms |
+| Size pulls harder in Spring | 6 of 7 analyses |
+| Forcing rises with sinew, by about the same slope in both forms | slope about 1; two runs flat |
+| The loop: sinew added per forced placement against per chosen one | about 1 against about 0.1 |
+| Swapping births swaps the forms' concentration (simulation) | effective classes 4 → 31 (Spring), 52 → 12 (OfficeFloor) |
+| Mutative new lines go to the mutated problem's classes | 78 to 95% |
+| Handler first: OfficeFloor's early additive code in handlers, then not; Spring's level | 50 to 67% then 0 to 9%; Spring flat |
+
+Things it also showed, which shape this plan:
+
+- Shape stand-ins **did** carry weight in the choice model (OfficeFloor's big single method). So
+  this plan does not claim shape has no pull; it claims forces forecast and shape does not (S2).
+- Sinew and forcing are related by construction (both read bindings to class members), so sinew is
+  read lagged (§3).
+- The simulation under-predicted concentration, more in OfficeFloor: something is missing, most
+  likely the problem pointing at the same classes. Hence the problem-relevance term (§3).
+- **Petclinic has one endpoint.** Its stream sends every rule through `POST /api/owners`, so one
+  handler and one controller receive nearly everything. Whatever exploration says about handlers
+  (handler first, the handler's pull, planets per endpoint) rests on a single handler and is the
+  weakest part of it. The ui stream has many endpoints, so handlers are first read properly there.
+  Open-source repositories cannot be expected to have handlers, so the histories are read without
+  the handler term (§3).
+- The sinew loop barely mattered over 60 checkpoints; if there is a black-hole regime it is later,
+  which is why the 250-checkpoint ui runs and long histories are the confirmatory data.
+
+## 3. Definitions
+
+| Term | Definition (to be frozen) |
+|---|---|
+| **Placement** | One host (method) receiving code at one checkpoint or commit, as measured by placement-gravity-study's step 4 (`hosts.csv`). Re-placements (code moved, not written) are set apart. |
+| **New lines / edit** | By line, not by problem label. A placement is **new lines** if it adds lines and changes or removes none of the existing lines; an **edit** otherwise. The finer rule of placement-gravity-study §4.4 (a line inserted between an earlier problem's lines is an edit) is the one to freeze. New lines are open to placement; edits are already placed. |
+| **Additive / mutative problem** | The stream's own label (`type`, `mutates`). A lens over new lines, not their definition. In histories there are no labels. |
+| **Class choice** | One class receiving new lines in one checkpoint (open decision D4: or one host). The candidates are the classes in the tree before the checkpoint. |
+| **Birth** | A class choice into a class not in the tree before. |
+| **Mass** | Earlier class choices into the class, in this chain or history. |
+| **Size** | The class's volume (positions of its methods' bodies). **A force (mass of code), not shape** (D1). |
+| **Sinew** | The distinct members (fields and methods) of the class that code placed in it has bound to, read **k checkpoints before** the placement (D6), so it is not the placement's own binding. |
+| **Forced** | The placement had no other class it could go to (placement-gravity-study's `choice_class` = 0). |
+| **Handler** | The class holds an endpoint handler (Spring mapping annotations, OpenAPI interface implementations; OfficeFloor `rest/**` wiring), as counted by placement-gravity-study §9 row 140. Read on the agent runs only (petclinic, ui-primary, Runs C and D). **The open-source histories are read without it**: they cannot be expected to have handlers, so the model there follows the other forces alone (births, mass, size, sinew, problem relevance where it can be judged). |
+| **Home** | For a mutative problem: the class holds code of the problem it mutates. |
+| **Problem relevance** | The class is named or implied by the problem's specification, judged blind to the code (D5). |
+| **Shape and quality metrics** | Not forces: S1 long method, S2 not slimmable, S3 junction, S4 complexity outlier, S5 Gini of the class's methods; coupling (calls in and out) and cohesion (LCOM); PMD GodClass; change-frequency hotspots. |
+| **Event horizon** | The sinew at which half of a class's new code is forced (D2). Exploration put it at about 3 to 9 members. |
+| **Black hole** | A class past the event horizon. |
+
+## 4. The model
+
+Four parts, fitted per form, plus a check by simulation.
+
+1. **Birth.** Whether a class choice opens a new class: a binary logit on the problem kind, the
+   stage of the stream and the form.
+2. **Choice.** Which existing class: McFadden's conditional logit,
+   P(i) = exp(β·x_i) / Σ_j exp(β·x_j), over every class in the tree, with x the forces (mass, size,
+   handler, home, sinew, problem relevance), each on log(1 + value) except indicators. With mass
+   alone it is preferential attachment, k^γ (Overgoor, Benson and Ugander 2019).
+3. **Forcing.** Whether a placement into an existing class is forced: a binary logit on lagged
+   sinew, mass, size, problem kind and stage.
+4. **The loop.** Sinew gained per forced placement and per chosen one; the event horizon from part
+   3's fitted curve.
+5. **Simulation check.** Each chain replayed: births, choices and forcing drawn from the fitted
+   model, its concentration compared with what was seen.
+
+Estimation: maximum likelihood; errors grouped by chain (or repository), with a cluster bootstrap
+for the confirmatory p-values (1,000 refits, seed fixed at registration). A method-level choice
+(which method new lines go into) is reported beside the class level (D4).
+
+## 5. Data and roles
+
+| Data | Role | State |
+|---|---|---|
+| petclinic replications (8 analyses) | **exploration** | read; source of the hypotheses |
+| `open-source-human` (corpus B first set, 300 repositories, seed 20261101) | **exploration** (D3) | unread; registered as confirmatory in the predecessor, so its role change is recorded there |
+| ui-primary: Runs A and B (Angular × TanStack, Spring × OfficeFloor; 10 chains a stack; checkpoint 250) | **confirmatory, paper A and S2** | unread; locked |
+| Runs C (no injection) and D (no encapsulation) | confirmatory, paper A, each against the stacks of its front end | not yet run |
+| `open-source-human-confirm` (300, seed 20261118, without the first set) | **confirmatory, paper B** | unread; locked |
+| `open-source-agent` (corpus C, 100, seed 20261119) | confirmatory, paper B, agent code | unread; locked |
+
+Locked means nothing is read, fitted, simulated or projected on it before the tag; the scripts enforce it (§8.3). The ui runs are
+read only when every chain is at checkpoint 250, or not at all (as the predecessor's §3.1a). The
+ui-primary's design, including that the arm and the run are confounded within each front-end pair,
+is the predecessor's §3.1a, unchanged.
+
+## 6. Hypotheses
+
+Each paper has its own confirmatory family, Holm-corrected at α = 0.05 within it. Each paper
+reports every hypothesis assigned to it, whatever the verdict. The verdicts are the predecessor's
+(supported; not supported; reversed; not testable; not estimable).
+
+### Paper A: the physics of placement (ui-primary; Runs C and D)
+
+**Confirmatory (Holm over four):**
+
+| | Hypothesis | Read on | Passes when | Exploration |
+|---|---|---|---|---|
+| **H1. Birth** | Spring opens a new class for new code less often than OfficeFloor | every class choice: is it a birth? | the arm's odds ratio below 1, whole 95% interval | 12–15% against 54–64% |
+| **H2. Pull of size** | Among existing classes, size pulls new code harder in Spring | size weight in part 2, per arm | Spring minus OfficeFloor above 0, whole interval | higher in Spring in 6 of 7 |
+| **H3. Sinew forces, in both forms** | The more sinew, the more new code arriving is forced, by the same law in both forms | part 3's sinew slope, per arm | above 0 in each arm, **and** the difference inside the equivalence margin (D7) | about 1 in both; two runs flat |
+| **H4. Past the horizon** | More of Spring's receiving classes pass the event horizon | classes reaching the horizon, per chain | the arm ratio above 1, whole interval | 11–22% against 0–7% |
+
+**Secondary:**
+
+| | Hypothesis | Exploration |
+|---|---|---|
+| **H5. Mutative code goes home** | New lines of mutative problems go to the mutated problem's classes, in both forms | 78–95% |
+| **H6. Handler first** | Additive new code goes first into handlers; in OfficeFloor that share falls after the start, in Spring it stays level. Read per handler, from each handler's first problem | OfficeFloor 50–67% then 0–9%; Spring flat (one endpoint only) |
+| **H7. The loop** | A forced placement adds more sinew than a chosen one, in both forms | about 1 against 0.1 |
+| **H8. Birth carries concentration** | The fitted model reproduces each form's concentration, and swapping the birth rate swaps it | yes; OfficeFloor over-spread |
+| **H14. Planets per handler** | Spring has fewer classes past the horizon per handler than OfficeFloor (Spring's handlers share planets, OfficeFloor's grow their own); read where each arm has at least 10 handlers | not testable on petclinic (one endpoint) |
+| **H10. The cost** | Black holes fill their encapsulation and add link weight faster than other receiving classes | not looked at |
+| **S1. The problem sets the amount, the form the place** | Per problem, the forms add about the same amount of code (ratio inside 0.8 to 1.25) while concentration differs (ratio outside it) | 0.80–0.97; concentration 3–4× (not under the cohesion prompt) |
+
+**Extra forms (each against the stacks of its front end):**
+
+| Run | Prediction |
+|---|---|
+| **C, no injection** | the steepest sinew forcing and the most black holes |
+| **D, no encapsulation** | the highest birth rate; sinew forcing weakest, as nothing holds the data in one class |
+
+### Paper B: forces, not shape (open-source confirmatory sample; S2 also on ui-primary)
+
+**Confirmatory (Holm over two):**
+
+| | Hypothesis | Read on | Passes when |
+|---|---|---|---|
+| **S2. Forces forecast; shape does not** | The forces model predicts where the next placements go, and which classes cross the horizon, better than shape and quality metrics; adding the metrics to the forces adds little | held-out later part of each chain and history | forces beat every metric model on the frozen score (D8), and the metrics' added gain is below the frozen margin |
+| **H12. Forecasting the black hole** | Fitted on the first part of each history, the model predicts which classes cross the horizon later | `open-source-human-confirm` | AUC above size alone and above change-frequency hotspots, whole interval |
+
+**Secondary:**
+
+| | Hypothesis |
+|---|---|
+| **S3. Forces come first, shape follows** | A class's forces now predict its shape later better than its shape now predicts its forces later |
+| **H9. What draws code in** | Shape (S1–S5) adds pull in the choice model beyond the forces and problem relevance (reported both ways; the claim is S2) |
+| **H11. Sinew forces in ordinary code** | H3's slope is above 0 in people's histories (read without the handler term: the forces should not need a handler to work) |
+| **H13. And in agent code** | H3's slope is above 0 in `open-source-agent` |
+
+## 7. Measurement
+
+Carried over from placement-gravity-study, imported at a pinned commit: step 4 (chains) and step 7
+(histories); `hosts.csv` (placements, forcing, bindings, new lines and edits); `containers.csv`
+(candidates and size); `lines.follow`; the shape pass (S1–S5); endpoints and handlers; the encapsulation, link-weight and
+co-change measures; the samplers and samples; the cluster bootstrap.
+
+To be built before the tag:
+
+1. `containers.csv` from step 7 (it is written by step 4 only).
+2. S1–S5 written per class and checkpoint, for every class, not only where code landed.
+3. Sinew per class and checkpoint, written by steps 4 and 7.
+4. Problem relevance per class and problem (D5).
+5. The model (`placement_choice/`): the four parts, the simulation, the forecasts, with tests and
+   an R cross-check of the conditional logit (`survival::clogit` or `mclogit`).
+6. A rerun of placement-gravity-study's step 4 on the petclinic analyses (it was stopped on
+   29 November 2026 part-way), so the exploration data carry the endpoint counts throughout.
+
+## 8. How the study is run: phases, scripts and lab notes
+
+The exploratory data sets are run first, through the same scripts the confirmatory data will go
+through. That tests the code and its results where finding a mistake costs nothing, and lets each
+phase's findings be written up before the next. Every result is generated by a script and can be
+traced back to it, so the study can be reviewed and replicated independently.
+
+### 8.1 Phases
+
+| Phase | Data | What it does | Ends with |
+|---|---|---|---|
+| **0. Build** | fixtures and synthetic data | Code the measurement additions (§7) and the model; tests; **parameter recovery**: data simulated from known forces (birth rate, weights, sinew slope, loop) must be fitted back to them within their intervals | lab note 0: the pipeline, its tests, recovery results |
+| **1. Petclinic** | the 8 petclinic analyses (exploration) | Rerun everything in `exploration/petclinic/` through the scripted pipeline. The ad hoc results must be reproduced, or each difference explained | lab note 1: what holds, what changed, what the code fixed |
+| **2. Open-source exploration** | the exploratory open-source set (D3) | The model on people's histories, without the handler term: commits as units, new lines against edits, no forms; the forecast (S2, H12) tried on a split of each history | lab note 2 |
+| **3. Freeze** | none new | Settle D1 to D10 from phases 1 and 2; power at the ui design and the confirmatory samples' sizes, by simulation from the phase 1 and 2 fits; final review of plan and code | the tag `plan-v1`: registration |
+| **4. Paper A confirmation** | ui-primary (Runs A and B), then Runs C and D when made | The registered analysis, unchanged | lab note 4; paper A's verdicts |
+| **5. Paper B confirmation** | `open-source-human-confirm`, `open-source-agent`; S2 on ui-primary | The registered analysis, unchanged | lab note 5; paper B's verdicts |
+
+Phases 0 to 3 may change the code, the measures and this plan; each change is a row in §11. After
+the tag, a change is a dated amendment, and anything it touches is reported both ways.
+
+### 8.2 Scripts
+
+- **One script per step,** numbered in the order they run (`step01_…sh` and on), each calling the
+  package (`placement_choice/`) with its inputs named in `runs.yaml`. No result is produced by hand
+  or by a command typed outside a script.
+- **Each output directory carries a manifest:** the step, the command, the commit of this study and
+  of the imported placement-gravity-study code, the seeds, and a hash of every input file read.
+- **Reports, tables and figures are generated** from the outputs by scripts. A lab note or paper
+  quotes only numbers that appear in a generated output, and names the file.
+- **`reproduce.sh`** reruns every step of a phase from the raw inputs.
+- **Tests** run before every step (`pytest`), and the R cross-check of the conditional logit runs in
+  phase 0 and again before the tag.
+
+### 8.3 The lock on the confirmatory data
+
+`runs.yaml` gives each data set a role: `exploration` or `confirmation`. The scripts refuse to read
+a data set whose role is `confirmation` unless the registration tag `plan-v1` exists and is an
+ancestor of the commit being run. The lock is in the code, not only in this plan, and its test is
+part of phase 0.
+
+### 8.4 Lab notes
+
+`labnotes/`, one per phase (and more where a phase has findings worth a note of their own), dated,
+written after the phase's outputs exist. Each says what was run (the scripts and their manifests),
+what was found (quoting generated outputs only), what was changed as a result, and what it means
+for the plan. The notes from phases 0 to 3 are the exploratory record the papers cite.
+
+## 9. Papers and reports
+
+1. **Report: placement-gravity-study.** Its registered hypotheses and verdicts as they stand, its
+   readings, and the exploration that led here.
+2. **Paper A: the physics of placement.** §6, paper A.
+3. **Paper B: forces, not shape.** §6, paper B.
+4. Later, if paper B holds: an erosion tool that ranks class members by the number of distinct
+   problems binding to them (the fuel), and forecasts black holes.
+
+Both papers cite the report, so the hypotheses' exploratory origin is on the record.
+
+## 10. Open decisions (before the tag)
+
+| | Decision | Notes |
+|---|---|---|
+| **D1** | Size is a force (mass of code), not shape | Without the rule S2 can be won or lost by labelling |
+| **D2** | The event horizon | Half forced? At what sinew? Exploration: 3 to 9 members |
+| **D3** | The exploratory open-source set | `open-source-human` (re-roled) or a fresh draw with a new seed. Needed before phase 2 |
+| **D4** | The unit of choice | Class per checkpoint (as explored), or host; the method level beside it |
+| **D5** | Problem relevance | How judged (by whom or what, blind to the code) |
+| **D6** | The lag of sinew | k checkpoints (ui) and k commits or days (histories) |
+| **D7** | H3's equivalence margin | How different the slopes can be and still be one law; power at the ui design |
+| **D8** | S2's score and margin | e.g. held-out log-likelihood and horizon AUC; "adds little" fixed in advance |
+| **D9** | Whether mass enters H2 | Size was consistent in exploration, mass was not |
+| **D10** | Whether S2 or H12 also enters paper A's family | Currently paper B's |
+| **D11** | Exploratory agent data with many endpoints | Petclinic has one endpoint and ui-primary is locked, so agent code with many handlers is first seen at confirmation. With handlers left out of the histories, the only option is a ui development chain outside the ten read, if the harness has one; otherwise the handler hypotheses (H6, H14) stay secondary and are first seen at confirmation |
+
+## 11. Amendments
+
+| Row | Date | Change |
+|---|---|---|
+| 1 | 29 November 2026 | Draft written. |
+| 2 | 29 November 2026 | Phases, scripts, the code lock on the confirmatory data and lab notes (§8): the exploratory data sets are run first through the same scripts, the plan frozen only after them. Papers, decisions and amendments renumbered to §9 to §11. |
+| 3 | 29 November 2026 | Petclinic's single endpoint recorded as a limit of the exploration (§2); entry points defined for repositories without handlers (§3); H6 read per handler, H14 planets per handler added, H11 read with and without handlers (§6); phase 2 to include repositories of each kind (§8.1); D11 and D12 added. |
+| 4 | 29 November 2026 | The open-source histories are read without the handler term (the author: they cannot be expected to have handlers); the entry-point definition, H11's split by handlers and D11 (as it was) withdrawn; the old D12 is now D11. |

@@ -1,0 +1,12 @@
+== petclinic-just-solve-202608100006 spring: 74% of forced placements into a *Controller; controller weight x1.3 (size 1.36, feedback 0.71, same problem 1.78); loglik gain 1
+   observed             effective classes  2.6   top-3 share  93%   into a never-forced class  15%
+   model + controller   effective classes  2.8   top-3 share  77%   into a never-forced class  30%
+== petclinic-just-solve-full-202608102319 spring: 64% of forced placements into a *Controller; controller weight x0.8 (size 1.41, feedback 1.07, same problem 1.51); loglik gain 1
+   observed             effective classes  2.9   top-3 share  92%   into a never-forced class  13%
+   model + controller   effective classes  3.5   top-3 share  75%   into a never-forced class  29%
+== petclinic-impact_gated-202609031757 spring: 61% of forced placements into a *Controller; controller weight x0.9 (size 1.08, feedback 1.19, same problem 0.88); loglik gain 1
+   observed             effective classes  3.0   top-3 share  86%   into a never-forced class  18%
+   model + controller   effective classes  5.6   top-3 share  63%   into a never-forced class  37%
+== petclinic-reviewed-202609290948 spring: 31% of forced placements into a *Controller; controller weight x0.9 (size 1.30, feedback 0.93, same problem 2.33); loglik gain 0
+   observed             effective classes  3.8   top-3 share  82%   into a never-forced class  20%
+   model + controller   effective classes  5.4   top-3 share  65%   into a never-forced class  35%
