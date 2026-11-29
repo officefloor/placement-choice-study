@@ -1,0 +1,5 @@
+# blog drafts, published on blog.officefloor.net, not kept in the repository
+blog/
+.venv/
+__pycache__/
+.pytest_cache/
