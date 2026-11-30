@@ -384,9 +384,9 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
     work.mkdir(parents=True)
     label = f"measure {out.parent.name}/{out.name}"
     live = sum(1 for u in units if not u.noop)
-    with phase(label, f"the instrument and RefactoringMiner over {live} changes"):
+    with phase(label, f"the instrument and RefactoringMiner over {live} changes", items=live, kind="instrument"):
         records = instrument_changes(repo, units, root, keep, work, wiring_root)
-    with phase(label, f"the trees before {live} units (classes and shape)"):
+    with phase(label, f"the trees before {live} units (classes and shape)", items=live, kind="trees"):
         trees = Trees(repo, units, root, keep, work, full, wiring_root)
     texts: dict[tuple[str, str], list[str]] = {}
     dirs = {u.tag: work / u.tag / ("prior" if full else "delta") for u in trees.units}
@@ -405,7 +405,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
     # CK and PMD over every tree they read, in one batch (PMD in one JVM, CK four at a time)
     read_at = {u.tag: (dirs[u.tag] if full else _whole_tree(repo, u, root, keep, work))
                for u in trees.units if metrics_at is None or u.n in metrics_at}
-    with phase(label, f"CK and PMD over {len(read_at)} trees"):
+    with phase(label, f"CK and PMD over {len(read_at)} trees", items=len(read_at), kind="ck and pmd"):
         ck_at = tools.ck_many(read_at)
         pmd_at = tools.pmd_many(read_at)
     tables = Progress(label, total=len(trees.units), unit="units tabled", every=30)
@@ -446,9 +446,10 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
                 class_rows.append(o)
         prev_n = u.n
         tables.step()
+    tables.done()
     intruded = lines.intrusions(records)
     placements = placement_rows(records, places_at, intruded)
-    with phase(label, f"sinew over {len(placements)} placements"):
+    with phase(label, f"sinew over {len(placements)} placements", items=len(placements), kind="sinew"):
         sinew = sinew_rows(placements, members_lookup(class_rows))
     for u in units:
         units_out.append({"cp": u.n, "commit": u.commit, "parent": u.parent, "label": u.label, "noop": u.noop,

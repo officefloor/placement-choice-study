@@ -22,6 +22,7 @@ from pathlib import Path
 import yaml
 
 from . import gitio, paths, registry
+from .progress import Progress, phase
 
 JAVA_SRC = "src/main/java/"
 WIRING = "src/main/resources/officefloor/"
@@ -178,11 +179,14 @@ def pin_from_remote(reg: dict, ds: dict) -> list[dict]:
     """Every chain the data set names, each complete, or none (the lock is checked first)."""
     registry.unlock(reg, ds["name"], ds["role"])
     rows = []
+    wanted_n = len(ds.get("chains") or []) * len(ds["sources"])
+    prog = Progress(f"pin {ds['name']}", total=wanted_n or None, unit="chains fetched and checked", every=0)
     for s in ds["sources"]:
         repo = reg["repos"][s["repo"]]
         if not (repo["path"] / ".git").exists():
             repo["path"].parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["git", "clone", "--quiet", "--no-checkout", repo["remote"], str(repo["path"])], check=True)
+            with phase(f"pin {ds['name']}", f"cloning {s['repo']}", kind="clone"):
+                subprocess.run(["git", "clone", "--quiet", "--no-checkout", repo["remote"], str(repo["path"])], check=True)
         found = remote_chains(repo, s)
         wanted = ds.get("chains") or sorted(found)
         missing = sorted(set(wanted) - set(found))
@@ -199,4 +203,6 @@ def pin_from_remote(reg: dict, ds: dict) -> list[dict]:
             rows.append({"dataset": ds["name"], "role": ds["role"], "arm": s["arm"], "frontend": s.get("frontend", ""),
                          "run": s["run"], "strategy": s["strategy"], "chain": n, "repo": s["repo"],
                          "branch": f"origin/{branch}", "sha": sha})
+            prog.step(note=f"{s['run']} chain {n}")
+    prog.done()
     return rows

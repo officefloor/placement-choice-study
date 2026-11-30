@@ -2,8 +2,8 @@
 # Step 01: the environment. Python (.venv), the pinned tools (OfficeFloorSlim, CK, PMD, the sampler,
 # RefactoringMiner), the instrument compiled, R with survival and mclogit; versions recorded.
 #   ./step01_setup.sh
-set -euo pipefail
-cd "$(dirname "$0")"
+source "$(dirname "$0")/scripts/common.sh"      # the start banner and the total time (no .venv needed yet)
+note "setup: each tool says when it starts, roughly how long, and a line a minute while it runs"
 ./setup.sh
 mkdir -p results
 {

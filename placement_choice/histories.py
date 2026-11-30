@@ -64,7 +64,8 @@ def draw(reg: dict, name: str) -> Path:
                 cmd += [f"--{key.replace('_', '-')}", str(spec[key])]
         if spec.get("exclude_owners"):
             cmd += ["--exclude-owners", ",".join(spec["exclude_owners"])]
-        with phase(f"draw {name}", f"the sampler choosing {spec['target']} repositories (its own lines follow)"):
+        with phase(f"draw {name}", f"the sampler choosing {spec['target']} repositories (its own lines follow)",
+                   items=int(spec["target"]), kind="sampler draw"):
             subprocess.run(cmd, check=True)
     manifest.write(out, f"draw sample {name}", seeds={"sample": spec.get("seed")}, settings=spec)
     return sample_csv(name)

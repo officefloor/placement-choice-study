@@ -29,6 +29,6 @@ heavy_guard() {
 
 # Tests run before every step that makes a result (PLAN.md §8.2).
 tests() {
-  note "tests (about 3 minutes; a dot per test passed)"
-  "$PY" -m pytest -q -p no:cacheprovider tests >&2 || { echo "ERROR: tests fail: $PY -m pytest tests" >&2; exit 1; }
+  "$PY" -m placement_choice.progress run --kind tests --label "tests (a dot per test passed)" -- \
+    "$PY" -m pytest -q -p no:cacheprovider tests >&2 || { echo "ERROR: tests fail: $PY -m pytest tests" >&2; exit 1; }
 }

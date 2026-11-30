@@ -84,16 +84,20 @@ def score_where(clusters: list[Cluster], fits: dict[str, fitting.Fit | None]) ->
     return out
 
 
-def fit_training(clusters: list[Cluster], specs: dict[str, list[str]]) -> dict[str, fitting.Fit | None]:
+def fit_training(clusters: list[Cluster], specs: dict[str, list[str]], tick=None) -> dict[str, fitting.Fit | None]:
     train = [c.training() for c in clusters]
-    fits = {name: parts.fit_choice(train, feats) for name, feats in specs.items()}
+    fits = {}
+    for name, feats in specs.items():
+        fits[name] = parts.fit_choice(train, feats)
+        if tick:
+            tick(name)
     fits["uniform"] = None
     return fits
 
 
 # ---- crossing the horizon ----
 
-def simulate_crossing(clusters: list[Cluster], model: parts.Model, rng: np.random.Generator, n: int) -> dict:
+def simulate_crossing(clusters: list[Cluster], model: parts.Model, rng: np.random.Generator, n: int, tick=None) -> dict:
     """Per (cluster, class at the split): the share of ``n`` simulated futures in which its sinew reaches
     the horizon. Each future replays the held-out units' problem kinds and number of class choices."""
     out = {}
@@ -107,6 +111,8 @@ def simulate_crossing(clusters: list[Cluster], model: parts.Model, rng: np.rando
                 by_cp.setdefault(ch.cp, []).append(ch)
         crossed = Counter()
         for _ in range(n):
+            if tick:
+                tick(c.name.rsplit("/", 1)[-1])
             st = {k: {"mass": s["feats"]["mass"][i], "size": s["feats"]["size"][i], "sinew": s["feats"]["sinew"][i]}
                   for i, k in enumerate(s["cand"])}
             for cp, group in sorted(by_cp.items()):
@@ -169,7 +175,7 @@ def crossing_labels(clusters: list[Cluster], h: float) -> dict:
     return out
 
 
-def score_crossing(clusters: list[Cluster], model: parts.Model | None, rng, n_sims: int) -> dict:
+def score_crossing(clusters: list[Cluster], model: parts.Model | None, rng, n_sims: int, tick=None) -> dict:
     if model is None or not math.isfinite(model.horizon):
         return {"note": "no finite horizon: sinew does not raise forcing in the training part"}
     if not crossing_labels(clusters, model.horizon):
@@ -178,7 +184,7 @@ def score_crossing(clusters: list[Cluster], model: parts.Model | None, rng, n_si
     keys = list(labels)
     y = [labels[k] for k in keys]
     out = {"horizon": model.horizon, "classes": len(keys), "crossing": int(sum(y))}
-    sim = simulate_crossing(clusters, model, rng, n_sims)
+    sim = simulate_crossing(clusters, model, rng, n_sims, tick)
     out["forces"] = auc([sim.get(k, 0.0) for k in keys], y)
     out["scores"] = []                      # per class: chain, label and every score, for intervals
     feats = {}

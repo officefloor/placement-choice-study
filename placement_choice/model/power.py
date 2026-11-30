@@ -175,6 +175,7 @@ def run_histories(source: str, sizes: list[int], replications: int, inner: int =
             reps.append(readings(pick))
             prog.step(note=f"{n} repositories")
         res[n] = {h: float(np.mean([r[h] for r in reps])) for h in ("S2", "H12", "H11")}
+    prog.done()
     out = OUT / source
     out.mkdir(parents=True, exist_ok=True)
     (out / "power.json").write_text(json.dumps({"source": source, "repositories available": len(names), "sizes": res,

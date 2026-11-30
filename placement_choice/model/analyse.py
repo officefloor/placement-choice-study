@@ -259,6 +259,8 @@ def bootstrap(fn, arms, B: int, seed: int, label: str | None = None) -> dict[str
         for k, v in s.items():
             if isinstance(v, (int, float)) and v is not None and math.isfinite(v):
                 draws.setdefault(k, []).append(float(v))
+    if prog:
+        prog.done()
     return draws
 
 
@@ -492,20 +494,24 @@ def simulation(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: i
     share = float(settings["horizon_share"])
     names = arms_of(ds)
     models = {a: parts.build(arms[a], CORE, share) for a in names if arms.get(a)}
+    runs = sum(2 + sum(1 for b in names if b != a and models.get(b)) for a in models if models[a])
+    prog = Progress(f"analyse {ds['name']}", total=runs * n, unit="simulated replays of every chain", every=30)
+    tick = lambda: prog.step()
     out = {}
     for a in names:
         m = models.get(a)
         if m is None:
             continue
         res = {"observed": parts.observed_summary(arms[a], m.horizon),
-               "model": parts.simulate_many(arms[a], m, rng, n),
-               "model, no sinew loop": parts.simulate_many(arms[a], m, rng, n, loop_on=False)}
+               "model": parts.simulate_many(arms[a], m, rng, n, tick),
+               "model, no sinew loop": parts.simulate_many(arms[a], m, rng, n, tick, loop_on=False)}
         for b in names:
             if b != a and models.get(b):
-                res[f"model, {b}'s birth"] = parts.simulate_many(arms[a], m, rng, n, birth=models[b].birth)
+                res[f"model, {b}'s birth"] = parts.simulate_many(arms[a], m, rng, n, tick, birth=models[b].birth)
         res["horizon"] = m.horizon if math.isfinite(m.horizon) else None
         res["birth"] = m.birth.table()
         out[a] = res
+    prog.done()
     return out
 
 
@@ -531,13 +537,19 @@ def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: in
     share = float(settings["horizon_share"])
     out, point, draws = {}, {}, {}
     forces = [f for f in CORE if f != "size"]
+    n_sims = int(settings.get("simulations", 200)) // 4 or 10
+    specs = forecast.model_specs(CORE)
+    total = sum(len(specs) + n_sims * len(cl) + B for cl in arms.values())
+    prog = Progress(f"analyse {ds['name']}", total=total,
+                    unit="forecast steps (model fits, simulated futures, resamples)", every=30)
     for a, cl in arms.items():
         train = [c.training() for c in cl]
-        specs = forecast.model_specs(CORE)
-        fits = forecast.fit_training(cl, specs)
+        fits = forecast.fit_training(cl, specs, tick=lambda nm: prog.step(note=f"[{a}] fitted {nm}"))
         where = forecast.score_where(cl, fits)
         model = parts.build(train, forces, share, forcing_terms=forecast.FORCING_B)
-        cross = forecast.score_crossing(cl, model, rng, int(settings.get("simulations", 200)) // 4 or 10)
+        before = prog.n
+        cross = forecast.score_crossing(cl, model, rng, n_sims, tick=lambda c: prog.step(note=f"[{a}] simulating {c}"))
+        prog.n = before + n_sims * len(cl)            # a chain with no snapshot or horizon is not simulated
         metric_names = forecast.METRICS + ["metrics"]
         best_where = max((k for k in metric_names if where.get(k) is not None), key=lambda k: where[k], default=None)
         best_auc = max((k for k in forecast.METRICS if cross.get(k) is not None), key=lambda k: cross[k], default=None)
@@ -563,6 +575,7 @@ def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: in
         point.update(stat({k: v for k, v in where.items() if k not in ("per_cluster", "n_choices")},
                           {k: v for k, v in cross.items() if k not in ("scores",)}))
         for _ in range(B):
+            prog.step(note=f"[{a}] resampling")
             pick = [names[i] for i in rng.integers(len(names), size=len(names))]
             w = forecast.where_draw(where["per_cluster"], pick)
             c = forecast.crossing_draw(cross.get("scores", []), pick)
@@ -574,6 +587,7 @@ def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: in
                   "best metric (crossing)": best_auc,
                   "forces minus best metric": point.get(f"S2 forces minus best metric [{a}]"),
                   GAIN: point.get(f"S2 metrics' gain share [{a}]"), "adds_little_share": settings.get("adds_little_share")}
+    prog.done()
     return out, point, draws
 
 
@@ -692,7 +706,7 @@ def analyse(name: str, B: int | None = None, skip_forecast: bool = False) -> Pat
     seed = int(settings["seed"])
     B = B if B is not None else int(settings["bootstrap_confirm" if ds["role"] == "confirmation" else "bootstrap"])
     relevance = load_relevance(ds.get("stream"))
-    with phase(f"analyse {name}", "loading the measured tables"):
+    with phase(f"analyse {name}", "loading the measured tables", kind=f"loading {ds['kind']}"):
         arms = load_dataset(ds, settings, relevance, seed)
     if not arms:
         raise SystemExit(f"{name}: nothing measured (run the measure step first)")
@@ -710,18 +724,16 @@ def write(ds: dict, arms: dict[str, list[Cluster]], settings: dict, out: Path, B
     label = f"analyse {name}"
     say(label, ", ".join(f"{a}: {c['clusters']} {'repositories' if ds['kind'] == 'history' else 'chains'}, "
                          f"{c['choices']} class choices" for a, c in counts.items()))
-    with phase(label, "the point estimates"):
+    with phase(label, "the point estimates", items=sum(c["choices"] for c in counts.values()), kind="point estimates"):
         point = stats(ds, arms, settings)
     draws = bootstrap(lambda x: stats(ds, x, settings), arms, B, seed, label=label)
     fc = {}
     if not skip_forecast:
-        with phase(label, "the forecasts (S2, H12, H9)"):
-            fc, fpoint, fdraws = forecasts(ds, arms, settings, seed + 2, B)
+        fc, fpoint, fdraws = forecasts(ds, arms, settings, seed + 2, B)
         point.update(fpoint)
         draws.update(fdraws)
     hyp = hypotheses(ds, point, draws, settings, registered, papers)
-    with phase(label, f"the simulation ({settings.get('simulations', 200)} replays a chain and run)"):
-        sim = simulation(ds, arms, settings, seed + 1) if ds["kind"] == "chains" else {}
+    sim = simulation(ds, arms, settings, seed + 1) if ds["kind"] == "chains" else {}
     h8_rows(hyp, sim)
     share = float(settings["horizon_share"])
     fits = {}

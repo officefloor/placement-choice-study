@@ -268,8 +268,12 @@ def simulate(clusters: list[Cluster], m: Model, rng: np.random.Generator, birth:
             "forced": float(np.mean(forced_share)), "past_horizon": float(np.mean(past))}
 
 
-def simulate_many(clusters, m, rng, n: int, **kw) -> dict:
-    runs = [simulate(clusters, m, rng, **kw) for _ in range(n)]
+def simulate_many(clusters, m, rng, n: int, tick=None, **kw) -> dict:
+    runs = []
+    for _ in range(n):
+        runs.append(simulate(clusters, m, rng, **kw))
+        if tick:
+            tick()
     out = {}
     for k in runs[0]:
         xs = np.array([r[k] for r in runs])

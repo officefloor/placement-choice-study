@@ -46,7 +46,7 @@ def run(seed: int = 7) -> dict:
         names = {c: i for i, c in enumerate(sorted(set(cl)))}
         for i in range(len(g)):
             w.writerow([int(g[i]), names[cl[i]], int(y[i])] + [f"{v:.12g}" for v in X[i]])
-    with phase("R cross-check", "survival::clogit and mclogit in R"):
+    with phase("R cross-check", "survival::clogit and mclogit in R", kind="R cross-check"):
         subprocess.run(["Rscript", str(paths.ROOT / "R" / "crosscheck.R"), str(data), str(OUT / "r.json")],
                        check=True, cwd=paths.ROOT)
     r = json.loads((OUT / "r.json").read_text())

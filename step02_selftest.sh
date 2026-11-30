@@ -8,10 +8,10 @@
 source "$(dirname "$0")/scripts/common.sh"
 heavy_guard
 mkdir -p results/selftest
-note "tests (about 3 minutes; a dot per test passed)"
 log=$(mktemp)
-"$PY" -m pytest -q -p no:cacheprovider tests 2>&1 | tee "$log" >&2 || true
-{ echo "# Tests"; echo; echo '```'; tail -30 "$log"; echo '```'; } > results/selftest/TESTS.md
+"$PY" -m placement_choice.progress run --kind tests --label "tests (a dot per test passed)" -- \
+  "$PY" -m pytest -q -p no:cacheprovider tests 2>&1 | tee "$log" >&2 || true
+{ echo "# Tests"; echo; echo '```'; grep -v '^\[[0-9][0-9]:' "$log" | tail -30; echo '```'; } > results/selftest/TESTS.md
 rm -f "$log"
 grep -q " failed" results/selftest/TESTS.md && { echo "ERROR: tests fail" >&2; exit 1; }
 [ $# -gt 0 ] || set -- --replications 100
