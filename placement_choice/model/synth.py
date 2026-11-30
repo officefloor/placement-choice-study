@@ -12,7 +12,8 @@ fitted forces, not the fitting alone. The process is the model's own:
 - birth: logistic(birth · [1, mutative, stage])
 - choice among the existing classes not yet taken at the checkpoint: conditional logit on
   log(1 + mass), log(1 + size), log(1 + home), log(1 + sinew one checkpoint before)
-- forced: logistic(forcing · [1, log(1 + sinew), log(1 + mass), log(1 + size), mutative, stage])
+- forced: logistic(forcing · [1, log(1 + sinew), log(1 + mass), log(1 + size), mutative, stage] + the
+  class's own leaning, ``trait_sd``: 0 unless the null of H3 is being simulated)
 - the members bound: a forced choice adds Poisson(``gain_forced``) new members, a chosen one
   Poisson(``gain_chosen``); each also re-uses a run of the class's earlier members, from its first, so
   cores form. Sinew is read from them by the measurement's own code (cores.Tracker)
@@ -39,6 +40,10 @@ class Truth:
                                                    "mutative": 0.3, "stage": 0.5})
     gain_forced: float = 1.0
     gain_chosen: float = 0.1
+    #: The null of H3 (PLAN.md §11 row 10): each class has a lasting leaning of its own to be forced
+    #: (normal, this SD, on the logit), whatever its sinew. With ``forcing["sinew"]`` at 0, sinew and
+    #: forcing still rise together across classes, with no force between them.
+    trait_sd: float = 0.0
     start_classes: int = 25
     checkpoints: int = 60
     choices: float = 1.5
@@ -49,7 +54,8 @@ def _logistic(z: float) -> float:
 
 
 def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
-    classes = {f"pkg/C{i}": {"size": float(rng.integers(5, 80)), "mass": 0, "members": []}
+    trait = lambda: float(rng.normal(0, t.trait_sd)) if t.trait_sd else 0.0
+    classes = {f"pkg/C{i}": {"size": float(rng.integers(5, 80)), "mass": 0, "members": [], "trait": trait()}
                for i in range(t.start_classes)}
     tracker = Tracker()
     sinew_rows: list[dict] = []
@@ -86,7 +92,7 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
             if rng.random() < _logistic(b["one"] + b["mutative"] * mutative + b["stage"] * stage) or not (set(classes) - taken):
                 nb += 1
                 k = f"pkg/N{nb}"
-                classes[k] = {"size": 0.0, "mass": 0, "members": []}
+                classes[k] = {"size": 0.0, "mass": 0, "members": [], "trait": trait()}
                 born = True
             else:
                 cand = sorted(set(classes) - taken)
@@ -104,7 +110,7 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
             if not born:
                 f = t.forcing
                 z = (f["one"] + f["sinew"] * math.log1p(sinew_lag.get(k, 0)) + f["mass"] * math.log1p(c["mass"])
-                     + f["size"] * math.log1p(c["size"]) + f["mutative"] * mutative + f["stage"] * stage)
+                     + f["size"] * math.log1p(c["size"]) + f["mutative"] * mutative + f["stage"] * stage + c["trait"])
                 forced = rng.random() < _logistic(z)
             gain = int(rng.poisson(t.gain_forced if forced else t.gain_chosen))
             new_members = [f"m{member_n + i}" for i in range(gain)]
@@ -138,6 +144,7 @@ def _row(cp, k, born, lines, forced, members, new: bool) -> dict:
             "host_new": born, "class_new": born, "injected": False, "pre_positions": 0, "added": lines, "moved": 0,
             "removed": 0, "edits": 0 if new else 1, "replacement": False, "placed": True, "intrudes": False,
             "new_lines_simple": new, "new_lines": new, "choice_class": 0 if forced else "", "forced": forced,
+            "held_by": "own" if forced else "", "forced_necessity": forced, "params_injected": 0,
             "binding_method": 0, "binding_class": len(members), "members": " ".join(members)}
 
 

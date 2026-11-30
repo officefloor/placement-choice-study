@@ -19,8 +19,13 @@ same problems; the forces are set against shape and code-quality metrics as fore
 **Where the study stands (30 November 2026):** phase 0 built (PLAN.md §11 row 5), and rebuilt to the
 decisions D1 to D11 (§11 rows 7 and 8: handlers removed, one core model for all code, sinew from
 re-use against chance, H4 by volume): the step scripts `step01_…` to `step13_…`, the package
-`placement_choice/`, tests, parameter recovery, the R cross-check. The committed selftest outputs
-predate the rebuild: step 02 regenerates them.
+`placement_choice/`, tests, parameter recovery, the R cross-check. A review before the experiment (30 November) changed the plan and code, §11 rows 10 to 24: H3 read
+within a class, H4 a difference, the tests tried on worlds with nothing to find (`model/size.py`),
+forced read ignoring injection (MEASURE_VERSION 4), outside measures of a black hole and the God
+class as readings (H15), sinew against mass, the front end as a stratum, and **a gate after phase 1
+written before it is run (§8.5)**. Left for Daniel before the tag, on exploratory figures: H3's band
+(D7), whether H3 is tested on every placement or on changes to the class's own problem, the horizon
+on the total or the rate, gate 2's figure for a flat slope. The committed selftest outputs predate the rebuild: step 02 regenerates them.
 Each step ends by printing the next command; steps 02, 07, 10, 11, 12 and 13 write the brief for a lab
 note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then phase 1 from step 03.**
 
@@ -87,7 +92,7 @@ note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then ph
 
 Module map: `registry` (runs.yaml and the lock), `manifest`, `chains`/`histories`/`pin` (inputs),
 `measure` + `lines` + `tools` + `cores` (tables; `cores` is sinew from change), `model/` (`data`,
-`fitting`, `parts`, `forecast`, `analyse`, `family`, `synth`, `recovery`, `crosscheck`, `power`),
+`fitting`, `parts`, `forecast`, `analyse`, `family`, `synth`, `recovery`, `size`, `crosscheck`, `power`),
 `relevance`, `compare`, `brief`, `nextstep`, `paper` + `progress`. The papers' tables and figures:
 `paperA/` and `paperB/` (`build.sh`; gathered from results only; `runs.yaml` `papers` says what each tests).
 

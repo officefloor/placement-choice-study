@@ -72,6 +72,8 @@ class Choice:
     dsinew: int               # sinew the class gained at this unit
     lines: int                # positions of new lines placed in the class at this unit
     labelled: bool = False    # the stream labels the problem mutative (agent runs only)
+    forced_necessity: bool = False   # no other class could have held the code (injection read as choice)
+    handed: bool = False      # the code used a parameter the framework fills (free: no member of the class)
     cand: list[str] = field(default_factory=list)
     feats: dict[str, np.ndarray] = field(default_factory=dict)
 
@@ -104,13 +106,21 @@ class Cluster:
     kind_end: dict = field(default_factory=dict)    # class -> gas, single, several or early at the end
     births: dict = field(default_factory=dict)      # class -> {cp, size, logic} for classes born here
     methods: list = field(default_factory=list)     # (class#method, new method) per new-lines placement
+    # the outside measures of a black hole and the literature's flag (PLAN.md §11 row 12)
+    touched: dict = field(default_factory=dict)     # unit -> the classes its change placed, edited or removed code in
+    breakups: dict | None = None                    # class -> units that took code out of it (None: not read)
+    god_end: dict = field(default_factory=dict)     # class -> PMD GodClass at its last reading
+    stratum: str = ""                               # the stack within its arm (the front end), where runs.yaml gives one
+    uses: dict = field(default_factory=dict)        # class -> the member sets its changes bound, in order (row 16)
+    members: dict = field(default_factory=dict)     # class -> its members (methods and fields) at its last reading
 
     def training(self) -> "Cluster":
         """The cluster up to the split: its choices before split_cp."""
         return Cluster(self.name, self.arm, self.last, [c for c in self.choices if c.cp < (self.split_cp or 10**9)],
                        self.sinew_end, self.sinew_at, self.start, self.added, self.units, series=self.series,
                        edits_at=self.edits_at, size_end=self.size_end, kind_end=self.kind_end, births=self.births,
-                       methods=self.methods)
+                       methods=self.methods, touched=self.touched, breakups=self.breakups, god_end=self.god_end,
+                       uses=self.uses, members=self.members)
 
     def evolving(self, before: int | None = None) -> set[str]:
         """Classes that received new lines in at least two units (a change of one is not change),
@@ -246,8 +256,10 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
         chosen: dict[str, dict] = {}
         for p in rows:
             if _bool(p[rule]):
-                c = chosen.setdefault(p["cls"], {"forced": False, "lines": 0})
+                c = chosen.setdefault(p["cls"], {"forced": False, "necessity": False, "handed": False, "lines": 0})
                 c["forced"] = c["forced"] or _bool(p["forced"])
+                c["necessity"] = c["necessity"] or _bool(p.get("forced_necessity"))
+                c["handed"] = c["handed"] or _num(p.get("params_injected")) > 0
                 c["lines"] += int(_num(p["added"]) - _num(p["moved"]))
                 methods.append((f"{p['cls']}#{p.get('signature', '')}", _bool(p.get("host_new"))))
         added[cp] = sum(c["lines"] for c in chosen.values())
@@ -287,7 +299,8 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
             choices.append(Choice(
                 cluster=str(d), arm=arm, cp=cp, stage=cp / last, mutative=mutative, problem=problem, cls=c,
                 born=born, forced=info["forced"], dsinew=gained.get((cp, c), 0), lines=info["lines"],
-                labelled=labelled, cand=[names[i] for i in idx],
+                labelled=labelled, forced_necessity=info["necessity"], handed=info["handed"],
+                cand=[names[i] for i in idx],
                 feats={k: v[idx].astype(np.float32) for k, v in base.items()}))
         for c in chosen:
             mass[c] = mass.get(c, 0) + 1
@@ -301,9 +314,26 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
     series: dict[str, list[tuple[int, float, float]]] = {}
     for r in sorted(class_rows, key=lambda r: int(r["cp_from"])):
         series.setdefault(r["cls"], []).append((int(r["cp_from"]), _num(r.get("fields")), _num(r.get("link_weight"))))
+    touched = {cp: {p["cls"] for p in rows} for cp, rows in by_cp.items()}
+    breakups = None
+    if (d / "breakups.csv").exists():
+        breakups = {}
+        for r in _read(d / "breakups.csv"):
+            breakups.setdefault(r["cls"], []).append(int(r["cp"]))
+    bound: dict[tuple[int, str], set] = {}
+    for p in placements:
+        if _bool(p["placed"]):
+            bound.setdefault((int(p["cp"]), p["cls"]), set()).update(str(p.get("members") or "").split())
+    uses: dict[str, list[set]] = {}
+    for (cp, k), got in sorted(bound.items()):
+        uses.setdefault(k, []).append(got)
+    members = {k: int(_num(v[-1].get("methods")) + _num(v[-1].get("fields"))) for k, v in rows_of.items()}
+    god_end = {k: _bool(v[-1]["pmd_god_class"]) for k, v in rows_of.items()
+               if str(v[-1].get("pmd_god_class")) in ("True", "False")}
     return Cluster(str(d), arm, last, choices, sinew_end, sinew_at, start, added, units, split_cp=split_cp,
                    snapshot=snapshot, series=series, edits_at=edits_at, size_end=size_end, kind_end=kind_end,
-                   births=births, methods=methods)
+                   births=births, methods=methods, touched=touched, breakups=breakups, god_end=god_end,
+                   uses=uses, members=members)
 
 
 def load_dataset(ds: dict, settings: dict, relevance: dict | None = None, seed: int = 0) -> dict[str, list[Cluster]]:
@@ -318,6 +348,10 @@ def load_dataset(ds: dict, settings: dict, relevance: dict | None = None, seed: 
                          relevance=relevance, alt_sample=settings.get("alt_sample") if history else None, rng=rng,
                          split=float(settings.get("forecast_split", 0.6)))
         if c is not None and c.choices:
+            # a chain's directory is <arm>-chain<n>, or <arm>-<front end>-chain<n> where the data set
+            # crosses the forms with front ends (measure.chain_dir)
+            bits = d.name.split("-")
+            c.stratum = bits[1] if not history and len(bits) >= 3 else ""
             out.setdefault(arm, []).append(c)
     return out
 

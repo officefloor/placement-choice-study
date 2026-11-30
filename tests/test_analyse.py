@@ -49,3 +49,21 @@ def test_extra_form_rows(tmp_path):
     d1 = [r for r in rows if r["hypothesis"] == "D1"]
     assert len(d1) == 2 and all(r["family"] == "extra forms" for r in d1)
     assert point["log odds ratio of birth, noencapsulation against spring"] > 0
+
+
+def test_front_ends_are_strata_and_read_apart(tmp_path):
+    """PLAN.md §11 row 18: chains are resampled within their stack, and each front-end pair is read."""
+    truths = {"spring": Truth(checkpoints=30), "officefloor": Truth(checkpoints=30, birth={"one": 0.5, "mutative": -0.5, "stage": -1.0})}
+    root = dataset(tmp_path, truths, 4, seed=9)
+    arms = {a: [load_cluster(p, a, split=0.6) for p in sorted(root.glob(f"{a}-chain*"))] for a in truths}
+    for cl in arms.values():
+        for i, c in enumerate(cl):
+            c.stratum = "angular" if i < 2 else "tanstack"
+    assert analyse.front_ends(arms) == ["angular", "tanstack"]
+    draw = analyse.resample(arms, np.random.default_rng(1))
+    for cl in draw.values():
+        assert sorted(c.stratum for c in cl) == ["angular", "angular", "tanstack", "tanstack"]
+    point = analyse.stats(DS, arms, SETTINGS)
+    assert point["H1 log odds ratio of birth (angular)"] < 0 and "sinew slope [spring] (tanstack)" in point
+    rows = analyse.hypotheses(DS, point, {}, SETTINGS, registered=False, front=analyse.front_ends(arms))
+    assert any(r["what"].endswith("tanstack only") and r["family"] == "reading" for r in rows)

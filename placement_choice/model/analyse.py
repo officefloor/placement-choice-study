@@ -102,6 +102,234 @@ def kinds(clusters: list[Cluster], among) -> dict[str, float | None]:
     return {k: (ks.count(k) / len(ks)) if ks else None for k in KINDS}
 
 
+def at_home(ch) -> bool:
+    """The change that placed this code also edits the class's existing lines: it changes or extends the
+    problem the class already holds (home by line)."""
+    return not ch.born and ch.feats["home"][ch.chosen_index] > 0
+
+
+def within_slope(clusters: list[Cluster], forced=lambda ch: ch.forced, where=None) -> float | None:
+    """H3's slope: forcing against a class's sinew growing, within the class (parts.WITHIN_TERMS)."""
+    fw = parts.fit_forcing_within(clusters, forced, where)
+    return fw.coef("sinew") if fw and "sinew" in fw.names else None
+
+
+def injection(clusters: list[Cluster]) -> dict[str, float | None]:
+    """Injection read as choice, beside the tests (PLAN.md §11 row 11). Of the class choices into an
+    existing class: the forced ones held only by fields of injected dependencies another class could
+    have held (there for convenience), and the ones not forced whose code used a parameter the
+    framework fills (the choice taken)."""
+    ex = [ch for c in clusters for ch in c.choices if not ch.born]
+    forced = [ch for ch in ex if ch.forced]
+    free = [ch for ch in ex if not ch.forced]
+    return {"forced share": _mean([ch.forced for ch in ex]),
+            "forced by necessity share": _mean([ch.forced_necessity for ch in ex]),
+            "forced held by injected fields only": _mean([not ch.forced_necessity for ch in forced]),
+            "free and handed its dependencies by parameter": _mean([ch.handed for ch in free])}
+
+
+def band_stats(ga: float | None, gb: float | None, settings: dict) -> dict[str, float | None]:
+    """H3's "one law" (D7), read without dividing: the slope ratio A over B lies inside the band lo to hi
+    exactly when A − lo·B and hi·B − A are both above 0 (B above 0). Both are defined on every bootstrap
+    draw, where the ratio is not (a draw with a flat or negative slope), so no draw is dropped."""
+    lo, hi = (float(x) for x in settings.get("equivalence_band", (0.8, 1.25)))
+    ok = ga is not None and gb is not None
+    return {"H3 slope above the band's floor": ga - lo * gb if ok else None,
+            "H3 slope below the band's ceiling": hi * gb - ga if ok else None,
+            "H3 sinew slope ratio": ga / gb if ok and ga > 0 and gb > 0 else None}
+
+
+def confirm_stats(A: list[Cluster], B: list[Cluster], settings: dict) -> dict[str, float | None]:
+    """Paper A's test statistics alone (H1, H3, H4), as ``stats`` reads them: for the check of the tests
+    themselves on synthetic data (``placement_choice.model.size``), where the whole of ``stats`` on every
+    bootstrap draw of every synthetic data set would take hours."""
+    bf = parts.fit_birth_arms(A, B)
+    ga, gb = within_slope(A), within_slope(B)
+    h = parts.horizon(parts.fit_forcing(A + B), A + B, float(settings["horizon_share"]))
+    va, vb = parts.past_horizon(A, h)["volume share"], parts.past_horizon(B, h)["volume share"]
+    return {"H1 log odds ratio of birth": bf.coef("arm") if "arm" in bf.names else None,
+            "sinew slope [A]": ga, "sinew slope [B]": gb, **band_stats(ga, gb, settings),
+            "H4 black-hole volume difference": va - vb if va is not None and vb is not None else None}
+
+
+def _sinew_per_class(c: Cluster) -> dict[str, dict]:
+    """Per evolving class: its mass, its sinew, the share of its changes that come back to its core
+    members, and its sinew with the members shuffled (each change binding as many members as it did,
+    drawn at random from the class's members: the same mass, no coming back). Kept on the cluster, so
+    the bootstrap does not redo it."""
+    got = c.__dict__.get("_sinew_check")
+    if got is None:
+        import zlib
+        from .. import cores
+        rng = np.random.default_rng(zlib.crc32(c.name.encode()))
+        mass: dict[str, int] = {}
+        for ch in c.choices:
+            mass[ch.cls] = mass.get(ch.cls, 0) + 1
+        got = {}
+        for k in sorted(c.evolving()):
+            uses = c.uses.get(k, [])
+            if not uses:
+                continue
+            m = max(int(c.members.get(k, 0)), len(set().union(*uses)), 1)
+            real = cores.classify(uses, m)
+            core = set(real.core)
+            shuffled = cores.classify([{f"m{i}" for i in rng.choice(m, size=min(len(u), m), replace=False)} for u in uses], m)
+            got[k] = {"mass": mass[k], "sinew": real.sinew, "shuffled": shuffled.sinew,
+                      "returning": float(np.mean([bool(u & core) for u in uses])) if core else 0.0}
+        c.__dict__["_sinew_check"] = got
+    return got
+
+
+def sinew_check(clusters: list[Cluster], h: float) -> dict[str, float | None]:
+    """Whether sinew says anything beyond mass (PLAN.md §11 row 16): sinew is found by a chance test that
+    more changes make easier to pass, and it is a total that grows with every change."""
+    rows = [(c, k, v) for c in clusters for k, v in _sinew_per_class(c).items()]
+    x = np.array([math.log1p(v["mass"]) for _, _, v in rows])
+    y = np.array([math.log1p(v["sinew"]) for _, _, v in rows])
+    r2 = float(np.corrcoef(x, y)[0, 1] ** 2) if len(rows) >= 3 and x.std() > 0 and y.std() > 0 else None
+    black = [v for c, k, v in rows if math.isfinite(h) and c.sinew_end.get(k, 0) >= h]
+    sinewed = [v for _, _, v in rows if v["sinew"] > 0]
+    return {"sinew explained by mass (R²)": r2,
+            "evolving classes with sinew": _mean([v["sinew"] > 0 for _, _, v in rows]),
+            "evolving classes with sinew, members shuffled": _mean([v["shuffled"] > 0 for _, _, v in rows]),
+            "sinew, real minus shuffled": _mean([v["sinew"] - v["shuffled"] for _, _, v in rows]),
+            "changes returning to the core, classes with sinew": _mean([v["returning"] for v in sinewed]),
+            "changes returning to the core, black holes": _mean([v["returning"] for v in black])}
+
+
+#: The edges of the candidate bands for H3 (D7): the horizon is reported at each.
+HORIZON_SCALES = (0.67, 0.8, 1.25, 1.5)
+
+
+def sinew_gate(clusters: list[Cluster]) -> dict[str, float | None]:
+    """The gate on sinew after phase 1 (PLAN.md §8.5, gate 1), and whether sinew shows early. Of the
+    evolving classes: the share too early to tell (too few changes for a core to show); of those with a
+    fair chance (not too early), the share with sinew; and, for the classes that come to have sinew,
+    how many changes the class had had when it first showed (the median). Counted in changes, not in
+    size: a class may be born large and its sinew found by the changes that follow, or start small and
+    grow, and either way sinew should show after a few changes. A class of several cores is set apart:
+    two masses in one space take longer to tell from chance."""
+    early, fair = [], []
+    first = {"": [], "single": [], "several": []}
+    for c in clusters:
+        for k in c.evolving():
+            kind = c.kind_end.get(k, "")
+            early.append(kind in ("early", ""))
+            if kind not in ("early", ""):
+                fair.append(c.sinew_end.get(k, 0) > 0)
+            n = next((i + 1 for i, (_, s) in enumerate(c.sinew_at.get(k, [])) if s > 0), None)
+            if n is not None:
+                first[""].append(n)
+                if kind in first:
+                    first[kind].append(n)
+    med = lambda xs: float(np.median(xs)) if xs else None
+    return {"evolving classes too early to tell": _mean(early),
+            "evolving classes with a fair chance that show sinew": _mean(fair),
+            "changes to a class when its sinew first shows (median)": med(first[""]),
+            "changes when sinew first shows, single core (median)": med(first["single"]),
+            "changes when sinew first shows, several cores (median)": med(first["several"])}
+
+
+FATES = ("becomes a God class", "fix share", "drag", "broken up")
+
+
+def fates(clusters: list[Cluster], h: float) -> dict[str, float | None]:
+    """What happens to a black hole afterwards, by measures that do not read sinew (PLAN.md §11 row 12).
+    The classes evolving at the forecast split are parted into black holes (sinew at the split past the
+    horizon) and the others; each is then followed through the units after the split:
+
+    - **broken up:** a later unit takes code out of it (RefactoringMiner: histories only)
+    - **fix share:** of the later units that touch it, the share whose commit says it fixes something
+      (histories only)
+    - **drag:** the other classes a later unit touching it also touches, on average
+    - **becomes a God class:** not flagged by PMD's GodClass at the split, flagged at the end
+
+    Broken up is read with no direction (row 14): a black hole may be too hard to split, so people work
+    round it, and few break-ups can mean either a healthy class or a stuck one.
+
+    Black holes are read against the other evolving classes and against **size-matched** others (per
+    black hole, the other evolving class of its chain or repository nearest in size at the split, each
+    used once), so a reader can tell a black hole from a class that is merely large."""
+    acc = {g: {m: [] for m in FATES} for g in ("black holes", "others", "matched")}
+    n_bh = 0
+    for c in clusters:
+        s = c.snapshot
+        if s is None or not math.isfinite(h):
+            continue
+        ev = c.evolving(before=c.split_cp)
+        at = {k: (float(s["feats"]["sinew"][i]), float(s["feats"]["size"][i])) for i, k in enumerate(s["cand"]) if k in ev}
+        god = s["feats"].get("pmd_god_class")
+        god_at = {k: bool(god[i] > 0) for i, k in enumerate(s["cand"])} if god is not None else {}
+        later: dict[str, list[int]] = {}
+        for cp, ks in c.touched.items():
+            if cp >= c.split_cp:
+                for k in ks:
+                    later.setdefault(k, []).append(cp)
+
+        def fate(k: str) -> dict[str, float | None]:
+            cps = later.get(k, [])
+            said = [str(c.units[cp].get("fix")) == "True" for cp in cps if str(c.units.get(cp, {}).get("fix")) in ("True", "False")]
+            return {"broken up": None if c.breakups is None else float(any(cp >= c.split_cp for cp in c.breakups.get(k, []))),
+                    "fix share": _mean(said), "drag": _mean([len(c.touched[cp]) - 1 for cp in cps]),
+                    "becomes a God class": (float(c.god_end[k]) if k in c.god_end and k in god_at and not god_at[k]
+                                            else None)}
+
+        bh = sorted(k for k, (sw, _) in at.items() if sw >= h)
+        rest = {k for k in at if k not in bh}
+        n_bh += len(bh)
+        groups = {"black holes": list(bh), "others": sorted(rest), "matched": []}
+        free = set(rest)
+        for k in bh:
+            if free:
+                m = min(sorted(free), key=lambda o: abs(math.log1p(at[o][1]) - math.log1p(at[k][1])))
+                free.discard(m)
+                groups["matched"].append(m)
+        for g, ks in groups.items():
+            for k in ks:
+                for m, v in fate(k).items():
+                    if v is not None:
+                        acc[g][m].append(v)
+    out: dict[str, float | None] = {"black holes at the split": float(n_bh)}
+    for m in FATES:
+        b, o, x = (_mean(acc[g][m]) for g in ("black holes", "others", "matched"))
+        out[f"{m}, black holes"] = b
+        out[f"{m}, other evolving classes"] = o
+        out[f"{m}, size-matched others"] = x
+        out[f"{m}, black holes minus size-matched others"] = b - x if b is not None and x is not None else None
+    return out
+
+
+def god_classes(clusters: list[Cluster], h: float) -> dict[str, float | None]:
+    """Whether the literature calls the concentrated classes bad (PLAN.md §11 row 12): PMD's GodClass
+    (Lanza and Marinescu's detection strategy) at each class's last reading, over the black holes, the
+    other evolving classes and each chain's three most-chosen classes; and, the other way round, the
+    God classes among the evolving classes that are black holes."""
+    bh, other, top, god_bh = [], [], [], []
+    for c in clusters:
+        ev = c.evolving()
+        seq: dict[str, int] = {}
+        for ch in c.choices:
+            seq[ch.cls] = seq.get(ch.cls, 0) + 1
+        for k in sorted(seq, key=lambda k: (-seq[k], k))[:3]:
+            if k in c.god_end:
+                top.append(c.god_end[k])
+        for k in ev:
+            if k not in c.god_end:
+                continue
+            black = math.isfinite(h) and c.sinew_end.get(k, 0) >= h
+            (bh if black else other).append(c.god_end[k])
+            if c.god_end[k]:
+                god_bh.append(black)
+    return {"black holes flagged God class": _mean(bh), "other evolving classes flagged God class": _mean(other),
+            "top-3 classes flagged God class": _mean(top), "God classes that are black holes": _mean(god_bh)}
+
+
+def front_ends(arms: dict[str, list[Cluster]]) -> list[str]:
+    """The front ends a data set crosses its arms with (none where it has no more than one)."""
+    found = sorted({c.stratum for cl in arms.values() for c in cl if c.stratum})
+    return found if len(found) > 1 else []
+
+
 def horizon_of(arms: dict[str, list[Cluster]], names: list[str], share: float) -> float:
     """One horizon fitted on every arm together (D2: one ruler for all forms)."""
     every = [c for a in names for c in arms.get(a, [])]
@@ -121,7 +349,17 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
         fo = parts.fit_forcing(cl)
         out[f"size weight [{a}]"] = ch.coef("size") if ch and "size" in ch.names else None
         out[f"mass weight [{a}]"] = ch.coef("mass") if ch and "mass" in ch.names else None
-        out[f"sinew slope [{a}]"] = fo.coef("sinew") if fo and "sinew" in fo.names else None
+        out[f"sinew slope [{a}]"] = within_slope(cl)           # H3: within a class (PLAN.md §11 row 10)
+        # sinew pulls only where the problem needs its data (PLAN.md §11 row 20): the slope among the
+        # changes that change or extend the class's own problem, and among the others
+        out[f"sinew slope, changes to the class's own problem [{a}]"] = within_slope(cl, where=at_home)
+        out[f"sinew slope, other changes [{a}]"] = within_slope(cl, where=lambda ch: not at_home(ch))
+        ex = [ch for x in cl for ch in x.choices if not ch.born]
+        out[f"class choices that change the class's own problem [{a}]"] = _mean([at_home(ch) for ch in ex])
+        out[f"sinew slope, forced by necessity only [{a}]"] = within_slope(cl, lambda ch: ch.forced_necessity)
+        for k, v in injection(cl).items():
+            out[f"{k} [{a}]"] = v
+        out[f"sinew slope, classes pooled [{a}]"] = fo.coef("sinew") if fo and "sinew" in fo.names else None
         out[f"birth rate [{a}]"] = parts.birth_rate(cl)["all"]
         lp = parts.loop(cl)
         out[f"loop gain forced − chosen [{a}]"] = (lp["gain_forced"] - lp["gain_chosen"]
@@ -149,6 +387,16 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
     h = horizon_of(arms, present, share) if len(present) > 1 else (
         parts.horizon(parts.fit_forcing(arms[present[0]]), arms[present[0]], share) if present else math.inf)
     out["horizon"] = h if math.isfinite(h) else None
+    # for setting H3's band from what would matter (PLAN.md §11 row 17): each arm's own horizon, and
+    # where the one horizon would sit were the sinew slope at each edge of the candidate bands
+    every = [c for a in present for c in arms[a]]
+    pooled = parts.fit_forcing(every) if every else None
+    for scale in HORIZON_SCALES:
+        hs = parts.horizon(pooled, every, share, scale) if every else math.inf
+        out[f"horizon, slope × {scale}"] = hs if math.isfinite(hs) else None
+    for a in present:
+        ha = parts.horizon(parts.fit_forcing(arms[a]), arms[a], share)
+        out[f"horizon of its own [{a}]"] = ha if math.isfinite(ha) else None
     for a in present:
         g = growth(arms[a], h)
         for k, v in g.items():
@@ -156,6 +404,9 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
         out[f"H10 fill ratio [{a}]"] = _ratio(g["fields gained per choice, black holes"], g["fields gained per choice, others"])
         out[f"H10 link-weight ratio [{a}]"] = _ratio(g["link weight gained per choice, black holes"],
                                                      g["link weight gained per choice, others"])
+        for k, v in {**fates(arms[a], h), **god_classes(arms[a], h), **sinew_check(arms[a], h),
+                     **sinew_gate(arms[a])}.items():
+            out[f"{k} [{a}]"] = v
         ph = parts.past_horizon(arms[a], h)
         out[f"black-hole volume share [{a}]"] = ph["volume share"]
         out[f"evolving classes past the horizon [{a}]"] = ph["share"]
@@ -171,8 +422,8 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
                 continue
             sx, sb = out.get(f"sinew slope [{X}]"), out.get(f"sinew slope [{b}]")
             out[f"sinew slope, {X} minus {b}"] = sx - sb if sx is not None and sb is not None else None
-            out[f"black-hole volume share, {X} over {b}"] = _ratio(out.get(f"black-hole volume share [{X}]"),
-                                                                   out.get(f"black-hole volume share [{b}]"))
+            vx, vb = out.get(f"black-hole volume share [{X}]"), out.get(f"black-hole volume share [{b}]")
+            out[f"black-hole volume share, {X} minus {b}"] = vx - vb if vx is not None and vb is not None else None
             bf = parts.fit_birth_arms(arms[X], arms[b])
             out[f"log odds ratio of birth, {X} against {b}"] = bf.coef("arm") if "arm" in bf.names else None
             out[f"top-3 share, {X} over {b}"] = _ratio(out.get(f"top-3 share [{X}]"), out.get(f"top-3 share [{b}]"))
@@ -186,9 +437,17 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
         out["H2 size weight difference"] = sa - sb if sa is not None and sb is not None else None
         ga, gb = out.get(f"sinew slope [{A}]"), out.get(f"sinew slope [{B}]")
         out["H3 sinew slope difference"] = ga - gb if ga is not None and gb is not None else None
-        out["H3 sinew slope ratio"] = ga / gb if ga is not None and gb is not None and ga > 0 and gb > 0 else None
-        out["H4 black-hole volume ratio"] = _ratio(out.get(f"black-hole volume share [{A}]"),
-                                                   out.get(f"black-hole volume share [{B}]"))
+        out.update(band_stats(ga, gb, settings))
+        va, vb = out.get(f"black-hole volume share [{A}]"), out.get(f"black-hole volume share [{B}]")
+        out["H4 black-hole volume difference"] = va - vb if va is not None and vb is not None else None
+        out["H4 black-hole volume ratio"] = _ratio(va, vb)
+        # each front-end pair on its own, beside the two together (row 18): within a pair the arm and
+        # the run are one and the same (PLAN.md §5), so these are readings
+        for fe in front_ends(arms):
+            sub_a, sub_b = ([c for c in arms[x] if c.stratum == fe] for x in (A, B))
+            if sub_a and sub_b:
+                for k, v in confirm_stats(sub_a, sub_b, settings).items():
+                    out[f"{k.replace('[A]', f'[{A}]').replace('[B]', f'[{B}]')} ({fe})"] = v
         out["H4 past-horizon count ratio"] = _ratio(out.get(f"evolving classes past the horizon [{A}]"),
                                                     out.get(f"evolving classes past the horizon [{B}]"))
         out["S1 amount ratio"] = _ratio(out.get(f"new positions per problem [{A}]"), out.get(f"new positions per problem [{B}]"))
@@ -230,10 +489,19 @@ def growth(clusters: list[Cluster], h: float) -> dict[str, float | None]:
 # ---------------------------------------------------------------- the bootstrap
 
 def resample(arms: dict[str, list[Cluster]], rng: np.random.Generator) -> dict[str, list[Cluster]]:
+    """Chains drawn again with replacement **within each stack** (the arm, and the front end where the
+    data set crosses the two): a draw keeps the design's ten chains a stack, so the front end's own
+    effect is not counted as chance between chains (PLAN.md §11 row 18)."""
     out = {}
     for a, cl in arms.items():
-        idx = rng.integers(len(cl), size=len(cl))
-        out[a] = [_renamed(cl[i], k) for k, i in enumerate(idx)]
+        strata: dict[str, list[Cluster]] = {}
+        for c in cl:
+            strata.setdefault(c.stratum, []).append(c)
+        picked = []
+        for s in sorted(strata):
+            g = strata[s]
+            picked += [g[i] for i in rng.integers(len(g), size=len(g))]
+        out[a] = [_renamed(c, k) for k, c in enumerate(picked)]
     return out
 
 
@@ -303,7 +571,7 @@ def paper_tests(papers: dict | None, name: str) -> dict[str, set[str]] | None:
 
 
 def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: bool,
-               papers: dict | None = None) -> list[dict]:
+               papers: dict | None = None, front: list[str] | None = None) -> list[dict]:
     """The rows of PLAN.md §6. Families: paper A (H1, H3, H4), paper B (S2, H12), the extra forms (C1,
     C2, D1); Holm is applied here within the data set and, across the data sets of a paper, by
     ``placement_choice.model.family`` (runs.yaml ``papers``: which data set tests what; a row of a
@@ -312,10 +580,10 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
     names = arms_of(ds)
     rows = []
 
-    def row(h, label, key, test, null, family, transform=None, note=""):
+    def row(h, label, key, test, null, family, transform=None, note="", level=0.95):
         est = point.get(key)
         xs = draws.get(key, [])
-        lo, hi = interval(xs)
+        lo, hi = interval(xs, level)
         p = (p_above if test == "above" else p_below)(xs, null) if test in ("above", "below") else None
         t = transform or (lambda v: v)
         if est is None:
@@ -347,18 +615,29 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
         for a in names:
             row("H3", f"sinew forces: sinew slope of forcing [{a}]", f"sinew slope [{a}]", "above", 0.0, "paper A")
         lo_b, hi_b = (float(x) for x in settings["equivalence_band"])
-        d = draws.get("H3 sinew slope ratio", [])
-        lo90, hi90 = interval(d, 0.90)
-        est = point.get("H3 sinew slope ratio")
-        within = lo90 is not None and lo_b < lo90 and hi90 < hi_b
-        rows.append({"hypothesis": "H3", "family": "paper A",
-                     "what": f"one law: slope ratio {A} over {B} inside {lo_b} to {hi_b} (90% interval)",
-                     "statistic": "H3 sinew slope ratio", "estimate": est, "lo": lo90, "hi": hi90, "p": None,
-                     "reading": ("not estimable" if est is None else ("supported" if registered and within else
-                                 "not supported" if registered else "would pass" if within else "would not pass")),
-                     "note": "equivalence (D7): the band is set by power at the freeze"})
-        row("H4", f"past the horizon: black-hole volume share of evolving code, {A} over {B}", "H4 black-hole volume ratio",
-            "above", 1.0, "paper A", note="one horizon fitted on every arm (D2); evolving: new lines in two or more units")
+        eq = (f"one law (D7): with the row beside it, the slope ratio {A} over {B} inside {lo_b} to {hi_b}; 90% interval "
+              "(two one-sided tests); no draw dropped")
+        row("H3", f"one law: sinew slope [{A}] minus {lo_b} × [{B}] (above the band's floor)",
+            "H3 slope above the band's floor", "above", 0.0, "paper A", note=eq, level=0.90)
+        row("H3", f"one law: {hi_b} × sinew slope [{B}] minus [{A}] (below the band's ceiling)",
+            "H3 slope below the band's ceiling", "above", 0.0, "paper A", note=eq, level=0.90)
+        describe("H3", f"sinew slope ratio, {A} over {B}", "H3 sinew slope ratio",
+                 note="defined only where both slopes are above 0: a reading, the two rows above are the test")
+        row("H4", f"past the horizon: black-hole volume share of evolving code, {A} minus {B}",
+            "H4 black-hole volume difference", "above", 0.0, "paper A",
+            note="one horizon fitted on every arm (D2); evolving: new lines in two or more units; a difference, so "
+                 "an arm with no black hole is read, not dropped")
+        describe("H4", f"black-hole volume share, {A} over {B}", "H4 black-hole volume ratio",
+                 note="undefined where the second arm has no black hole")
+        for fe in front or []:
+            pair = "this front end's pair alone: within it the arm and the run are one and the same"
+            row("H1", f"birth: odds of a new class, {A} against {B} (odds ratio), {fe} only",
+                f"H1 log odds ratio of birth ({fe})", "below", 0.0, "reading", transform=math.exp, note=pair)
+            for a in names:
+                row("H3", f"sinew slope of forcing [{a}], {fe} only", f"sinew slope [{a}] ({fe})", "above", 0.0,
+                    "reading", note=pair)
+            row("H4", f"black-hole volume share, {A} minus {B}, {fe} only", f"H4 black-hole volume difference ({fe})",
+                "above", 0.0, "reading", note=pair)
         row("H2", f"pull of size: size weight, {A} minus {B}", "H2 size weight difference", "above", 0.0, "reading",
             note="a reading (D1): size is a symptom")
         describe("H4", f"evolving classes past the horizon, {A} over {B}", "H4 past-horizon count ratio")
@@ -375,8 +654,8 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
             if ds["extra_form"] == "C":
                 row("C1", f"no injection: sinew slope, {X} minus {b}", f"sinew slope, {X} minus {b}", "above", 0.0,
                     "extra forms")
-                row("C2", f"no injection: black-hole volume share, {X} over {b}", f"black-hole volume share, {X} over {b}",
-                    "above", 1.0, "extra forms")
+                row("C2", f"no injection: black-hole volume share, {X} minus {b}", f"black-hole volume share, {X} minus {b}",
+                    "above", 0.0, "extra forms")
             else:
                 row("D1", f"no encapsulation: odds of a new class, {X} against {b} (odds ratio)",
                     f"log odds ratio of birth, {X} against {b}", "above", 0.0, "extra forms", transform=math.exp)
@@ -394,6 +673,69 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
             row("H5", f"mutative code goes home: class choices of editing units into a class they edit [{a}]",
                 f"home by line [{a}]", "describe", None, "secondary", note="home by line")
             describe("H5", f"the same by the stream's labels [{a}]", f"home by label [{a}]")
+        describe("H3", f"sinew slope with the classes pooled (between classes and within together) [{a}]",
+                 f"sinew slope, classes pooled [{a}]",
+                 note="not the test: a class that keeps binding its own state shows sinew and forcing together")
+        describe("injection", f"class choices into an existing class that are forced (a field is a field) [{a}]",
+                 f"forced share [{a}]", note="the reading the tests use: injection ignored")
+        describe("injection", f"the same, forced only where no other class could hold the code [{a}]",
+                 f"forced by necessity share [{a}]", note="injection read as choice")
+        describe("injection", f"forced class choices held only by injected fields another class could hold [{a}]",
+                 f"forced held by injected fields only [{a}]", note="there for convenience")
+        describe("injection", f"class choices not forced whose code was handed a dependency by parameter [{a}]",
+                 f"free and handed its dependencies by parameter [{a}]", note="the choice taken")
+        row("H3", f"sinew slope within a class, among changes that also edit the class (its own problem changed or extended) [{a}]",
+            f"sinew slope, changes to the class's own problem [{a}]", "above", 0.0, "reading",
+            note="sinew pulls only where the problem needs its data")
+        describe("H3", f"sinew slope within a class, among the other changes [{a}]", f"sinew slope, other changes [{a}]",
+                 note="expected flatter: these changes do not need the class's data")
+        describe("H3", f"class choices into an existing class that also edit it [{a}]",
+                 f"class choices that change the class's own problem [{a}]")
+        describe("H3", f"sinew slope within a class, forced by necessity only [{a}]",
+                 f"sinew slope, forced by necessity only [{a}]", note="injection read as choice: a reading beside H3")
+        for k in ("black holes flagged God class", "other evolving classes flagged God class",
+                  "top-3 classes flagged God class", "God classes that are black holes"):
+            describe("God class", f"{k} (PMD GodClass at the end) [{a}]", f"{k} [{a}]",
+                     note="whether the literature's shape rule calls the concentrated classes bad")
+        describe("gate", f"evolving classes too early to tell (too few changes for a core to show) [{a}]",
+                 f"evolving classes too early to tell [{a}]", note="nearly all: the data cannot speak about sinew")
+        describe("gate", f"evolving classes with a fair chance (not too early) that show sinew [{a}]",
+                 f"evolving classes with a fair chance that show sinew [{a}]",
+                 note="gate 1 (PLAN.md §8.5): at least 0.2 in one form, or the definition of sinew is revisited")
+        describe("gate", f"changes to a class when its sinew first shows, median [{a}]",
+                 f"changes to a class when its sinew first shows (median) [{a}]",
+                 note="sinew must show after a few changes to earn its place; counted in changes, not size")
+        describe("gate", f"the same, classes with a single core [{a}]", f"changes when sinew first shows, single core (median) [{a}]",
+                 note="the bar (PLAN.md §8.5): above 10 on both exploration data sets, sinew is too slow to be an early sign")
+        describe("gate", f"the same, classes with several cores [{a}]", f"changes when sinew first shows, several cores (median) [{a}]",
+                 note="two masses in one space take longer to tell from chance")
+        describe("sinew", f"how much of sinew mass explains: R² of log sinew on log mass, evolving classes [{a}]",
+                 f"sinew explained by mass (R²) [{a}]", note="near 1: sinew is mass counted another way")
+        describe("sinew", f"evolving classes with sinew [{a}]", f"evolving classes with sinew [{a}]")
+        describe("sinew", f"the same with each change's members shuffled (same mass, no coming back) [{a}]",
+                 f"evolving classes with sinew, members shuffled [{a}]", note="near 0: sinew is not made by mass alone")
+        row("sinew", f"sinew per evolving class, real minus shuffled [{a}]", f"sinew, real minus shuffled [{a}]",
+            "above", 0.0, "reading")
+        describe("sinew", f"a rate, not a total: share of changes returning to the core, classes with sinew [{a}]",
+                 f"changes returning to the core, classes with sinew [{a}]")
+        describe("sinew", f"the same for black holes [{a}]", f"changes returning to the core, black holes [{a}]",
+                 note="for the event horizon: does the total or the rate mark a black hole? (to settle before the tag)")
+        describe("outside", f"black holes at the forecast split [{a}]", f"black holes at the split [{a}]")
+        for m, what in (("becomes a God class", "not a God class at the split, one at the end (PMD GodClass)"),
+                        ("fix share", "share of later commits touching it that are fixes"),
+                        ("drag", "other classes a later change touching it also touches"),
+                        ("broken up", "later broken up (code taken out by a refactoring)")):
+            for g in ("black holes", "other evolving classes", "size-matched others"):
+                describe("outside", f"{what}: {g} [{a}]", f"{m}, {g} [{a}]")
+            if m == "broken up":
+                describe("outside", f"{what}: black holes minus size-matched others [{a}]",
+                         f"{m}, black holes minus size-matched others [{a}]",
+                         note="no direction stated: a black hole may be too hard to split, so few break-ups can "
+                              "mean a healthy class or a stuck one")
+            else:
+                row("outside", f"{what}: black holes minus size-matched others [{a}]",
+                    f"{m}, black holes minus size-matched others [{a}]", "above", 0.0, "reading",
+                    note="a measure that does not read sinew; classes parted at the split, followed after it")
         row("H7", f"the loop: sinew gained, forced minus chosen [{a}]", f"loop gain forced − chosen [{a}]",
             "above", 0.0, "secondary")
         row("H10", f"black holes fill their encapsulation faster: fields gained per choice, over others' [{a}]",
@@ -419,6 +761,13 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
             describe("sinew", f"evolving classes that are {k} at the end [{a}]", f"evolving classes {k} [{a}]")
         for k in ("single", "several", "gas"):
             describe("sinew", f"black holes that are {k} at the end [{a}]", f"black holes {k} [{a}]")
+    describe("horizon", "the event horizon: sinew at which half is forced, one for every arm (D2)", "horizon")
+    for scale in HORIZON_SCALES:
+        describe("horizon", f"the horizon were the sinew slope {scale} times what was fitted", f"horizon, slope × {scale}",
+                 note="how far a band on the slope moves the horizon: for setting H3's band (D7)")
+    for a in names:
+        describe("horizon", f"the horizon fitted on this arm alone [{a}]", f"horizon of its own [{a}]",
+                 note="a reading: the test uses one horizon")
     share = float(settings.get("adds_little_share", 0.1))
     for a in names:
         row("S2", f"where code goes: forces minus the best metric, log probability per choice [{a}]",
@@ -431,6 +780,13 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
             "above", 0.0, "paper B")
         row("H12", f"forecasting the black hole: forces' AUC minus size alone's [{a}]", f"H12 AUC forces minus size [{a}]",
             "above", 0.0, "reading", note="a reading (D1)")
+        row("S2", f"what sinew adds to counting changes: log probability per choice, changes + sinew minus changes [{a}]",
+            f"sinew's gain over change count [{a}]", "above", 0.0, "reading",
+            note="mass and the hotspot both count earlier changes; this is sinew's own part of the forecast")
+        describe("S2", f"the same, as a share of change count's own gain over guessing [{a}]",
+                 f"sinew's gain over change count, share of its gain over guessing [{a}]")
+        describe("S2", f"mass alone minus change count (the hotspot), log probability per choice [{a}]",
+                 f"mass alone minus change count [{a}]", note="near 0: the two are the same forecast")
         row("H9", f"shape's gain over the forces, as a share of the forces' gain over guessing [{a}]",
             f"H9 shape gain share [{a}]", "below", share, "reading", note=f"supports the forces under {share}")
     tested = paper_tests(papers, ds["name"])
@@ -558,6 +914,9 @@ def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: in
             f, u, x = w.get("forces"), w.get("uniform"), w.get(more)
             return (x - f) / (f - u) if None not in (f, u, x) and f - u > 0 else None
 
+        def diff(w: dict, x: str, y: str):
+            return w[x] - w[y] if w.get(x) is not None and w.get(y) is not None else None
+
         def stat(w: dict, c: dict) -> dict:
             f = w.get("forces")
             cf = c.get("forces")
@@ -568,6 +927,11 @@ def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: in
                 f"H12 AUC forces minus size [{a}]": cf - c["size alone"] if cf is not None and c.get("size alone") is not None else None,
                 f"H12 AUC forces minus hotspot [{a}]": cf - c["changes"] if cf is not None and c.get("changes") is not None else None,
                 f"H9 shape gain share [{a}]": gain_share(w, "forces + shape"),
+                f"sinew's gain over change count [{a}]": diff(w, "changes + sinew", "changes"),
+                f"sinew's gain over change count, share of its gain over guessing [{a}]": (
+                    diff(w, "changes + sinew", "changes") / diff(w, "changes", "uniform")
+                    if diff(w, "changes + sinew", "changes") is not None and (diff(w, "changes", "uniform") or 0) > 0 else None),
+                f"mass alone minus change count [{a}]": diff(w, "mass alone", "changes"),
             }
 
         names = [c.name for c in cl]
@@ -732,7 +1096,7 @@ def write(ds: dict, arms: dict[str, list[Cluster]], settings: dict, out: Path, B
         fc, fpoint, fdraws = forecasts(ds, arms, settings, seed + 2, B)
         point.update(fpoint)
         draws.update(fdraws)
-    hyp = hypotheses(ds, point, draws, settings, registered, papers)
+    hyp = hypotheses(ds, point, draws, settings, registered, papers, front_ends(arms))
     sim = simulation(ds, arms, settings, seed + 1) if ds["kind"] == "chains" else {}
     h8_rows(hyp, sim)
     share = float(settings["horizon_share"])

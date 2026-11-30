@@ -82,6 +82,7 @@ def sources(phase: str, datasets: list[str]) -> list[tuple[str, Path]]:
     r = paths.RESULTS
     if phase == "0":
         return [("Tests", r / "selftest" / "TESTS.md"), ("Parameter recovery", r / "selftest" / "recovery" / "RECOVERY.md"),
+                ("The tests where there is nothing to find", r / "selftest" / "size" / "SIZE.md"),
                 ("R cross-check", r / "selftest" / "crosscheck" / "CROSSCHECK.md")]
     if phase == "1":
         return ([("Exploration beside pipeline", r / "phase1" / "COMPARISON.md")]

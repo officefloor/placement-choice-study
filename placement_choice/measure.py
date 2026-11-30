@@ -30,6 +30,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -39,8 +40,11 @@ from pathlib import Path
 from . import chains, cores, gitio, lines, manifest, paths, registry, stream, tools
 from .progress import Progress, phase
 
-MEASURE_VERSION = 3          # 2: the encapsulation and link weight of each class (H10), bystanders;
+MEASURE_VERSION = 4          # 2: the encapsulation and link weight of each class (H10), bystanders;
                              # 3: sinew from re-use against chance (cores.py), handlers no longer read
+                             # 4: forced read ignoring injection (a field is a field), what held the code
+                             #    and the injected parameters it used set beside it (PLAN.md §11 row 11);
+                             #    breakups.csv and fix commits, the outside measures of a black hole (row 12)
 REPLACEMENT_SHARE = 0.5       # a host whose added positions are at least half moved code is a re-placement
 STUCK = ("not_slimmable", "slimmable_with_record")
 OUT = paths.RESULTS / "measure"
@@ -128,7 +132,32 @@ def instrument_changes(repo: Path, units: list[Unit], root: str, keep, work: Pat
             if not u.noop:
                 hint_lines += [f"{u.tag}\tinjected\t{t}" for t in sorted(chains.wired_types(repo, u.commit, wiring_root))]
     (work / "hints.tsv").write_text("\n".join(hint_lines) + "\n")
-    return tools.pull(work / "manifest.tsv", work / "hints.tsv", work / "pull.jsonl")
+    return tools.pull(work / "manifest.tsv", work / "hints.tsv", work / "pull.jsonl"), found
+
+
+# ---------------------------------------------------------------- outside measures of a black hole
+
+#: RefactoringMiner's refactorings that take code out of a class: the class is being broken up.
+BREAKUPS = ("Extract Class", "Extract Subclass", "Extract Superclass", "Move Method", "Move And Rename Method",
+            "Extract And Move Method", "Move Attribute", "Move And Rename Attribute")
+BREAKUP_FIELDS = ["cp", "cls", "kind"]
+#: A commit that says it fixes something (the usual reading of commit messages: noisy, and said so).
+FIX = re.compile(r"\b(?:fix(?:e[sd]|ing)?|bug(?:s|fix(?:es)?)?|defects?|faults?|regressions?|hotfix(?:es)?)\b"
+                 r"|\b(?:close[sd]?|resolve[sd]?)\s+#\d+", re.I)
+
+
+def breakup_rows(found: list[dict]) -> list[dict]:
+    """Per unit and class: each refactoring that took code out of the class (PLAN.md §11 row 12). The
+    class is the one its file is named for (the file the code left), so an inner class counts with
+    its outer one."""
+    rows = []
+    for f in found:
+        for r in f.get("refactorings", []):
+            if r["type"] not in BREAKUPS:
+                continue
+            for path in sorted({l["filePath"] for l in r["leftSideLocations"] if tools.production(l["filePath"])}):
+                rows.append({"cp": int(f["unit"][2:]), "cls": class_key(path, Path(path).stem), "kind": r["type"]})
+    return rows
 
 
 # ---------------------------------------------------------------- the tree before each unit
@@ -356,6 +385,10 @@ def placement_rows(records: list[dict], places_at: dict[str, dict], intruded: di
         simple_new = placed and edits == 0 and r["removed"] == 0
         intrudes = bool(intruded.get((int(r["unit"][2:]), (r["path"], r["type"], r["signature"]))))
         cc = choice_class(r, tf, ti, tc, places_at.get(r["unit"], {}))
+        own = bool(set(tf) - set(ti) or tc)
+        # the parameters the framework fills that the code used: read by the instrument only when
+        # injected parameters are kept (binding_method_all), so they are the difference
+        handed = {v for x in runs for v in x.get("binding_method_all", [])} - set(tm)
         existed = not r["class_new"]
         rows.append({
             "cp": int(r["unit"][2:]),
@@ -365,7 +398,14 @@ def placement_rows(records: list[dict], places_at: dict[str, dict], intruded: di
             "pre_positions": r["pre_positions"], "added": r["added"], "moved": moved, "removed": r["removed"],
             "edits": edits, "replacement": replacement, "placed": placed, "intrudes": intrudes,
             "new_lines_simple": simple_new, "new_lines": simple_new and not intrudes,
-            "choice_class": "" if cc is None else cc, "forced": cc == 0,
+            # forced, ignoring injection (PLAN.md §11 row 11): the code binds a member of its class, a field
+            # being a field however it was filled. Beside it: what held it (the class's own state or
+            # methods, or only fields holding injected dependencies), whether no other class could have
+            # held it (the reading before row 11), and the injected parameters it used (free: a parameter
+            # is no member of the class).
+            "choice_class": "" if cc is None else cc, "forced": cc is not None,
+            "held_by": "own" if own else "injected" if cc is not None else "",
+            "forced_necessity": cc == 0, "params_injected": len(handed),
             "binding_method": len(tm), "binding_class": len(tf) + len(tc),
             "members": " ".join(tf + [m + "()" for m in tc]),
             "fields_visible": visible, "bystanders": max(0, visible - used),
@@ -385,7 +425,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
     label = f"measure {out.parent.name}/{out.name}"
     live = sum(1 for u in units if not u.noop)
     with phase(label, f"the instrument and RefactoringMiner over {live} changes", items=live, kind="instrument"):
-        records = instrument_changes(repo, units, root, keep, work, wiring_root)
+        records, found = instrument_changes(repo, units, root, keep, work, wiring_root)
     with phase(label, f"the trees before {live} units (classes and shape)", items=live, kind="trees"):
         trees = Trees(repo, units, root, keep, work, full, wiring_root)
     texts: dict[tuple[str, str], list[str]] = {}
@@ -460,6 +500,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
     write_csv(out / "classes.csv", class_rows, CLASS_FIELDS)
     write_csv(out / "sinew.csv", sinew, SINEW_FIELDS)
     write_csv(out / "units.csv", units_out)
+    write_csv(out / "breakups.csv", breakup_rows(found), BREAKUP_FIELDS)
     problems = [r for r in records if r["kind"] == "problem"]
     (out / "instrument.json").write_text(json.dumps({
         "records": len(records), "hosts": len(placements), "problems": len(problems),
@@ -472,7 +513,7 @@ QUALITY = ("ck_cbo", "ck_wmc", "ck_rfc", "ck_lcom_star", "ck_tcc", "ck_fanin", "
            "pmd_god_class", "pmd_data_class")
 PLACEMENT_FIELDS = ["cp", "cls", "path", "type", "signature", "host_new", "class_new", "injected", "pre_positions",
                     "added", "moved", "removed", "edits", "replacement", "placed", "intrudes", "new_lines_simple",
-                    "new_lines", "choice_class", "forced", "binding_method", "binding_class", "members",
+                    "new_lines", "choice_class", "forced", "held_by", "forced_necessity", "params_injected", "binding_method", "binding_class", "members",
                     "fields_visible", "bystanders"]
 CLASS_FIELDS = ["cp_from", "cp_to", "cls", "path", "type", "methods", "size", "largest_share", "s1_long", "s2_stuck",
                 "s3_junctions", "s4_outliers", "s4_max_z", "s5_gini", "cognitive", "calls_out", "calls_in",
@@ -599,11 +640,12 @@ def history_units(repo: Path, head: str = "HEAD", max_units: int | None = None, 
             break
     agents = declared_agents(said)
     units = []
-    for (sha, parent, date, n), a in zip(reversed(found), reversed(agents)):
+    fixes = [bool(FIX.search(message)) for _, _, message in said]
+    for (sha, parent, date, n), a, fix in zip(reversed(found), reversed(agents), reversed(fixes)):
         if agent_only and not a:
             continue
         units.append(Unit(len(units) + 1, sha, parent, sha[:12], date=date,
-                          extra={"lines": n, "agents": " ".join(a)}))
+                          extra={"lines": n, "agents": " ".join(a), "fix": fix}))
     return units
 
 

@@ -107,6 +107,45 @@ def fit_forcing(clusters: list[Cluster], terms: list[str] = FORCING_TERMS) -> fi
     return _logit_dropping(X, y, cl, list(terms))
 
 
+#: H3's forcing model (PLAN.md §11 row 10). Forced and sinew are both read from a class's bindings, so a
+#: class whose code keeps touching its own state shows both, with no force between them. Sinew is
+#: therefore split in two: the class's own average over its placements (``sinew_class``: which classes
+#: are bound, a lasting trait) and how far it stood from that average at this placement (``sinew``:
+#: the class's sinew growing). H3 is the second: forcing rising within a class as its sinew grows.
+WITHIN_TERMS = ["one", "sinew", "sinew_class", "mass", "size", "mutative", "stage"]
+
+
+def within_rows(clusters: list[Cluster], forced=lambda ch: ch.forced, where=None):
+    X, y, cl, key = [], [], [], []
+    for c, ch in _choices(clusters):
+        if ch.born or (where is not None and not where(ch)):
+            continue
+        i = ch.chosen_index
+        f = {k: float(v[i]) for k, v in ch.feats.items()}
+        X.append([1.0, math.log1p(f["sinew"]), 0.0, math.log1p(f["mass"]), math.log1p(f["size"]), float(ch.mutative),
+                  ch.stage])
+        y.append(float(forced(ch)))
+        cl.append(c.name)
+        key.append(f"{c.name}\t{ch.cls}")
+    X = np.array(X).reshape(-1, len(WITHIN_TERMS))
+    if len(X):
+        _, idx = np.unique(np.array(key, dtype=object), return_inverse=True)
+        mean = np.bincount(idx, weights=X[:, 1]) / np.bincount(idx)
+        X[:, 2] = mean[idx]
+        X[:, 1] -= mean[idx]
+    return X, np.array(y), np.array(cl, dtype=object)
+
+
+def fit_forcing_within(clusters: list[Cluster], forced=lambda ch: ch.forced, where=None) -> fitting.Fit | None:
+    """The forcing logit with sinew split into the class's average and the placement's distance from it;
+    the coefficient of ``sinew`` is H3's slope (within a class). ``forced``: which reading of forced;
+    ``where``: which class choices are read (all of them, unless given)."""
+    X, y, cl = within_rows(clusters, forced, where)
+    if len(y) == 0 or y.min() == y.max():
+        return None
+    return _logit_dropping(X, y, cl, list(WITHIN_TERMS))
+
+
 # ---- 4. the loop and the horizon ----
 
 def loop(clusters: list[Cluster]) -> dict:
@@ -117,9 +156,10 @@ def loop(clusters: list[Cluster]) -> dict:
             "gains_forced": forced, "gains_chosen": chosen}
 
 
-def horizon(fit: fitting.Fit | None, clusters: list[Cluster], share: float) -> float:
+def horizon(fit: fitting.Fit | None, clusters: list[Cluster], share: float, scale: float = 1.0) -> float:
     """The sinew at which the fitted share forced reaches ``share``, the other terms at their means over
-    the placements into existing classes; infinite where sinew does not raise forcing."""
+    the placements into existing classes; infinite where sinew does not raise forcing. ``scale``: the
+    horizon were the sinew slope this many times what was fitted (how far a band on the slope moves it)."""
     if fit is None or "sinew" not in fit.names or fit.coef("sinew") <= 0:
         return math.inf
     terms = [n for n in FORCING_TERMS if n in fit.names or n == "sinew"]
@@ -129,7 +169,11 @@ def horizon(fit: fitting.Fit | None, clusters: list[Cluster], share: float) -> f
     mean = dict(zip(terms, X.mean(0)))
     rest = sum(fit.coef(n) * mean[n] for n in fit.names if n != "sinew")
     z = math.log(share / (1 - share))
-    return math.exp((z - rest) / fit.coef("sinew")) - 1
+    try:
+        h = math.exp((z - rest) / (scale * fit.coef("sinew"))) - 1
+    except OverflowError:
+        return math.inf
+    return h if h < 1e9 else math.inf           # a slope barely above 0: the horizon is out of reach
 
 
 def past_horizon(clusters: list[Cluster], h: float) -> dict:

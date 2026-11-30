@@ -43,3 +43,34 @@ def test_metric_units_include_split_and_end():
     units = [measure.Unit(n, "c", "p") for n in range(1, 61)]
     at = measure.metric_units(units, 0.6, every=5)
     assert {1, 6, 37, 60} <= at
+
+
+def test_forced_ignores_injection_and_says_what_held_the_code():
+    """PLAN.md §11 row 11: a field is a field, so code bound only to an injected field is forced; what
+    held it, and whether another class could have, are written beside."""
+    base = {"kind": "host", "unit": "cp3", "path": "A.java", "type": "A", "signature": "m()", "before_path": "A.java",
+            "before_type": "A", "host_new": False, "class_new": False, "injected": False, "pre_positions": 9,
+            "added": 4, "moved_rm": 0, "moved_text": 0, "removed": 0, "field_types": {"repo": "Repo"}}
+    run = lambda **k: {"replaces": 0, "binding_field": [], "binding_field_injected": [], "binding_class_method": [],
+                       "binding_method": [], "binding_method_all": [], **k}
+    places = {"cp3": {"B.java": {"classes": [{"name": "B", "injected_types": ["Repo"]}]}}}
+    rows = measure.placement_rows(
+        [{**base, "runs": [run(binding_field=["repo"], binding_field_injected=["repo"])]},
+         {**base, "signature": "n()", "runs": [run(binding_field=["count"])]},
+         {**base, "signature": "o()", "runs": [run(binding_method_all=["service"])]}], places, {})
+    by_injected, by_own, free = rows
+    assert by_injected["forced"] and by_injected["held_by"] == "injected" and not by_injected["forced_necessity"]
+    assert by_own["forced"] and by_own["held_by"] == "own" and by_own["forced_necessity"]
+    assert not free["forced"] and free["held_by"] == "" and free["params_injected"] == 1
+
+
+def test_breakups_and_fix_commits():
+    """The outside measures of a black hole (PLAN.md §11 row 12)."""
+    loc = lambda p: {"filePath": p}
+    found = [{"unit": "cp7", "refactorings": [
+        {"type": "Extract Class", "leftSideLocations": [loc("src/a/Big.java")], "rightSideLocations": [loc("src/a/Part.java")]},
+        {"type": "Rename Method", "leftSideLocations": [loc("src/a/Big.java")], "rightSideLocations": [loc("src/a/Big.java")]},
+        {"type": "Move Method", "leftSideLocations": [loc("src/test/java/T.java")], "rightSideLocations": []}]}]
+    assert measure.breakup_rows(found) == [{"cp": 7, "cls": "src/a/Big", "kind": "Extract Class"}]
+    assert measure.FIX.search("Fixes NPE in parser") and measure.FIX.search("closes #12")
+    assert not measure.FIX.search("Add prefix option") and not measure.FIX.search("Debug logging")

@@ -44,8 +44,8 @@ def build(p: Paper) -> None:
              r.get("holm")] for r in p.tested_rows()]
     p.table("table2_tests", "Table 2. The tests (paper A: H1, H3, H4; Holm over three)",
             ["Data set", "", "What", "Estimate", "95% interval", "p", "Reading", "Holm"], rows,
-            "Source: results/model/family-A/family.json (each data set's hypotheses.json in a draft). H3's equivalence "
-            "row gives the 90% interval of the slope ratio against the band (D7).")
+            "Source: results/model/family-A/family.json (each data set's hypotheses.json in a draft). H3's two "
+            "\"one law\" rows are read at 90% (two one-sided tests of the band, D7).")
 
     # 3. the forms side by side
     measures = [("birth rate", "births per class choice"), ("top-3 share", "top-3 share of class choices"),

@@ -238,8 +238,9 @@ model:
   sinew_lag: 1               # D6: sinew read this many checkpoints (or history units) before
   horizon_share: 0.5         # D2: the event horizon is the sinew at which half is forced, one horizon for
                              # every arm of a data set
-  equivalence_band: [0.8, 1.25]  # D7: H3's slope ratio must lie inside it (90% interval); set at the freeze by
-                             # power (step 11): 0.8-1.25 if its power is at least 0.8, else 0.67-1.5
+  equivalence_band: [0.8, 1.25]  # D7: H3's slope ratio must lie inside it (two one-sided tests at 5%). A working
+                             # value: to be set before the tag from how far the horizon may differ between
+                             # the forms (PLAN.md §11 row 17), never from power
   forecast_split: 0.6        # D8: fit on the first 60% of each chain or history, score the rest
   adds_little_share: 0.1     # D8: "adds little": the metrics' gain over the forces under this share of the
                              # forces' own gain over blind guessing (also H9's yardstick for shape)

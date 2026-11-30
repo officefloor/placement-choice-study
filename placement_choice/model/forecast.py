@@ -40,6 +40,10 @@ def model_specs(forces: list[str]) -> dict[str, list[str]]:
     specs["metrics"] = list(METRICS)
     specs["forces + metrics"] = f + list(METRICS)
     specs["forces + shape"] = f + list(SHAPE)              # H9
+    # mass and the hotspot both count earlier changes to a class (PLAN.md §11 row 15): what sinew adds
+    # to counting changes, and how far mass alone is the hotspot under another name
+    specs["mass alone"] = ["mass"]
+    specs["changes + sinew"] = list(HOTSPOT) + ["sinew"]
     return specs
 
 
