@@ -70,7 +70,7 @@ Things it also showed, which shape this plan:
   (handler first, the handler's pull, planets per endpoint) rests on a single handler and is the
   weakest part of it. The ui stream has many endpoints, so handlers are first read properly there.
   Open-source repositories cannot be expected to have handlers, so the histories are read without
-  the handler term (§3).
+  the handler term (§3). Handlers were later removed from the study altogether (§11 row 7).
 - The sinew loop barely mattered over 60 checkpoints; if there is a black-hole regime it is later,
   which is why the 250-checkpoint ui runs and long histories are the confirmatory data.
 
@@ -81,18 +81,19 @@ Things it also showed, which shape this plan:
 | **Placement** | One host (method) receiving code at one checkpoint or commit, as measured by placement-gravity-study's step 4 (`hosts.csv`). Re-placements (code moved, not written) are set apart. |
 | **New lines / edit** | By line, not by problem label. A placement is **new lines** if it adds lines and changes or removes none of the existing lines; an **edit** otherwise. The finer rule of placement-gravity-study §4.4 (a line inserted between an earlier problem's lines is an edit) is the one to freeze. New lines are open to placement; edits are already placed. |
 | **Additive / mutative problem** | The stream's own label (`type`, `mutates`). A lens over new lines, not their definition. In histories there are no labels. |
-| **Class choice** | One class receiving new lines in one checkpoint (open decision D4: or one host). The candidates are the classes in the tree before the checkpoint. |
+| **Class choice** | One class receiving new lines in one checkpoint (D4; the method level is reported beside it). The candidates are the classes in the tree before the checkpoint. |
 | **Birth** | A class choice into a class not in the tree before. |
 | **Mass** | Earlier class choices into the class, in this chain or history. |
-| **Size** | The class's volume (positions of its methods' bodies). **A force (mass of code), not shape** (D1). |
-| **Sinew** | The distinct members (fields and methods) of the class that code placed in it has bound to, read **k checkpoints before** the placement (D6), so it is not the placement's own binding. |
+| **Size** | The class's volume (positions of its methods' bodies). **A symptom** (D1): necessary for a black hole and growing with whatever causes it; neither a force in paper B's contest nor a shape metric. |
+| **Sinew** | What the changes into a class keep coming back to (§11 row 7). From the changes into the class (a change of one is not change), read **k units before** the placement (D6): which members (fields and methods) each change bound to. A **core member** is re-used by more changes than chance allows (each change drawing its members at random from the class; binomial, Holm at 5% over the members). Core members are grouped into **cores**, split only where groups **avoid** each other (used together less than chance, hypergeometric; average linkage). **Sinew** is the re-use summed over the core members; **veins** are the other members bound. Each evolving class is read as a **gas cloud** (no core), **single core**, **several cores** (two masses in one space: the worst), or **too early to tell** (fewer changes than its size needs for a core to show). Read from changes only, never the code: the internals of a class are seen only through how it moves under change. |
 | **Forced** | The placement had no other class it could go to (placement-gravity-study's `choice_class` = 0). |
-| **Handler** | The class holds an endpoint handler (Spring mapping annotations, OpenAPI interface implementations; OfficeFloor `rest/**` wiring), as counted by placement-gravity-study §9 row 140. Read on the agent runs only (petclinic, ui-primary, Runs C and D). **The open-source histories are read without it**: they cannot be expected to have handlers, so the model there follows the other forces alone (births, mass, size, sinew, problem relevance where it can be judged). |
-| **Home** | For a mutative problem: the class holds code of the problem it mutates. |
+| **Handler** | **Removed from the study (§11 row 7).** Whether a class holds an endpoint handler is not read: the same assessment then applies to any code, agent runs and open-source histories alike. A new handler is new code like any other. |
+| **Home** | The classes whose existing lines the same change edits (edits or removals, re-placements set apart): a change that edits a class and adds new code is mutating it. **By line, not by label** (§11 row 7), so it is read the same on any code. On the agent runs the stream's labels (`mutates`: the class holds code of the problem mutated) give a second reading beside it. |
 | **Problem relevance** | The class is named or implied by the problem's specification, judged blind to the code (D5). |
 | **Shape and quality metrics** | Not forces: S1 long method, S2 not slimmable, S3 junction, S4 complexity outlier, S5 Gini of the class's methods; coupling (calls in and out) and cohesion (LCOM); PMD GodClass; change-frequency hotspots. |
 | **Event horizon** | The sinew at which half of a class's new code is forced (D2). Exploration put it at about 3 to 9 members. |
 | **Black hole** | A class past the event horizon. |
+| **Birth size** | A birth is static: its internals are not yet moving, so only its size is known. A birth large against the codebase's earlier births is a **big-planet birth**: a flag of concentration (warn, not prevent), reported as a reading. Its forces are read once changes arrive. |
 
 ## 4. The model
 
@@ -102,7 +103,7 @@ Four parts, fitted per form, plus a check by simulation.
    stage of the stream and the form.
 2. **Choice.** Which existing class: McFadden's conditional logit,
    P(i) = exp(β·x_i) / Σ_j exp(β·x_j), over every class in the tree, with x the forces (mass, size,
-   handler, home, sinew, problem relevance), each on log(1 + value) except indicators. With mass
+   home, sinew, problem relevance), each on log(1 + value) except indicators. With mass
    alone it is preferential attachment, k^γ (Overgoor, Benson and Ugander 2019).
 3. **Forcing.** Whether a placement into an existing class is forced: a binary logit on lagged
    sinew, mass, size, problem kind and stage.
@@ -120,7 +121,8 @@ for the confirmatory p-values (1,000 refits, seed fixed at registration). A meth
 | Data | Role | State |
 |---|---|---|
 | petclinic replications (8 analyses) | **exploration** | read; source of the hypotheses |
-| `open-source-human` (corpus B first set, 300 repositories, seed 20261101) | **exploration** (D3) | unread; registered as confirmatory in the predecessor, so its role change is recorded there |
+| `open-source-explore` (fresh draw, 300 repositories, seed 20261129, the confirming set's criteria) | **exploration** (D3) | to be drawn (step 08) |
+| `open-source-human` (corpus B first set, 300 repositories, seed 20261101) | unused (D3) | unread; locked |
 | ui-primary: Runs A and B (Angular × TanStack, Spring × OfficeFloor; 10 chains a stack; checkpoint 250) | **confirmatory, paper A and S2** | unread; locked |
 | Runs C (no injection) and D (no encapsulation) | confirmatory, paper A, each against the stacks of its front end | not yet run |
 | `open-source-human-confirm` (300, seed 20261118, without the first set) | **confirmatory, paper B** | unread; locked |
@@ -139,33 +141,31 @@ reports every hypothesis assigned to it, whatever the verdict. The verdicts are 
 
 ### Paper A: the physics of placement (ui-primary; Runs C and D)
 
-**Confirmatory (Holm over four):**
+**Confirmatory (Holm over three):**
 
 | | Hypothesis | Read on | Passes when | Exploration |
 |---|---|---|---|---|
 | **H1. Birth** | Spring opens a new class for new code less often than OfficeFloor | every class choice: is it a birth? | the arm's odds ratio below 1, whole 95% interval | 12–15% against 54–64% |
-| **H2. Pull of size** | Among existing classes, size pulls new code harder in Spring | size weight in part 2, per arm | Spring minus OfficeFloor above 0, whole interval | higher in Spring in 6 of 7 |
 | **H3. Sinew forces, in both forms** | The more sinew, the more new code arriving is forced, by the same law in both forms | part 3's sinew slope, per arm | above 0 in each arm, **and** the difference inside the equivalence margin (D7) | about 1 in both; two runs flat |
-| **H4. Past the horizon** | More of Spring's receiving classes pass the event horizon | classes reaching the horizon, per chain | the arm ratio above 1, whole interval | 11–22% against 0–7% |
+| **H4. Past the horizon** | More of Spring's evolving code is trapped past the event horizon | per chain at its end: the volume of black holes over the volume of evolving classes (code in at least two changes). Beside it, as readings: the share of evolving classes past the horizon, the same out of every receiving class, the largest black hole's share, and the share of new lines placed into classes already past the horizon | the arm ratio above 1, whole interval | by count 11–22% against 0–7%; by volume not looked at |
 
 **Secondary:**
 
 | | Hypothesis | Exploration |
 |---|---|---|
-| **H5. Mutative code goes home** | New lines of mutative problems go to the mutated problem's classes, in both forms | 78–95% |
-| **H6. Handler first** | Additive new code goes first into handlers; in OfficeFloor that share falls after the start, in Spring it stays level. Read per handler, from each handler's first problem | OfficeFloor 50–67% then 0–9%; Spring flat (one endpoint only) |
+| **H2. Pull of size (a reading, D1)** | Among existing classes, size pulls new code harder in Spring: size weight in part 2, Spring minus OfficeFloor, reported with its interval, not tested | higher in Spring in 6 of 7 |
+| **H5. Mutative code goes home** | New lines of a change that edits existing code go to the classes it edits (home by line), in both forms; on the agent runs, the labelled reading beside it | 78–95% (by label) |
 | **H7. The loop** | A forced placement adds more sinew than a chosen one, in both forms | about 1 against 0.1 |
-| **H8. Birth carries concentration** | The fitted model reproduces each form's concentration, and swapping the birth rate swaps it | yes; OfficeFloor over-spread |
-| **H14. Planets per handler** | Spring has fewer classes past the horizon per handler than OfficeFloor (Spring's handlers share planets, OfficeFloor's grow their own); read where each arm has at least 10 handlers | not testable on petclinic (one endpoint) |
+| **H8. How much births explain** | How much of the concentration gap between the forms the birth rate explains: (1) the fitted model's concentration against the observed (effective classes, simulated over observed, per form); (2) the share of the gap closed when the forms' birth rates are swapped (0% none, 100% all); (3) whether Run D, with the highest birth rate, is also the least concentrated; (4) beside it, accretion after birth per form, the counterweight | swap: effective classes 4 → 31 (Spring), 52 → 12 (OfficeFloor); OfficeFloor over-spread |
 | **H10. The cost** | Black holes fill their encapsulation and add link weight faster than other receiving classes | not looked at |
 | **S1. The problem sets the amount, the form the place** | Per problem, the forms add about the same amount of code (ratio inside 0.8 to 1.25) while concentration differs (ratio outside it) | 0.80–0.97; concentration 3–4× (not under the cohesion prompt) |
 
 **Extra forms (each against the stacks of its front end):**
 
-| Run | Prediction |
-|---|---|
-| **C, no injection** | the steepest sinew forcing and the most black holes |
-| **D, no encapsulation** | the highest birth rate; sinew forcing weakest, as nothing holds the data in one class |
+| Run | Prediction | Read as |
+|---|---|---|
+| **C, no injection** | the steepest sinew forcing and the most black holes | **confirmatory, in the extra forms' own family (Holm over three, with D1):** C1, C's sinew slope above both the Spring and the OfficeFloor arm of its front end (each difference's whole interval above 0); C2, C's black-hole volume share (H4's measure) above both (each ratio's whole interval above 1) |
+| **D, no encapsulation** | the highest birth rate; sinew forcing weakest, as nothing holds the data in one class | **D1, confirmatory (same family):** D's birth rate above both the Spring and the OfficeFloor arm of its front end (each odds ratio's whole interval above 1). **Sinew slope, a reading only:** with its data public, code binds to other classes' open fields, which sinew (a class's own members) does not count, so D has little sinew by definition; testing it would need sinew redefined to take in public data |
 
 ### Paper B: forces, not shape (open-source confirmatory sample; S2 also on ui-primary)
 
@@ -174,15 +174,15 @@ reports every hypothesis assigned to it, whatever the verdict. The verdicts are 
 | | Hypothesis | Read on | Passes when |
 |---|---|---|---|
 | **S2. Forces forecast; shape does not** | The forces model predicts where the next placements go, and which classes cross the horizon, better than shape and quality metrics; adding the metrics to the forces adds little | held-out later part of each chain and history | forces beat every metric model on the frozen score (D8), and the metrics' added gain is below the frozen margin |
-| **H12. Forecasting the black hole** | Fitted on the first part of each history, the model predicts which classes cross the horizon later | `open-source-human-confirm` | AUC above size alone and above change-frequency hotspots, whole interval |
+| **H12. Forecasting the black hole** | Fitted on the first part of each history, the model predicts which classes cross the horizon later | `open-source-human-confirm` | AUC above change-frequency hotspots, whole interval; size alone reported beside it as a reading (D1) |
 
 **Secondary:**
 
 | | Hypothesis |
 |---|---|
-| **S3. Forces come first, shape follows** | A class's forces now predict its shape later better than its shape now predicts its forces later |
-| **H9. What draws code in** | Shape (S1–S5) adds pull in the choice model beyond the forces and problem relevance (reported both ways; the claim is S2) |
-| **H11. Sinew forces in ordinary code** | H3's slope is above 0 in people's histories (read without the handler term: the forces should not need a handler to work) |
+| **S3. Forces come first, shape follows** | Across classes alive at the 60% cut and the end: forces at the cut predicting shape at the end, minus shape at the cut predicting forces at the end (standardised, with its interval); above 0 supports forces first. The same read for size against the forces: does size track them, or lag behind (D1)? |
+| **H9. What draws code in** | Shape (S1–S5) added to the core model: the gain in held-out log probability per choice, with its interval; read as supporting the forces when under 10% of the forces' own gain over blind guessing (D8's yardstick) |
+| **H11. Sinew forces in ordinary code** | H3's slope is above 0 in people's histories, read with the same model as the agent runs |
 | **H13. And in agent code** | H3's slope is above 0 in `open-source-agent` |
 
 ## 7. Measurement
@@ -217,7 +217,7 @@ traced back to it, so the study can be reviewed and replicated independently.
 |---|---|---|---|
 | **0. Build** | fixtures and synthetic data | Code the measurement additions (§7) and the model; tests; **parameter recovery**: data simulated from known forces (birth rate, weights, sinew slope, loop) must be fitted back to them within their intervals | lab note 0: the pipeline, its tests, recovery results |
 | **1. Petclinic** | the 8 petclinic analyses (exploration) | Rerun everything in `exploration/petclinic/` through the scripted pipeline. The ad hoc results must be reproduced, or each difference explained | lab note 1: what holds, what changed, what the code fixed |
-| **2. Open-source exploration** | the exploratory open-source set (D3) | The model on people's histories, without the handler term: commits as units, new lines against edits, no forms; the forecast (S2, H12) tried on a split of each history | lab note 2 |
+| **2. Open-source exploration** | the exploratory open-source set (D3) | The model on people's histories, the same as on the agent runs: commits as units, new lines against edits, no forms; the forecast (S2, H12) tried on a split of each history | lab note 2 |
 | **3. Freeze** | none new | Settle D1 to D10 from phases 1 and 2; power at the ui design and the confirmatory samples' sizes, by simulation from the phase 1 and 2 fits; final review of plan and code | the tag `plan-v1`: registration |
 | **4. Paper A confirmation** | ui-primary (Runs A and B), then Runs C and D when made | The registered analysis, unchanged | lab note 4; paper A's verdicts |
 | **5. Paper B confirmation** | `open-source-human-confirm`, `open-source-agent`; S2 on ui-primary | The registered analysis, unchanged | lab note 5; paper B's verdicts |
@@ -259,7 +259,12 @@ for the plan. The notes from phases 0 to 3 are the exploratory record the papers
 2. **Paper A: the physics of placement.** §6, paper A.
 3. **Paper B: forces, not shape.** §6, paper B.
 4. Later, if paper B holds: an erosion tool that ranks class members by the number of distinct
-   problems binding to them (the fuel), and forecasts black holes.
+   problems binding to them (the fuel), and forecasts black holes. It identifies each class's sinew
+   and asks an AI, given the problem space, whether that sinew belongs in one encapsulation or
+   should be split: whether data belong together is a question only the problem can answer.
+   It reads changes, never the code (AI-written code may outgrow human review): a big-planet birth is
+   warned about; an evolving class's cores and veins are found from its changes and fed back to the
+   problem space; a class nearing the horizon is flagged while the refactor is still easy.
 
 Both papers cite the report, so the hypotheses' exploratory origin is on the record.
 
@@ -267,17 +272,17 @@ Both papers cite the report, so the hypotheses' exploratory origin is on the rec
 
 | | Decision | Notes |
 |---|---|---|
-| **D1** | Size is a force (mass of code), not shape | Without the rule S2 can be won or lost by labelling |
-| **D2** | The event horizon | Half forced? At what sinew? Exploration: 3 to 9 members |
+| **D1** | Size: force, shape or symptom | **Decided (§11 row 7):** size is a **symptom**, the necessary condition for a black hole that grows with whatever lies under it. Size is **a reading, never a confirmatory test** in paper B: it is not among the forces, not among the shape metrics, and no hypothesis passes or fails by it. Size alone is reported beside every forecast, so a reader can side with size; where size does not follow the cause, that supports the forces. Whether size tracks the forces, or lags behind them, is reported (S3) |
+| **D2** | The event horizon | **Decided (§11 row 7):** the sinew at which half of the new code arriving is forced, from the forcing model fitted on both forms together: one horizon, one ruler for both |
 | **D3** | The exploratory open-source set | **Decided (§11 row 5):** a fresh draw, `open-source-explore`, seed 20261129, the confirming set's criteria. `open-source-human` stays locked and unused. Any overlap is dropped from the confirming sets when they are read |
-| **D4** | The unit of choice | Class per checkpoint (as explored), or host; the method level beside it |
+| **D4** | The unit of choice | **Decided (§11 row 7):** the class per checkpoint is the unit every hypothesis is tested on; the method level (which method receives new lines) is reported beside it, not tested. The method-level reading is still to build |
 | **D5** | Problem relevance | **Decided (§11 row 5):** an LLM judge (`claude-opus-5-5`, runs.yaml `relevance:`) reads only the problem's spec and the class names, never the code; each judgement cached by its prompt. Histories have no spec and are read without it |
-| **D6** | The lag of sinew | k checkpoints (ui) and k commits or days (histories) |
-| **D7** | H3's equivalence margin | How different the slopes can be and still be one law; power at the ui design |
-| **D8** | S2's score and margin | e.g. held-out log-likelihood and horizon AUC; "adds little" fixed in advance |
-| **D9** | Whether mass enters H2 | Size was consistent in exploration, mass was not |
-| **D10** | Whether S2 or H12 also enters paper A's family | Currently paper B's |
-| **D11** | Exploratory agent data with many endpoints | Petclinic has one endpoint and ui-primary is locked, so agent code with many handlers is first seen at confirmation. With handlers left out of the histories, the only option is a ui development chain outside the ten read, if the harness has one; otherwise the handler hypotheses (H6, H14) stay secondary and are first seen at confirmation |
+| **D6** | The lag of sinew | **Decided (§11 row 7):** one unit (a checkpoint, or a commit as merged). With sinew redefined as re-use beyond chance, a single change cannot make sinew, so a longer lag is not needed |
+| **D7** | H3's equivalence margin | **Decided (§11 row 7):** a ratio of the two forms' sinew slopes, so it survives sinew's redefinition: 0.8 to 1.25 if the ui design (10 chains a form) has at least 80% power to pass it when the law is the same, else 0.67 to 1.5; if neither, the paper says H3's equivalence part is underpowered. Power by simulation from the exploration fits at the freeze (step 11), never from locked data |
+| **D8** | S2's score and margin | **Decided (§11 row 7):** fitted on the first 60% of each chain or history, scored on the rest with everything frozen at the cut. Where code goes: mean held-out log probability per choice; crossing the horizon: AUC over evolving classes. "Adds little": the metrics add less than 10% of the forces' own gain over blind guessing (uniform), so it means the same in small and large codebases |
+| **D9** | Whether mass enters H2 | **Decided (§11 row 7):** no. H2 is read on size alone; mass stays in the model and is reported as a secondary reading |
+| **D10** | Whether S2 or H12 also enters paper A's family | **Decided (§11 row 7):** no. Paper A is about the physics; paper B sets the forces against the literature's shape and quality measures, the ui forecast among its data sets. No result counts in both |
+| **D11** | Exploratory agent data with many endpoints | **Moot (§11 row 7):** handlers are removed from the study, and with them H6 and H14 |
 
 ## 11. Amendments
 
@@ -289,3 +294,4 @@ Both papers cite the report, so the hypotheses' exploratory origin is on the rec
 | 4 | 29 November 2026 | The open-source histories are read without the handler term (the author: they cannot be expected to have handlers); the entry-point definition, H11's split by handlers and D11 (as it was) withdrawn; the old D12 is now D11. |
 | 5 | 30 November 2026 | Phase 0 built (the author's answers of 29 November). The instrument (`Pull.java`) and the RefactoringMiner module are copied from placement-gravity-study (commit 229eebd) and tidied (CodeTracker removed); everything else is written fresh in `placement_choice/`. D3 and D5 decided (§10). **Parameter recovery changed the choice model:** a checkpoint that puts new lines into several existing classes chooses a set without repeats, so its likelihood sums over the orders the set could have been drawn in (exact up to six classes); counting the other classes chosen at the same checkpoint as rejected, as the exploration did, biased every choice weight towards zero, and a random order did not remove the bias. Handlers are read in the tree before the checkpoint. CK and PMD are read on a grid of trees (every fifth checkpoint, twenty points along a history, plus the forecast split and the end) and carried forward; S1 to S5 at every unit. Histories sample each choice's candidates to the chosen classes and 50 others (uniform sampling of alternatives, McFadden 1978). H10's encapsulation and link-weight measures are not built yet. Recovery also showed the cluster-robust intervals too narrow with ten chains (84% coverage at 1.96); model-based intervals use Student's t on chains − 1 (Cameron and Miller 2015); the hypotheses use the cluster bootstrap. |
 | 6 | 30 November 2026 | The pieces missing from phase 0 built (the author asked). **H10:** the measurement adds, per class and unit, its fields, state fields, private members, state links (a method using its class's own state) and link weight (calls in + calls out + state links), and per placement its bystanders (fields visible to the added code and not used); H10 is read as the fields and the link weight a receiving class gains per class choice, black holes over the other receiving classes (above 1). **H14:** classes past the horizon per handler at a chain's end, the first arm over the second (below 1), read where each arm averages at least 10 handlers. **H6** read per handler: each handler's additive problems as the relevance judge (D5) ties them to it, the first against the later ones; the per-stage reading beside it. **S2 and H12** now have intervals: the forecast models are fitted once on the training parts and chains or repositories are resampled over their held-out scores; in Holm a hypothesis read on several rows counts once, by its largest p. **Power for paper B:** phase 2's repositories resampled to the confirming samples' sizes (step 11). MEASURE_VERSION 2. |
+| 7 | 30 November 2026 | Decisions from walking through the plan with the author. **D4:** the class per checkpoint is the unit of choice for every hypothesis; the method level is reported beside it (to build). **Births by kind:** H1 stays as it is (every new class a birth); beside it, births are split into logic classes (at least one method with behaviour) and data-only classes (fields, accessors, records, exceptions), reported for both forms whichever way it falls (to build; the line between the two frozen before the tag). **D9:** H2 on size alone. **D1:** size is a symptom, not a force or shape: in paper B it is a reading only (out of the forces model, out of H12's pass condition, reported beside every forecast), and S3 reports whether it tracks or lags the forces (to build). **H2** becomes a reading (D1): paper A's family is H1, H3 and H4. **Sinew redefined** (§3): core members against chance, cores split by avoidance, sinew the re-use over core members, veins beside it; the kinds of class (gas cloud, single core, several cores, too early to tell) and big-planet births are readings in the study and flags in the erosion tool (to build; parameter recovery to cover it). D6 stays at one unit: a single change cannot make sinew. In histories a unit is a commit as merged, so a squashed merge request is one change. **Accretion after birth:** mass gained by a class in its changes after birth, per form, a reading: the exploration suggests an OfficeFloor function, being cohesive to its problem, can gather mass after birth as fast as or faster than a Spring class. **D2:** half forced, one horizon fitted on both forms. **H4** is read out of evolving classes (code in at least two changes): counting every receiving class favoured OfficeFloor, whose many one-off births can never be black holes. **H4 is read by volume:** a count favours one large black hole over several small ones; the exploration did not look at volume, so phase 1 computes it on petclinic before the freeze, and H4 can still fall back to the count share before the tag. **D7:** H3's margin is a ratio of slopes, its band (0.8–1.25 or 0.67–1.5) set by power at the freeze. **D8:** "adds little" is relative: under 10% of the forces' gain over blind guessing; the crossing forecast reads evolving classes. **Handlers and forcing:** a new handler is new code like any other: a birth if it opens a class, else a class choice that adds mass, forced only when sinew pulls it in (bound to the class's own state or methods) and chosen otherwise. No separate forcing by contract (a generated API interface): it is not sinew. **Handlers removed** (the author: the same assessment on any code, open-source repositories in particular): no handler term in the choice model, H6 and H14 dropped, D11 moot. The petclinic exploration's handler findings rested on a single endpoint, so little is lost. **One core model for all code:** mass, sinew and home by line (the classes the same change edits), with size in it for H2's reading; the hypotheses are read on it everywhere. Problem relevance (D5) is added only where a spec exists (the agent runs), the model with it reported beside the core: how much the problem itself points code at classes. **Runs C and D** (not yet run): C's two predictions and D's birth rate become tests in their own family (Holm over three), so they take no power from H1, H3 and H4; D's sinew slope is a reading only, as its data are public by design and sinew counts only a class's own members. **D10:** S2 and H12 stay in paper B only. **H8** reframed: how much of the gap births explain (the model against the observed, the swap's share of the gap closed, Run D, accretion after birth beside it). **H9 and S3** given their readings (H9 by D8's yardstick; S3 standardised cross-lag, size included). **D6:** one unit. |
