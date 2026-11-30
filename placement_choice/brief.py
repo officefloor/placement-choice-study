@@ -88,6 +88,11 @@ def sources(phase: str, datasets: list[str]) -> list[tuple[str, Path]]:
                 + [(d, r / "model" / d / "REPORT.md") for d in datasets])
     if phase == "3":
         return [(f"Power from {d}", r / "power" / d / "POWER.md") for d in datasets]
+    if phase in ("4", "5"):
+        x = "A" if phase == "4" else "B"
+        return ([(f"Paper {x}: the tests", r / f"paper{x}" / "table2_tests.md"),
+                 (f"Paper {x}: every table and figure", r / f"paper{x}" / "INDEX.md")]
+                + [(d, r / "model" / d / "REPORT.md") for d in datasets])
     return [(d, r / "model" / d / "REPORT.md") for d in datasets]
 
 

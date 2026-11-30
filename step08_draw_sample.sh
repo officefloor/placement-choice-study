@@ -5,5 +5,5 @@
 #   ./step08_draw_sample.sh [SAMPLE ...]
 source "$(dirname "$0")/scripts/common.sh"
 [ $# -gt 0 ] || set -- open-source-development open-source-explore
-for s in "$@"; do "$PY" -m placement_choice.histories draw "$s"; done
+for s in "$@"; do note "drawing $s"; "$PY" -m placement_choice.histories draw "$s"; done
 "$PY" -m placement_choice.nextstep 08

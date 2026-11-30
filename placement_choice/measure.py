@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import chains, cores, gitio, lines, manifest, paths, registry, stream, tools
+from .progress import Progress, phase
 
 MEASURE_VERSION = 3          # 2: the encapsulation and link weight of each class (H10), bystanders;
                              # 3: sinew from re-use against chance (cores.py), handlers no longer read
@@ -381,8 +382,12 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    records = instrument_changes(repo, units, root, keep, work, wiring_root)
-    trees = Trees(repo, units, root, keep, work, full, wiring_root)
+    label = f"measure {out.parent.name}/{out.name}"
+    live = sum(1 for u in units if not u.noop)
+    with phase(label, f"the instrument and RefactoringMiner over {live} changes"):
+        records = instrument_changes(repo, units, root, keep, work, wiring_root)
+    with phase(label, f"the trees before {live} units (classes and shape)"):
+        trees = Trees(repo, units, root, keep, work, full, wiring_root)
     texts: dict[tuple[str, str], list[str]] = {}
     dirs = {u.tag: work / u.tag / ("prior" if full else "delta") for u in trees.units}
 
@@ -400,8 +405,10 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
     # CK and PMD over every tree they read, in one batch (PMD in one JVM, CK four at a time)
     read_at = {u.tag: (dirs[u.tag] if full else _whole_tree(repo, u, root, keep, work))
                for u in trees.units if metrics_at is None or u.n in metrics_at}
-    ck_at = tools.ck_many(read_at)
-    pmd_at = tools.pmd_many(read_at)
+    with phase(label, f"CK and PMD over {len(read_at)} trees"):
+        ck_at = tools.ck_many(read_at)
+        pmd_at = tools.pmd_many(read_at)
+    tables = Progress(label, total=len(trees.units), unit="units tabled", every=30)
     places_at: dict[str, dict] = {}
     class_rows: list[dict] = []
     open_rows: dict[str, dict] = {}
@@ -438,9 +445,11 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
                 open_rows[k] = o
                 class_rows.append(o)
         prev_n = u.n
+        tables.step()
     intruded = lines.intrusions(records)
     placements = placement_rows(records, places_at, intruded)
-    sinew = sinew_rows(placements, members_lookup(class_rows))
+    with phase(label, f"sinew over {len(placements)} placements"):
+        sinew = sinew_rows(placements, members_lookup(class_rows))
     for u in units:
         units_out.append({"cp": u.n, "commit": u.commit, "parent": u.parent, "label": u.label, "noop": u.noop,
                           "date": u.date, **u.extra})
@@ -655,6 +664,8 @@ def main() -> None:
     reg = registry.load()
     if a.cmd == "chains":
         heads = chains.read_heads()
+        total = sum(1 for x in heads if x["dataset"] in a.dataset)
+        prog = Progress("measure chains", total=total, unit="chains", every=0)
         for name in a.dataset:
             ds = registry.dataset(reg, name)
             mine = [x for x in heads if x["dataset"] == name]
@@ -662,7 +673,9 @@ def main() -> None:
                 raise SystemExit(f"{name}: no pinned heads; run step03 first")
             streamed = stream.load(reg, ds["stream"])
             for head in mine:
-                print(f"{name}: {measure_chain(reg, ds, head, streamed, a.force).name}", flush=True)
+                d = measure_chain(reg, ds, head, streamed, a.force)
+                prog.step(note=f"{name}/{d.name}")
+        prog.done()
     elif a.cmd == "repo":
         ds = registry.dataset(reg, a.dataset)
         spec = registry.sample(reg, ds["sample"])

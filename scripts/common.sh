@@ -2,7 +2,18 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 PY=.venv/bin/python
-[ -x "$PY" ] || { echo "ERROR: no .venv: run ./step01_setup.sh first" >&2; exit 1; }
+[ -x "$PY" ] || [ "$(basename "$0")" = step01_setup.sh ] || { echo "ERROR: no .venv: run ./step01_setup.sh first" >&2; exit 1; }
+
+# Every step says when it starts and how long it took, so a long run never looks hung; the commands
+# it runs print their own progress lines ([time] what: n/total, elapsed, time left).
+STEP_START=$(date +%s)
+echo "== $(basename "$0") $* : started $(date '+%Y-%m-%d %H:%M:%S')" >&2
+_step_end() {
+  local rc=$? s=$(( $(date +%s) - STEP_START ))
+  echo "== $(basename "$0"): $([ $rc -eq 0 ] && echo finished || echo "FAILED (exit $rc)") after $((s / 3600))h$(( s % 3600 / 60 ))m$(( s % 60 ))s" >&2
+}
+trap _step_end EXIT
+note() { echo "[$(date +%H:%M:%S)] $(basename "$0"): $*" >&2; }
 
 # One heavy job at a time (14 GB): refuse while another step, an R fit or a measurement runs.
 heavy_guard() {
@@ -17,4 +28,7 @@ heavy_guard() {
 }
 
 # Tests run before every step that makes a result (PLAN.md §8.2).
-tests() { "$PY" -m pytest -q tests >/dev/null || { echo "ERROR: tests fail: $PY -m pytest tests" >&2; exit 1; }; }
+tests() {
+  note "tests (about 3 minutes; a dot per test passed)"
+  "$PY" -m pytest -q -p no:cacheprovider tests >&2 || { echo "ERROR: tests fail: $PY -m pytest tests" >&2; exit 1; }
+}

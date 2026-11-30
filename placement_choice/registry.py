@@ -64,6 +64,12 @@ def validate(reg: dict) -> None:
         for s in d["sources"]:
             if s["repo"] not in reg["repos"]:
                 raise ValueError(f"{d['name']}: unknown repo {s['repo']!r}")
+    for key, paper in (reg.get("papers") or {}).items():
+        for name in list(paper.get("tests") or {}) + list(paper.get("also") or []):
+            if name not in names:
+                raise ValueError(f"papers {key}: unknown data set {name!r}")
+            if dict((d["name"], d) for d in reg["datasets"])[name]["role"] != "confirmation":
+                raise ValueError(f"papers {key}: {name} is not a confirmation data set")
 
 
 # ---- the lock ----

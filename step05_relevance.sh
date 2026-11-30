@@ -7,6 +7,7 @@
 source "$(dirname "$0")/scripts/common.sh"
 read -r -a sixty <<< "$("$PY" -m placement_choice.nextstep names petclinic-60)"
 read -r -a twenty <<< "$("$PY" -m placement_choice.nextstep names petclinic-20)"
+note "the relevance judge (one API call a problem not yet cached)"
 "$PY" -m placement_choice.relevance --dataset "${sixty[@]}"
 [ ${#twenty[@]} -eq 0 ] || "$PY" -m placement_choice.relevance --dataset "${twenty[@]}"
 "$PY" -m placement_choice.nextstep 05

@@ -73,7 +73,8 @@ note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then ph
 Module map: `registry` (runs.yaml and the lock), `manifest`, `chains`/`histories`/`pin` (inputs),
 `measure` + `lines` + `tools` + `cores` (tables; `cores` is sinew from change), `model/` (`data`,
 `fitting`, `parts`, `forecast`, `analyse`, `family`, `synth`, `recovery`, `crosscheck`, `power`),
-`relevance`, `compare`, `brief`, `nextstep`.
+`relevance`, `compare`, `brief`, `nextstep`, `paper` + `progress`. The papers' tables and figures:
+`paperA/` and `paperB/` (`build.sh`; gathered from results only; `runs.yaml` `papers` says what each tests).
 
 ## Phase 0: what was to be built (PLAN.md §7, §8)
 

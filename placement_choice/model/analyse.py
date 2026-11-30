@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import manifest, paths, registry
+from ..progress import Progress, phase, say
 from . import forecast, parts
 from .data import CORE, EXTRA, SHAPE, Cluster, arms_of, load_dataset, load_relevance
 
@@ -174,6 +175,9 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
                                                                    out.get(f"black-hole volume share [{b}]"))
             bf = parts.fit_birth_arms(arms[X], arms[b])
             out[f"log odds ratio of birth, {X} against {b}"] = bf.coef("arm") if "arm" in bf.names else None
+            out[f"top-3 share, {X} over {b}"] = _ratio(out.get(f"top-3 share [{X}]"), out.get(f"top-3 share [{b}]"))
+            out[f"effective classes, {X} over {b}"] = _ratio(out.get(f"effective classes [{X}]"),
+                                                             out.get(f"effective classes [{b}]"))
     elif len(names) == 2 and all(arms.get(a) for a in names):
         A, B = names
         bf = parts.fit_birth_arms(arms[A], arms[B])
@@ -241,10 +245,13 @@ def _renamed(c: Cluster, k: int) -> Cluster:
     return d
 
 
-def bootstrap(fn, arms, B: int, seed: int) -> dict[str, list[float]]:
+def bootstrap(fn, arms, B: int, seed: int, label: str | None = None) -> dict[str, list[float]]:
     rng = np.random.default_rng(seed)
     draws: dict[str, list[float]] = {}
+    prog = Progress(label, total=B, unit="bootstrap draws", every=30) if label else None
     for _ in range(B):
+        if prog:
+            prog.step()
         try:
             s = fn(resample(arms, rng))
         except (np.linalg.LinAlgError, ValueError, ZeroDivisionError):
@@ -280,10 +287,26 @@ def p_below(xs: list[float], null: float) -> float | None:
 FAMILIES = ("paper A", "paper B", "extra forms")
 
 
-def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: bool) -> list[dict]:
+def paper_tests(papers: dict | None, name: str) -> dict[str, set[str]] | None:
+    """runs.yaml ``papers``: per family, the hypotheses tested on this data set; None where the data set
+    is in no paper (exploration: every row keeps its family, to see what would pass)."""
+    out: dict[str, set[str]] = {}
+    found = False
+    for p in (papers or {}).values():
+        hs = (p.get("tests") or {}).get(name)
+        if hs is not None:
+            found = True
+            out.setdefault(p["family"], set()).update(hs)
+    return out if found else None
+
+
+def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: bool,
+               papers: dict | None = None) -> list[dict]:
     """The rows of PLAN.md §6. Families: paper A (H1, H3, H4), paper B (S2, H12), the extra forms (C1,
-    C2, D1; Holm across Runs C and D by ``placement_choice.model.family``); ``secondary`` rows are read
-    with an interval and a direction; ``reading`` rows are reported, never tested."""
+    C2, D1); Holm is applied here within the data set and, across the data sets of a paper, by
+    ``placement_choice.model.family`` (runs.yaml ``papers``: which data set tests what; a row of a
+    family on a data set that does not test it is read as secondary). ``secondary`` rows are read with
+    an interval and a direction; ``reading`` rows are reported, never tested."""
     names = arms_of(ds)
     rows = []
 
@@ -357,6 +380,11 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
                     f"log odds ratio of birth, {X} against {b}", "above", 0.0, "extra forms", transform=math.exp)
                 describe("D", f"no encapsulation: sinew slope, {X} minus {b}", f"sinew slope, {X} minus {b}",
                          note="a reading: its data are public, so sinew (a class's own members) is low by definition")
+                row("H8", f"Run D, the highest birth rate, least concentrated: top-3 share, {X} over {b}",
+                    f"top-3 share, {X} over {b}", "below", 1.0, "reading",
+                    note="births carry concentration: below 1 if D is the least concentrated")
+                row("H8", f"Run D least concentrated: effective classes, {X} over {b}",
+                    f"effective classes, {X} over {b}", "above", 1.0, "reading", note="above 1 if D spreads most")
     else:
         row("H11/H13", "sinew forces in histories: sinew slope", "sinew slope [history]", "above", 0.0, "secondary")
     for a in names:
@@ -403,6 +431,12 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
             "above", 0.0, "reading", note="a reading (D1)")
         row("H9", f"shape's gain over the forces, as a share of the forces' gain over guessing [{a}]",
             f"H9 shape gain share [{a}]", "below", share, "reading", note=f"supports the forces under {share}")
+    tested = paper_tests(papers, ds["name"])
+    if tested is not None:
+        for r in rows:
+            if r["family"] in FAMILIES and r["hypothesis"] not in tested.get(r["family"], set()):
+                r["family"] = "secondary"
+                r["note"] = (r["note"] + "; " if r["note"] else "") + "not tested on this data set (runs.yaml papers)"
     for fam in FAMILIES:
         holm(rows, fam)
     return rows
@@ -525,6 +559,7 @@ def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: in
             }
 
         names = [c.name for c in cl]
+        say(f"analyse {ds['name']}", f"forecasts [{a}]: models fitted, {B} resamples of the held-out scores")
         point.update(stat({k: v for k, v in where.items() if k not in ("per_cluster", "n_choices")},
                           {k: v for k, v in cross.items() if k not in ("scores",)}))
         for _ in range(B):
@@ -657,23 +692,36 @@ def analyse(name: str, B: int | None = None, skip_forecast: bool = False) -> Pat
     seed = int(settings["seed"])
     B = B if B is not None else int(settings["bootstrap_confirm" if ds["role"] == "confirmation" else "bootstrap"])
     relevance = load_relevance(ds.get("stream"))
-    arms = load_dataset(ds, settings, relevance, seed)
+    with phase(f"analyse {name}", "loading the measured tables"):
+        arms = load_dataset(ds, settings, relevance, seed)
     if not arms:
         raise SystemExit(f"{name}: nothing measured (run the measure step first)")
-    out = OUT / name
+    return write(ds, arms, settings, OUT / name, B, seed, registered, reg.get("papers"), bool(relevance), skip_forecast)
+
+
+def write(ds: dict, arms: dict[str, list[Cluster]], settings: dict, out: Path, B: int, seed: int, registered: bool,
+          papers: dict | None = None, judged: bool = False, skip_forecast: bool = False) -> Path:
+    """Every output of one data set's analysis, from its clusters, into ``out``."""
+    name = ds["name"]
     out.mkdir(parents=True, exist_ok=True)
     counts = {a: {"clusters": len(cl), "choices": sum(len(c.choices) for c in cl),
                   "births": sum(ch.born for c in cl for ch in c.choices),
                   "forced": sum(ch.forced for c in cl for ch in c.choices)} for a, cl in arms.items()}
-    point = stats(ds, arms, settings)
-    draws = bootstrap(lambda x: stats(ds, x, settings), arms, B, seed)
+    label = f"analyse {name}"
+    say(label, ", ".join(f"{a}: {c['clusters']} {'repositories' if ds['kind'] == 'history' else 'chains'}, "
+                         f"{c['choices']} class choices" for a, c in counts.items()))
+    with phase(label, "the point estimates"):
+        point = stats(ds, arms, settings)
+    draws = bootstrap(lambda x: stats(ds, x, settings), arms, B, seed, label=label)
     fc = {}
     if not skip_forecast:
-        fc, fpoint, fdraws = forecasts(ds, arms, settings, seed + 2, B)
+        with phase(label, "the forecasts (S2, H12, H9)"):
+            fc, fpoint, fdraws = forecasts(ds, arms, settings, seed + 2, B)
         point.update(fpoint)
         draws.update(fdraws)
-    hyp = hypotheses(ds, point, draws, settings, registered)
-    sim = simulation(ds, arms, settings, seed + 1) if ds["kind"] == "chains" else {}
+    hyp = hypotheses(ds, point, draws, settings, registered, papers)
+    with phase(label, f"the simulation ({settings.get('simulations', 200)} replays a chain and run)"):
+        sim = simulation(ds, arms, settings, seed + 1) if ds["kind"] == "chains" else {}
     h8_rows(hyp, sim)
     share = float(settings["horizon_share"])
     fits = {}
@@ -685,6 +733,12 @@ def analyse(name: str, B: int | None = None, skip_forecast: bool = False) -> Pat
                    "choice, extended": e.table() if e else None, "forcing": f.table() if f else None,
                    "birth_rate": parts.birth_rate(cl), "horizon": parts.horizon(f, cl, share),
                    "loop": {k: v for k, v in lp.items() if not k.startswith("gains")},
+                   # for the papers' figures: the forcing terms' means (the curve at the other terms' means)
+                   # and each chain at its end against the common horizon
+                   "forcing_means": dict(zip(parts.FORCING_TERMS, parts.forcing_rows(cl)[0].mean(0).tolist()))
+                   if f else None,
+                   "per_chain": parts.past_horizon(cl, point["horizon"] if point.get("horizon") is not None
+                                                   else math.inf)["per_chain"],
                    "choice_n": c.n if c else 0, "forcing_n": f.n if f else 0,
                    "converged": {"birth": b.converged, "choice": c.converged if c else None,
                                  "forcing": f.converged if f else None}}
@@ -705,7 +759,7 @@ def analyse(name: str, B: int | None = None, skip_forecast: bool = False) -> Pat
     report(ds, out, point, hyp, fits, sim, shp, fc, settings, registered, counts)
     manifest.write(out, "model analyse", inputs={"measure": paths.RESULTS / "measure" / name},
                    seeds={"bootstrap": seed, "simulation": seed + 1, "forecast": seed + 2},
-                   settings={**settings, "bootstrap_draws": B, "relevance judged": bool(relevance)},
+                   settings={**settings, "bootstrap_draws": B, "relevance judged": judged},
                    extra={"counts": counts, "registered": registered})
     return out
 

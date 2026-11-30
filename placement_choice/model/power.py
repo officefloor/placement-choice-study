@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import manifest, paths, registry
+from ..progress import Progress
 from . import parts
 from .data import load_cluster
 from .synth import Truth, dataset
@@ -88,7 +89,12 @@ def run(source: str, chains: int, checkpoints: int, replications: int, start: in
     arms = [s["arm"] for s in ds["sources"]]
     truths = {a: truth_from(fits, a, checkpoints, start) for a in dict.fromkeys(arms)}
     seed = int(settings["seed"])
-    reps = [one(truths, chains, seed + r, settings) for r in range(replications)]
+    prog = Progress(f"power from {source}", total=replications, unit="synthetic designs", every=20)
+    reps = []
+    for r in range(replications):
+        reps.append(one(truths, chains, seed + r, settings))
+        prog.step()
+    prog.done()
     power = {h: (float(np.mean([r[h] for r in reps if h in r])) if any(h in r for r in reps) else None)
              for h in ["H1"] + [f"H3 {lo}–{hi}" for lo, hi in BANDS] + ["H4"]}
     band = next(([lo, hi] for lo, hi in BANDS if (power.get(f"H3 {lo}–{hi}") or 0) >= POWER_WANTED), None)
@@ -160,11 +166,14 @@ def run_histories(source: str, sizes: list[int], replications: int, inner: int =
         return {"S2": s2, "H12": h12, "H11": h11}
 
     res = {}
+    prog = Progress(f"power for paper B from {source}", total=len(sizes) * replications, unit="resampled samples",
+                    every=20)
     for n in sizes:
         reps = []
         for _ in range(replications):
             pick = [names[i] for i in rng.integers(len(names), size=n)]
             reps.append(readings(pick))
+            prog.step(note=f"{n} repositories")
         res[n] = {h: float(np.mean([r[h] for r in reps])) for h in ("S2", "H12", "H11")}
     out = OUT / source
     out.mkdir(parents=True, exist_ok=True)

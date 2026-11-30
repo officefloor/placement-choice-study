@@ -211,6 +211,25 @@ datasets:
     kind: history
     sample: open-source-agent
 
+# Which data set tests which hypothesis, per paper (PLAN.md §6). Each family is Holm-corrected once,
+# across its data sets (placement_choice.model.family --paper KEY); a row of a family on a data set
+# that does not test it is read as secondary. Exploration data sets are in no paper.
+papers:
+  A:
+    family: paper A
+    tests:
+      ui-primary: [H1, H3, H4]
+    also: []
+  B:
+    family: paper B
+    tests:
+      open-source-human-confirm: [S2, H12]
+      ui-primary: [S2]
+    also: [open-source-agent]  # read in the paper (H13, readings), not in the family
+  extra:
+    family: extra forms
+    tests: {}                # Runs C and D, added with their data sets before the tag: {run-c: [C1, C2], run-d: [D1]}
+
 # The model's settings: the open decisions (PLAN.md §10) at their working values. Phase 3 freezes
 # them; until then each lab note reports what they were.
 model:

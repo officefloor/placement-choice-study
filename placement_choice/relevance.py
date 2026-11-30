@@ -22,6 +22,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from .progress import Progress
 from . import manifest, paths, registry, stream
 
 PROMPT_VERSION = 1
@@ -83,6 +84,7 @@ def run(datasets: list[str]) -> Path:
     problems = stream.load(reg, sname)
     client = anthropic.Anthropic()
     relevance = {}
+    prog = Progress(f"relevance {sname}", total=len(problems), unit="problems", every=0)
     with cache_file.open("a") as fh:
         for cp, p in sorted(problems.items()):
             text = prompt(p["spec"], names)
@@ -92,8 +94,11 @@ def run(datasets: list[str]) -> Path:
                 fh.write(json.dumps(r) + "\n")
                 fh.flush()
                 cache[key] = r
-                print(f"{sname} cp{cp} {p['id']}: {', '.join(r['relevant']) or '(none)'}", flush=True)
+                prog.step(note=f"cp{cp} {p['id']}: {', '.join(r['relevant']) or '(none)'}")
+            else:
+                prog.step(note=f"cp{cp} {p['id']}: cached")
             relevance[p["id"]] = [n for n in cache[key]["relevant"] if n in names]
+    prog.done()
     (out / "relevance.json").write_text(json.dumps(relevance, indent=1) + "\n")
     (out / "classes.txt").write_text("\n".join(names) + "\n")
     manifest.write(out, "relevance judge", settings={"model": model, "prompt_version": PROMPT_VERSION,

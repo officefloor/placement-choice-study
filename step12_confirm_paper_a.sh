@@ -8,9 +8,14 @@ source "$(dirname "$0")/scripts/common.sh"
 heavy_guard
 tests
 read -r -a names <<< "$("$PY" -m placement_choice.nextstep names paper-a)"
+note "data sets: ${names[*]} (paper A, and Runs C and D when listed)"
 "$PY" -m placement_choice.pin --dataset "${names[@]}"
 "$PY" -m placement_choice.measure chains --dataset "${names[@]}"
 "$PY" -m placement_choice.relevance --dataset "${names[@]}"
 "$PY" -m placement_choice.model.analyse --dataset "${names[@]}"
+note "paper A's family: Holm across its data sets (runs.yaml papers: A), and the extra forms' where listed"
+"$PY" -m placement_choice.model.family --paper A
+"$PY" -m placement_choice.model.family --paper extra
+paperA/build.sh
 "$PY" -m placement_choice.brief 4 --dataset "${names[@]}"
 "$PY" -m placement_choice.nextstep 12

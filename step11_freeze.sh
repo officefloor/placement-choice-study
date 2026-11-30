@@ -18,6 +18,7 @@ if [ -f results/model/open-source-explore/forecast.json ]; then
 else
   echo "   ! phase 2 not modelled (results/model/open-source-explore): no power for paper B yet"
 fi
+note "the R cross-check, then brief 3"
 "$PY" -m placement_choice.model.crosscheck
 "$PY" -m placement_choice.brief 3 --dataset "${names[@]}"
 "$PY" -m placement_choice.nextstep 11

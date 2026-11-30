@@ -3,6 +3,7 @@ scipy==1.18.1
 pandas==3.1.1
 statsmodels==0.15.0
 PyYAML==6.0.4
+matplotlib==3.10.8         # the papers' figures (paperA/, paperB/)
 pytest==9.2.0
 anthropic==2.14.0
 # S4's cognitive complexity and modified z-score, with the code the earlier studies used (pinned)

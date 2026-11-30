@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import manifest, paths
+from ..progress import phase
 from . import fitting
 from .data import choice_matrix, load_cluster
 from .synth import Truth, dataset
@@ -45,8 +46,9 @@ def run(seed: int = 7) -> dict:
         names = {c: i for i, c in enumerate(sorted(set(cl)))}
         for i in range(len(g)):
             w.writerow([int(g[i]), names[cl[i]], int(y[i])] + [f"{v:.12g}" for v in X[i]])
-    subprocess.run(["Rscript", str(paths.ROOT / "R" / "crosscheck.R"), str(data), str(OUT / "r.json")],
-                   check=True, cwd=paths.ROOT)
+    with phase("R cross-check", "survival::clogit and mclogit in R"):
+        subprocess.run(["Rscript", str(paths.ROOT / "R" / "crosscheck.R"), str(data), str(OUT / "r.json")],
+                       check=True, cwd=paths.ROOT)
     r = json.loads((OUT / "r.json").read_text())
     se_model = np.sqrt(np.diag(fit.cov_model))
     res = {"features": FEATURES, "units": int(len(starts)), "python": {"beta": fit.beta.tolist(), "se": se_model.tolist(),

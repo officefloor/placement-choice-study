@@ -24,9 +24,11 @@ import json
 import os
 import shutil
 import subprocess
+import time
 import sys
 from pathlib import Path
 
+from .progress import Progress, phase
 from . import gitio, manifest, paths, registry
 
 SAMPLER = paths.LIB / "sampler" / "bin" / "open-source-repository-sampler"
@@ -62,7 +64,8 @@ def draw(reg: dict, name: str) -> Path:
                 cmd += [f"--{key.replace('_', '-')}", str(spec[key])]
         if spec.get("exclude_owners"):
             cmd += ["--exclude-owners", ",".join(spec["exclude_owners"])]
-        subprocess.run(cmd, check=True)
+        with phase(f"draw {name}", f"the sampler choosing {spec['target']} repositories (its own lines follow)"):
+            subprocess.run(cmd, check=True)
     manifest.write(out, f"draw sample {name}", seeds={"sample": spec.get("seed")}, settings=spec)
     return sample_csv(name)
 
@@ -129,6 +132,21 @@ def _write(path: Path, rows: list[dict]) -> None:
         w.writerows(rows)
 
 
+def _wait(procs: list, dataset: str, total: int, todo, note: str, every: float = 30.0) -> None:
+    """Wait for the sampler's workers, with a progress line every ``every`` seconds: repositories with a
+    manifest (measured, or found empty) out of the sample."""
+    prog = Progress(f"measure {dataset}", total=total, unit="repositories", every=0)
+    prog.n = total - len(todo())
+    start = prog.n
+    while any(p.poll() is None for p in procs):
+        time.sleep(every)
+        done = total - len(todo())
+        prog.n = done
+        prog.step(0, note=f"{note}; {done - start} this run; logs in results/measure/{dataset}/logs")
+    prog.n = total - len(todo())
+    prog.done(note)
+
+
 def measure_dataset(reg: dict, dataset: str, force: bool = False, workers: int = 2) -> dict:
     ds = registry.dataset(reg, dataset)
     rows = chosen(reg, ds["sample"])
@@ -151,13 +169,13 @@ def measure_dataset(reg: dict, dataset: str, force: bool = False, workers: int =
         for k, part in enumerate(parts):
             _write(logs / f"part{k:02d}.csv", part)
             procs.append(_run(dataset, logs / f"part{k:02d}.csv", f"part{k:02d}", heap_mb(len(parts)) if len(parts) > 1 else None))
-        for p in procs:
-            p.wait()
+        _wait(procs, dataset, len(rows), todo, f"{len(parts)} workers")
         left = todo()
         if left and len(parts) > 1:
             counts["retried_alone"] = len(left)
             _write(logs / "alone.csv", left)
-            _run(dataset, logs / "alone.csv", "alone", None).wait()
+            _wait([_run(dataset, logs / "alone.csv", "alone", None)], dataset, len(rows), todo,
+                  f"retrying {len(left)} alone")
             left = todo()
     counts["failed"] = len(left)
     out = paths.RESULTS / "measure" / dataset

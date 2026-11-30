@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import manifest, paths
+from ..progress import Progress
 from . import parts
 from .data import load_cluster
 from .synth import Truth, dataset
@@ -56,7 +57,12 @@ def replicate(t: Truth, chains: int, seed: int) -> dict:
 
 def run(replications: int, chains: int, seed: int) -> dict:
     t = Truth()
-    reps = [replicate(t, chains, seed + r) for r in range(replications)]
+    prog = Progress("parameter recovery", total=replications, unit="synthetic data sets", every=20)
+    reps = []
+    for r in range(replications):
+        reps.append(replicate(t, chains, seed + r))
+        prog.step()
+    prog.done()
     summary = {}
     for k in reps[0]:
         xs = [r[k] for r in reps if k in r and r[k]["est"] is not None]
