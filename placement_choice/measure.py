@@ -8,12 +8,13 @@ moved and renamed code is set apart; the tree before the unit is read for its cl
   added, moved and removed, edits, whether its lines are new (both rules of §3), forced (no other
   class could hold the code), and the class members the code bound to.
 - ``classes.csv``: every class in the tree before each unit, with size (positions of its methods'
-  bodies), shape S1 to S5, coupling and cohesion (CK), PMD's GodClass and DataClass, whether it holds
-  an endpoint handler. Rows are intervals: the values hold for the trees before units ``cp_from`` to
+  bodies), shape S1 to S5, coupling and cohesion (CK), PMD's GodClass and DataClass. Rows are intervals: the values hold for the trees before units ``cp_from`` to
   ``cp_to`` (so a long history does not repeat a class that did not change).
-- ``sinew.csv``: per class and unit, the distinct members code placed in it has bound to, up to and
-  including the unit, and how many units changed it (the change-frequency hotspot).
-- ``units.csv``: per unit its commit, problem labels (chains: type, mutates), endpoints and handlers.
+- ``sinew.csv``: per class and unit that changed it, its sinew after the unit (re-use beyond chance
+  over the members its changes bound, cores.py), its cores, veins and kind, and how many units
+  changed it (the change-frequency hotspot).
+- ``units.csv``: per unit its commit and problem labels (chains: type, mutates). Handlers are not
+  read (PLAN.md §3, §11 row 7).
 
 The class key is the class's package directory and name (``dir/Type``), taken from its before path
 and name when it existed, so a class that moves keeps its key.
@@ -35,9 +36,10 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import chains, gitio, lines, manifest, paths, registry, stream, tools
+from . import chains, cores, gitio, lines, manifest, paths, registry, stream, tools
 
-MEASURE_VERSION = 2          # 2: the encapsulation and link weight of each class (H10), bystanders
+MEASURE_VERSION = 3          # 2: the encapsulation and link weight of each class (H10), bystanders;
+                             # 3: sinew from re-use against chance (cores.py), handlers no longer read
 REPLACEMENT_SHARE = 0.5       # a host whose added positions are at least half moved code is a re-placement
 STUCK = ("not_slimmable", "slimmable_with_record")
 OUT = paths.RESULTS / "measure"
@@ -373,10 +375,9 @@ def placement_rows(records: list[dict], places_at: dict[str, dict], intruded: di
 # ---------------------------------------------------------------- one chain or history
 
 def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, keep, full: bool,
-            wiring_root: str | None = None, handlers_of=None, metrics_at: set[int] | None = None) -> dict:
-    """Every table of one chain or history, written to ``out``. ``handlers_of(unit)``: the handler
-    classes' simple names in the tree before the unit (chains only). ``metrics_at``: the units whose
-    tree CK and PMD read (None: every unit)."""
+            wiring_root: str | None = None, metrics_at: set[int] | None = None) -> dict:
+    """Every table of one chain or history, written to ``out``. ``metrics_at``: the units whose tree
+    CK and PMD read (None: every unit)."""
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
@@ -411,7 +412,6 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
         shaped = class_shape(shapes, text_of)
         coup = coupling(places)
         enc = encapsulation(places)
-        handlers = set(handlers_of(u)) if handlers_of else set()
         quality = {}
         if u.tag in read_at:
             ck = ck_at.get(u.tag) or {}
@@ -427,8 +427,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
                                         "s4_outliers", "s4_max_z", "s5_gini", "cognitive")},
                    **coup.get(k, {"calls_out": 0, "calls_in": 0}),
                    **{c: enc.get(k, {}).get(c, 0) for c in ENCAPSULATION},
-                   **{c: quality.get(k, {}).get(c, "") for c in QUALITY},
-                   "handler": simple(s["type"]) in handlers}
+                   **{c: quality.get(k, {}).get(c, "") for c in QUALITY}}
             row["link_weight"] = row["calls_out"] + row["calls_in"] + row["state_links"]
             values = tuple(row.values())
             o = open_rows.get(k)
@@ -441,7 +440,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
         prev_n = u.n
     intruded = lines.intrusions(records)
     placements = placement_rows(records, places_at, intruded)
-    sinew = sinew_rows(placements)
+    sinew = sinew_rows(placements, members_lookup(class_rows))
     for u in units:
         units_out.append({"cp": u.n, "commit": u.commit, "parent": u.parent, "label": u.label, "noop": u.noop,
                           "date": u.date, **u.extra})
@@ -468,8 +467,9 @@ PLACEMENT_FIELDS = ["cp", "cls", "path", "type", "signature", "host_new", "class
 CLASS_FIELDS = ["cp_from", "cp_to", "cls", "path", "type", "methods", "size", "largest_share", "s1_long", "s2_stuck",
                 "s3_junctions", "s4_outliers", "s4_max_z", "s5_gini", "cognitive", "calls_out", "calls_in",
                 *ENCAPSULATION, "link_weight",
-                *QUALITY, "handler"]
-SINEW_FIELDS = ["cp", "cls", "sinew", "gained", "changes"]
+                *QUALITY]
+SINEW_FIELDS = ["cp", "cls", "sinew", "gained", "changes", "placed_changes", "core_members", "cores", "veins", "kind",
+                "core"]
 
 
 def _whole_tree(repo: Path, u: Unit, root: str, keep, work: Path) -> Path:
@@ -481,27 +481,49 @@ def _whole_tree(repo: Path, u: Unit, root: str, keep, work: Path) -> Path:
     return d
 
 
-def sinew_rows(placements: list[dict]) -> list[dict]:
-    """Per class and unit that placed code in it: the distinct members of the class bound to by code
-    placed in it up to and including the unit (sinew), those first bound at the unit (gained), and the
-    units that changed it so far (changes: the change-frequency hotspot). Re-placements are not code
-    placed. Read lagged by the model (D6), so a placement is never explained by its own binding."""
-    members: dict[str, set] = {}
-    changes: dict[str, int] = {}
-    by_cp: dict[int, dict[str, set]] = {}
+def sinew_rows(placements: list[dict], members_of=None) -> list[dict]:
+    """Per class and unit that changed it: its sinew after the unit, read from the members each change
+    bound (cores.py: core members against chance, cores split by avoidance), what the unit gained,
+    and the units that changed it so far (changes: the change-frequency hotspot). Re-placements are
+    not code placed; a unit that only edited or removed lines changes the class but binds nothing.
+    ``members_of(cls, cp)``: the class's members (fields and methods) at the unit, for the chance
+    level. Read lagged by the model (D6), so a placement is never explained by its own binding."""
+    by_cp: dict[int, dict[str, set | None]] = {}
     for p in placements:
         if p["placed"] or p["edits"] or p["removed"]:
-            by_cp.setdefault(p["cp"], {}).setdefault(p["cls"], set()).update(
-                p["members"].split() if p["placed"] else [])
+            cur = by_cp.setdefault(p["cp"], {})
+            if p["placed"]:
+                got = cur.get(p["cls"]) or set()
+                got.update(p["members"].split())
+                cur[p["cls"]] = got
+            else:
+                cur.setdefault(p["cls"], None)
+    tracker = cores.Tracker()
     rows = []
     for cp in sorted(by_cp):
         for cls, bound in sorted(by_cp[cp].items()):
-            had = members.setdefault(cls, set())
-            gained = bound - had
-            had |= bound
-            changes[cls] = changes.get(cls, 0) + 1
-            rows.append({"cp": cp, "cls": cls, "sinew": len(had), "gained": len(gained), "changes": changes[cls]})
+            rows.append(tracker.add(cp, cls, bound, members_of(cls, cp) if members_of else 0))
     return rows
+
+
+def members_lookup(class_rows: list[dict]):
+    """``members_of(cls, cp)`` from the class rows: methods and fields in the tree before the unit, or,
+    for a class born at it, in the first tree after."""
+    spans: dict[str, list[tuple[int, int, int]]] = {}
+    for r in class_rows:
+        spans.setdefault(r["cls"], []).append((int(r["cp_from"]), int(r["cp_to"]),
+                                               int(r.get("methods") or 0) + int(r.get("fields") or 0)))
+    for v in spans.values():
+        v.sort()
+
+    def members_of(cls: str, cp: int) -> int:
+        best = 0
+        for a, b, n in spans.get(cls, []):
+            if a <= cp <= b or a > cp:
+                return n
+            best = n
+        return best
+    return members_of
 
 
 # ---------------------------------------------------------------- chains
@@ -525,26 +547,13 @@ def measure_chain(reg: dict, ds: dict, head: dict, streamed: dict, force: bool =
         units.append(Unit(c.cp, c.commit, c.parent, c.rule, c.noop,
                           extra={"type": s.get("type", ""), "mutates": " ".join(map(str, s.get("mutates", []))),
                                  "problem": s.get("id", "")}))
-    ends: dict[str, dict] = {}
-
-    def handlers_of(u: Unit) -> list[str]:
-        e = chains.endpoints(repo["path"], u.parent, r["java_src"], r["wiring_root"])
-        ends[u.tag] = e
-        return e["handlers"]
-
     keep = lambda p: p.startswith(r["java_src"]) and tools.production(p)
     work = paths.WORK / "measure" / out.relative_to(OUT)
     if out.exists():
         shutil.rmtree(out)
     split = float(registry.model(reg)["forecast_split"])
     counts = measure(repo["path"], units, work, out, root=r["java_src"], keep=keep, full=True,
-                     wiring_root=r["wiring_root"], handlers_of=handlers_of, metrics_at=metric_units(units, split, every=int(registry.model(reg).get("metrics_every", 5))))
-    rows = list(csv.DictReader((out / "units.csv").open()))
-    for row in rows:
-        e = ends.get(f"cp{row['cp']}", {})
-        row["endpoints"] = e.get("endpoints", "")
-        row["handlers"] = " ".join(e.get("handlers", []))
-    write_csv(out / "units.csv", rows)
+                     wiring_root=r["wiring_root"], metrics_at=metric_units(units, split, every=int(registry.model(reg).get("metrics_every", 5))))
     shutil.rmtree(work, ignore_errors=True)
     manifest.write(out, "measure chain", inputs={}, settings={"java_src": r["java_src"], "wiring_root": r["wiring_root"],
                                                              "forecast_split": split},

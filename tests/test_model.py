@@ -11,4 +11,4 @@ def test_small_recovery():
     for k in ("choice.mass", "choice.size", "forcing.sinew", "birth.one"):
         r = res[k]
         assert abs(r["est"] - r["true"]) < 4 * r["se"], k
-    assert abs(res["loop.gain_forced"]["est"] - 1.0) < 0.3
+    assert res["loop.forced_minus_chosen"]["est"] > 0          # the loop: forced gains more sinew

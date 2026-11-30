@@ -117,7 +117,9 @@ samples:
 
 # The data sets the steps read. kind: chains (agent runs, two forms on one stream) or history.
 # Petclinic heads are pinned to the commits placement-gravity-study recorded (its results/heads.tsv),
-# copied into pins/heads.tsv by step03.
+# copied into pins/heads.tsv by step03. Runs C and D (not yet run) will be chains data sets with
+# `extra_form: C` or `D`, the extra form as their first arm, then the Spring and OfficeFloor arms of its
+# front end (PLAN.md §6: C1, C2, D1).
 datasets:
   - name: petclinic-just-solve-202608100006
     role: exploration
@@ -212,19 +214,23 @@ datasets:
 # The model's settings: the open decisions (PLAN.md §10) at their working values. Phase 3 freezes
 # them; until then each lab note reports what they were.
 model:
-  unit: class                # D4: a class choice is one class receiving new lines in one checkpoint
+  unit: class                # D4: a class choice is one class receiving new lines in one unit; the method
+                             # level is reported beside it
   sinew_lag: 1               # D6: sinew read this many checkpoints (or history units) before
-  horizon_share: 0.5         # D2: the event horizon is the sinew at which this share is forced
-  equivalence_margin: 0.5    # D7: H3's margin on the difference of the sinew slopes (placeholder)
+  horizon_share: 0.5         # D2: the event horizon is the sinew at which half is forced, one horizon for
+                             # every arm of a data set
+  equivalence_band: [0.8, 1.25]  # D7: H3's slope ratio must lie inside it (90% interval); set at the freeze by
+                             # power (step 11): 0.8-1.25 if its power is at least 0.8, else 0.67-1.5
   forecast_split: 0.6        # D8: fit on the first 60% of each chain or history, score the rest
-  forecast_margin: 0.01
+  adds_little_share: 0.1     # D8: "adds little": the metrics' gain over the forces under this share of the
+                             # forces' own gain over blind guessing (also H9's yardstick for shape)
   metrics_every: 5           # CK and PMD read every 5th checkpoint of a chain (histories: 20 points), plus
                              # the forecast split and the end; the model carries each value forward
   new_lines_rule: new_lines  # §3's finer rule (an insertion between an earlier problem's lines is an edit);
                              # new_lines_simple is the plain rule, reported beside it in phase 1
   alt_sample: 50             # histories: each choice's candidates sampled to the chosen class and 50 others
                              # (McFadden 1978: uniform sampling of alternatives keeps the conditional logit
-                             # consistent); chains use every class      # D8: "adds little": metrics' gain in held-out log-likelihood per choice
+                             # consistent); chains use every class
   bootstrap: 200             # cluster bootstrap refits in exploration (1,000 at confirmation)
   bootstrap_confirm: 1000
   seed: 20261129             # fixed again at registration

@@ -3,7 +3,7 @@
 1. Birth: does a class choice open a new class? Binary logit on the problem kind and the stage.
 2. Choice: which existing class? Conditional logit on the forces.
 3. Forcing: is a placement into an existing class forced? Binary logit on lagged sinew, mass, size,
-   the problem kind and the stage.
+   whether the unit edits existing lines (mutative by line) and the stage.
 4. The loop: sinew gained per forced class choice and per chosen one; the event horizon is the sinew
    at which the fitted forcing curve reaches ``horizon_share`` (D2), the other terms at their means.
 5. Simulation: each chain replayed with births, choices, forcing and sinew gains drawn from the fit.
@@ -84,24 +84,27 @@ def fit_choice(clusters: list[Cluster], features: list[str], where=None) -> fitt
 
 # ---- 3. forcing ----
 
-def forcing_rows(clusters: list[Cluster]):
+def forcing_rows(clusters: list[Cluster], terms: list[str] = FORCING_TERMS):
     X, y, cl = [], [], []
     for c, ch in _choices(clusters):
         if ch.born:
             continue
         i = ch.chosen_index
         f = {k: float(v[i]) for k, v in ch.feats.items()}
-        X.append([1.0, math.log1p(f["sinew"]), math.log1p(f["mass"]), math.log1p(f["size"]), float(ch.mutative), ch.stage])
+        row = {"one": 1.0, "sinew": math.log1p(f["sinew"]), "mass": math.log1p(f["mass"]), "size": math.log1p(f["size"]),
+               "mutative": float(ch.mutative), "stage": ch.stage}
+        X.append([row[n] for n in terms])
         y.append(float(ch.forced))
         cl.append(c.name)
-    return np.array(X).reshape(-1, len(FORCING_TERMS)), np.array(y), np.array(cl, dtype=object)
+    return np.array(X).reshape(-1, len(terms)), np.array(y), np.array(cl, dtype=object)
 
 
-def fit_forcing(clusters: list[Cluster]) -> fitting.Fit | None:
-    X, y, cl = forcing_rows(clusters)
+def fit_forcing(clusters: list[Cluster], terms: list[str] = FORCING_TERMS) -> fitting.Fit | None:
+    """``terms``: paper B's forecasts leave size out (D1: a symptom, not a force)."""
+    X, y, cl = forcing_rows(clusters, terms)
     if len(y) == 0 or y.min() == y.max():
         return None
-    return _logit_dropping(X, y, cl, list(FORCING_TERMS))
+    return _logit_dropping(X, y, cl, list(terms))
 
 
 # ---- 4. the loop and the horizon ----
@@ -119,23 +122,48 @@ def horizon(fit: fitting.Fit | None, clusters: list[Cluster], share: float) -> f
     the placements into existing classes; infinite where sinew does not raise forcing."""
     if fit is None or "sinew" not in fit.names or fit.coef("sinew") <= 0:
         return math.inf
-    X, _, _ = forcing_rows(clusters)
-    mean = dict(zip(FORCING_TERMS, X.mean(0)))
+    terms = [n for n in FORCING_TERMS if n in fit.names or n == "sinew"]
+    X, _, _ = forcing_rows(clusters, terms)
+    if len(X) == 0:
+        return math.inf
+    mean = dict(zip(terms, X.mean(0)))
     rest = sum(fit.coef(n) * mean[n] for n in fit.names if n != "sinew")
     z = math.log(share / (1 - share))
     return math.exp((z - rest) / fit.coef("sinew")) - 1
 
 
 def past_horizon(clusters: list[Cluster], h: float) -> dict:
-    """Per chain, the classes that received new lines, and those whose sinew reached the horizon."""
+    """H4 (PLAN.md §6): per chain at its end, its evolving classes (new lines in at least two units) and
+    its black holes (evolving classes whose sinew reached the horizon h). Pooled over the chains: the
+    volume share (black holes' size over evolving classes' size: the test), and beside it the share of
+    evolving classes past the horizon, the same out of every receiving class, the largest black hole's
+    share of the evolving volume, and the share of new lines placed into classes already past the
+    horizon (their lagged sinew at the placement)."""
     per = []
+    sums = {"vol_ev": 0.0, "vol_bh": 0.0, "n_ev": 0, "n_bh": 0, "n_recv": 0, "lines": 0, "swallowed": 0}
+    largest = []
     for c in clusters:
         receiving = {ch.cls for ch in c.choices}
-        past = {k for k in receiving if c.sinew_end.get(k, 0) >= h}
-        per.append({"chain": c.name, "receiving": len(receiving), "past": len(past),
-                    "share": len(past) / len(receiving) if receiving else 0.0})
-    tot_r = sum(p["receiving"] for p in per)
-    return {"per_chain": per, "share": (sum(p["past"] for p in per) / tot_r) if tot_r else None,
+        ev = c.evolving()
+        bh = {k for k in ev if math.isfinite(h) and c.sinew_end.get(k, 0) >= h}
+        vol_ev = sum(c.size_end.get(k, 0.0) for k in ev)
+        vol_bh = sum(c.size_end.get(k, 0.0) for k in bh)
+        lines = sum(ch.lines for ch in c.choices)
+        swallowed = sum(ch.lines for ch in c.choices if not ch.born and math.isfinite(h)
+                        and ch.feats["sinew"][ch.chosen_index] >= h)
+        per.append({"chain": c.name, "receiving": len(receiving), "evolving": len(ev), "past": len(bh),
+                    "volume evolving": vol_ev, "volume past": vol_bh,
+                    "share": len(bh) / len(ev) if ev else 0.0})
+        if vol_ev:
+            largest.append(max((c.size_end.get(k, 0.0) for k in bh), default=0.0) / vol_ev)
+        for k, v in (("vol_ev", vol_ev), ("vol_bh", vol_bh), ("n_ev", len(ev)), ("n_bh", len(bh)),
+                     ("n_recv", len(receiving)), ("lines", lines), ("swallowed", swallowed)):
+            sums[k] += v
+    ratio = lambda a, b: (sums[a] / sums[b]) if sums[b] else None
+    return {"per_chain": per, "volume share": ratio("vol_bh", "vol_ev"), "share": ratio("n_bh", "n_ev"),
+            "share of receiving": ratio("n_bh", "n_recv"),
+            "largest share": float(np.mean(largest)) if largest else None,
+            "new lines swallowed": ratio("swallowed", "lines"),
             "per_chain_mean": float(np.mean([p["past"] for p in per])) if per else None}
 
 
@@ -161,7 +189,7 @@ def observed_summary(clusters: list[Cluster], h: float) -> dict:
         born.append(np.mean([ch.born for ch in c.choices]))
         ex = [ch.forced for ch in c.choices if not ch.born]
         forced.append(np.mean(ex) if ex else 0.0)
-        past.append(sum(1 for k_ in {ch.cls for ch in c.choices} if c.sinew_end.get(k_, 0) >= h))
+        past.append(sum(1 for k_ in c.evolving() if c.sinew_end.get(k_, 0) >= h))
     return {"effective": float(np.mean(eff)), "top3": float(np.mean(top3)), "births": float(np.mean(born)),
             "forced": float(np.mean(forced)), "past_horizon": float(np.mean(past))}
 
@@ -177,44 +205,38 @@ class Model:
     horizon: float
 
 
-SIM_FEATURES = ["mass", "size", "handler", "home", "sinew"]
+SIM_FEATURES = ["mass", "size", "home", "sinew"]
 
 
 def simulate(clusters: list[Cluster], m: Model, rng: np.random.Generator, birth: fitting.Fit | None = None,
              loop_on: bool = True) -> dict:
-    """Replay every chain: its real checkpoints, problem kinds and number of class choices per
-    checkpoint; births, choices, forcing and sinew gains drawn from the model. Size and handler are the
-    class's at the chain's start (a born class starts at 0); mass, sinew and home evolve."""
+    """Replay every chain: its real units, which classes each unit edited (home and mutative by line)
+    and its number of class choices per unit; births, choices, forcing and sinew gains drawn from the
+    model. Size is the class's at the chain's start (a born class starts at 0); mass and sinew evolve."""
     birth = birth or m.birth
     eff, top3, born_share, forced_share, past = [], [], [], [], []
     names = m.choice.names
     for c in clusters:
-        cls = {n: {"mass": 0.0, "size": s["size"], "handler": float(s["handler"]), "sinew": 0.0}
-               for n, s in c.start.items()}
-        placed_by: dict[int, Counter] = {}
+        cls = {n: {"mass": 0.0, "size": s["size"], "sinew": 0.0} for n, s in c.start.items()}
         seq, fl, nb = [], [], 0
         by_cp: dict[int, list] = {}
         for ch in c.choices:
             by_cp.setdefault(ch.cp, []).append(ch)
         for cp, group in sorted(by_cp.items()):
-            mutates = [int(x) for x in str(c.units.get(cp, {}).get("mutates") or "").split()]
-            home = Counter()
-            for mu in mutates:
-                home.update(placed_by.get(mu, {}))
+            home = c.edits_at.get(cp, {})
             taken, updates = set(), []
             for ch in group:
-                xb = np.array([1.0, float(ch.mutative), ch.stage])
-                pb = fitting.predict_logit(birth, xb[[["one", "mutative", "stage"].index(n) for n in birth.names]])
+                xb = {"one": 1.0, "mutative": float(ch.mutative), "stage": ch.stage}
+                pb = fitting.predict_logit(birth, np.array([xb[n] for n in birth.names]))
                 if rng.random() < pb or not (set(cls) - taken):
                     nb += 1
                     k = f"+new{nb}"
-                    cls[k] = {"mass": 0.0, "size": 0.0, "handler": 0.0, "sinew": 0.0}
+                    cls[k] = {"mass": 0.0, "size": 0.0, "sinew": 0.0}
                     is_born = True
                 else:
                     cand = [n for n in cls if n not in taken]
                     F = {"mass": [cls[n]["mass"] for n in cand], "size": [cls[n]["size"] for n in cand],
-                         "handler": [cls[n]["handler"] for n in cand],
-                         "home": [home.get(n, 0) if ch.mutative else 0 for n in cand],
+                         "home": [home.get(n, 0) for n in cand],
                          "sinew": [cls[n]["sinew"] if loop_on else 0.0 for n in cand]}
                     X = np.column_stack([transform(f, np.array(F[f], float)) for f in names])
                     z = X @ m.choice.beta
@@ -236,8 +258,7 @@ def simulate(clusters: list[Cluster], m: Model, rng: np.random.Generator, birth:
                 born_share.append(is_born)
             for k, gain in updates:
                 cls[k]["mass"] += 1
-                cls[k]["sinew"] += gain
-                placed_by.setdefault(cp, Counter())[k] += 1
+                cls[k]["sinew"] = max(0.0, cls[k]["sinew"] + gain)
         con = concentration(seq)
         eff.append(con["effective"])
         top3.append(con["top3"])
@@ -256,13 +277,14 @@ def simulate_many(clusters, m, rng, n: int, **kw) -> dict:
     return out
 
 
-def build(clusters: list[Cluster], features: list[str], share: float) -> Model | None:
+def build(clusters: list[Cluster], features: list[str], share: float,
+          forcing_terms: list[str] = FORCING_TERMS) -> Model | None:
     """The whole model on one arm, for the simulation (the choice on the features it can evolve)."""
     birth = fit_birth(clusters)
     choice = fit_choice(clusters, [f for f in features if f in SIM_FEATURES])
     if choice is None:
         return None
-    forcing = fit_forcing(clusters)
+    forcing = fit_forcing(clusters, forcing_terms)
     lp = loop(clusters)
     return Model(birth, choice, forcing, {True: lp["gains_forced"], False: lp["gains_chosen"]},
                  horizon(forcing, clusters, share))

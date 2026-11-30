@@ -35,3 +35,14 @@ def test_edits_are_not_new_lines(tmp_path):
         if r["new_lines"] == "True":
             per_cp.setdefault(r["cp"], set()).add(r["cls"])
     assert len(c.choices) == sum(len(v) for v in per_cp.values()) <= new
+
+
+def test_home_and_mutative_by_line(tmp_path):
+    chain(Truth(checkpoints=30), np.random.default_rng(7), tmp_path / "a-chain0")
+    c = load_cluster(tmp_path / "a-chain0", "a")
+    for ch in c.choices:
+        edited = c.edits_at.get(ch.cp, {})
+        assert ch.mutative == bool(edited)
+        if not ch.born:
+            assert ch.feats["home"][ch.chosen_index] == edited.get(ch.cls, 0)
+    assert any(ch.labelled for ch in c.choices) and any(ch.mutative and not ch.labelled for ch in c.choices)

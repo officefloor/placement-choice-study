@@ -31,7 +31,12 @@ REASONS = [
      "an edit); the exploration used the plain rule (no line changed or removed). Both are in placements.csv."),
     ("class key", "Classes are keyed by package directory and name, following moves; the exploration used the simple "
      "name."),
-    ("handler", "Handlers are read in the tree before the checkpoint; the exploration read them after it."),
+    ("no handler", "Handlers are not read (§11 row 7): the choice model has no handler term, so the other weights "
+     "are not conditional on it as the exploration's were."),
+    ("sinew redefined", "Sinew is re-use beyond chance over a class's core members (cores.py); the exploration's "
+     "'members' counted every member ever bound. Its weights and the horizon are on a different scale."),
+    ("by line", "Home and mutative are read by line (the classes and units that edit existing lines), not by the "
+     "stream's labels; the labelled home is in the extended choice fit beside the core."),
     ("measurement rerun", "Step 4 is rerun here on the same pinned heads with the copied instrument; the exploration "
      "read the predecessor's tables, partly rewritten by a stopped rerun."),
     ("lag", "Sinew is read one checkpoint before (D6), as the exploration did in effect."),
@@ -57,7 +62,7 @@ def parse_exploration() -> dict[tuple[str, str], dict]:
                                                         "forced share": int(m.group(3)) / 100})
         elif "part 1 (where)" in line and analysis:
             for k, v in re.findall(r"(\w+)=(-?[\d.]+)±", line):
-                if k in ("mass", "volume", "handler", "home", "members"):
+                if k in ("mass", "volume", "home", "members"):
                     out[(analysis, arm)][f"choice {k}"] = float(v)
         elif "part 2 (forced)" in line and analysis:
             for k, v in re.findall(r"(\w+)=(-?[\d.]+)±", line):
@@ -93,7 +98,7 @@ def pipeline(name: str) -> dict[str, dict]:
         obs = (sim.get(arm) or {}).get("observed", {})
         out[arm] = {"birth additive": f["birth_rate"]["additive"], "birth mutative": f["birth_rate"]["mutative"],
                     "choice mass": terms.get("mass"), "choice volume": terms.get("size"),
-                    "choice handler": terms.get("handler"), "choice home": terms.get("home"),
+                    "choice home": terms.get("home"),
                     "choice members": terms.get("sinew"), "forcing sinew": forc.get("sinew"),
                     "gain forced": f["loop"]["gain_forced"], "gain chosen": f["loop"]["gain_chosen"],
                     "horizon": f["horizon"], "effective classes": obs.get("effective"), "top-3 share": obs.get("top3"),

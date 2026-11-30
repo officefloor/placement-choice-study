@@ -21,18 +21,16 @@ def test_choice_class():
     assert measure.choice_class(r, ["repo"], ["repo"], [], places) == 1     # an injected dependency B also has
 
 
-def test_sinew_counts_distinct_members_and_changes():
-    p = [{"cp": 1, "cls": "A", "placed": True, "edits": 0, "removed": 0, "members": "x y"},
-         {"cp": 2, "cls": "A", "placed": True, "edits": 0, "removed": 0, "members": "y z"},
-         {"cp": 3, "cls": "A", "placed": False, "edits": 1, "removed": 0, "members": ""}]
-    rows = measure.sinew_rows(p)
-    assert [(r["cp"], r["sinew"], r["gained"], r["changes"]) for r in rows] == [(1, 2, 2, 1), (2, 3, 1, 2), (3, 3, 0, 3)]
-
-
-def test_spring_mappings_skip_class_level_request_mapping():
-    text = '@RestController\n@RequestMapping("/api")\npublic class C {\n @GetMapping("/a") public X a() {}\n' \
-           ' @PostMapping(value = "/b") @Valid public X b() {}\n}'
-    assert chains.spring_mappings(text) == 2
+def test_sinew_rows_track_changes_and_reuse():
+    # x is bound by every change: re-used beyond chance once there are enough changes
+    p = [{"cp": cp, "cls": "A", "placed": True, "edits": 0, "removed": 0, "members": f"x n{cp}"} for cp in range(1, 9)]
+    p.append({"cp": 9, "cls": "A", "placed": False, "edits": 1, "removed": 0, "members": ""})
+    rows = measure.sinew_rows(p, lambda cls, cp: 20)
+    assert [r["changes"] for r in rows] == list(range(1, 10))
+    assert rows[0]["sinew"] == 0 and rows[0]["kind"] == "early"     # a change of one is not change
+    assert rows[7]["kind"] == "single" and rows[7]["sinew"] == 8 and rows[7]["core"] == "x"
+    assert rows[8]["placed_changes"] == 8 and rows[8]["sinew"] == 8   # an edit changes it, binding nothing
+    assert sum(r["gained"] for r in rows) == rows[-1]["sinew"]
 
 
 def test_stack_roots():

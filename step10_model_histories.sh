@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Step 10, phase 2: the model on the histories, without the handler term (PLAN.md §3): sinew's forcing
+# Step 10, phase 2: the model on the histories, the same core model as the agent runs (PLAN.md §3): sinew's forcing
 # (H11), the loop, shape beside the forces (H9), and the forecasts from each history's split (S2, H12,
 # S3). Then the brief for lab note 2.
 #   ./step10_model_histories.sh [DATASET ...] [--bootstrap B]

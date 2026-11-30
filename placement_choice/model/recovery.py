@@ -3,7 +3,9 @@
 Data are simulated from known forces (``synth``), written as measured tables, read back through the
 same code the real data go through, and fitted. Over many replications, each true value should lie
 inside its fitted 95% interval about 95% of the time (coverage), and the estimates should centre on
-it (bias). The loop's gains and the birth rates are checked the same way.
+it (bias). Sinew is read from the members bound by the measurement's own code (cores.py), so the
+sinew a placement gains is not a parameter: the loop is checked by its direction (a forced placement
+gains more sinew than a chosen one, PLAN.md H7) over the replications.
 
     python -m placement_choice.model.recovery [--replications R] [--chains C]
 """
@@ -12,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -24,7 +25,7 @@ from .data import load_cluster
 from .synth import Truth, dataset
 
 OUT = paths.RESULTS / "selftest" / "recovery"
-FEATURES = ["mass", "size", "handler", "home", "sinew"]
+FEATURES = ["mass", "size", "home", "sinew"]
 #: The coverage below which a parameter fails recovery (95% intervals; Monte Carlo error at R = 100 is
 #: about 2 points, and cluster-robust errors with few chains run a little narrow).
 MIN_COVERAGE = 0.85
@@ -48,8 +49,8 @@ def replicate(t: Truth, chains: int, seed: int) -> dict:
                 i = fit.names.index(name)
                 b, s = float(fit.beta[i]), float(fit.se[i])
                 out[f"{part}.{name}"] = {"true": true, "est": b, "se": s, "covered": abs(b - true) <= fit.crit * s}
-    out["loop.gain_forced"] = {"true": t.gain_forced, "est": lp["gain_forced"]}
-    out["loop.gain_chosen"] = {"true": t.gain_chosen, "est": lp["gain_chosen"]}
+    if lp["gain_forced"] is not None and lp["gain_chosen"] is not None:
+        out["loop.forced_minus_chosen"] = {"true": "above 0", "est": lp["gain_forced"] - lp["gain_chosen"]}
     return out
 
 
@@ -60,14 +61,17 @@ def run(replications: int, chains: int, seed: int) -> dict:
     for k in reps[0]:
         xs = [r[k] for r in reps if k in r and r[k]["est"] is not None]
         est = np.array([x["est"] for x in xs])
-        row = {"true": xs[0]["true"], "mean": float(est.mean()), "bias": float(est.mean() - xs[0]["true"]),
+        true = xs[0]["true"]
+        row = {"true": true, "mean": float(est.mean()),
+               "bias": float(est.mean() - true) if isinstance(true, (int, float)) else None,
                "sd": float(est.std(ddof=1)) if len(est) > 1 else None, "replications": len(xs)}
         if "covered" in xs[0]:
             row["coverage"] = float(np.mean([x["covered"] for x in xs]))
             row["mean_se"] = float(np.mean([x["se"] for x in xs]))
             row["pass"] = row["coverage"] >= MIN_COVERAGE
         else:
-            row["pass"] = abs(row["bias"]) <= 0.1 * max(abs(row["true"]), 0.5)
+            row["positive"] = float(np.mean(est > 0))
+            row["pass"] = row["mean"] > 0 and row["positive"] >= 0.8
         summary[k] = row
     return {"truth": t.__dict__, "chains": chains, "replications": replications, "seed": seed,
             "parameters": summary, "all_pass": all(v["pass"] for v in summary.values())}
@@ -86,7 +90,9 @@ def write(res: dict) -> Path:
     for k, v in res["parameters"].items():
         L.append(f"| {k} | {v['true']} | {f(v['mean'])} | {f(v['bias'])} | {f(v['sd'])} | {f(v.get('mean_se'))} | "
                  f"{f(v.get('coverage'))} | {'yes' if v['pass'] else 'NO'} |")
-    L += ["", f"All pass: **{'yes' if res['all_pass'] else 'NO'}**."]
+    L += ["", "The loop has no true value (sinew is read by the measurement from the members bound): it passes when "
+          "the mean is above 0 and at least 80% of replications are.", "",
+          f"All pass: **{'yes' if res['all_pass'] else 'NO'}**."]
     (OUT / "RECOVERY.md").write_text("\n".join(L) + "\n")
     manifest.write(OUT, "parameter recovery", seeds={"recovery": res["seed"]},
                    settings={"replications": res["replications"], "chains": res["chains"], "min_coverage": MIN_COVERAGE})

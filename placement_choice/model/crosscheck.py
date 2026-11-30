@@ -23,7 +23,7 @@ from .data import choice_matrix, load_cluster
 from .synth import Truth, dataset
 
 OUT = paths.RESULTS / "selftest" / "crosscheck"
-FEATURES = ["mass", "size", "handler", "home", "sinew"]
+FEATURES = ["mass", "size", "home", "sinew"]
 TOL_BETA, TOL_SE = 1e-4, 1e-3
 
 

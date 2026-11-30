@@ -1,5 +1,5 @@
-"""Agent chains: their checkpoints, their pinned heads, and the endpoints and handlers at each
-checkpoint.
+"""Agent chains: their checkpoints and their pinned heads. (Endpoints and handlers are no longer
+read: PLAN.md §3, §11 row 7.)
 
 A chain is a branch of a stack's repository. Each checkpoint k is a commit ``cpNN agent <id>`` (the
 agent's change), followed by ``cpNN reset <id>`` (the harness's capture). The change of checkpoint k
@@ -99,108 +99,6 @@ def wired_types(repo: Path, rev: str, root: str = WIRING) -> set[str]:
                 if m := _CLASS.match(line.split("#", 1)[0]):
                     out.add(_simple(m.group(1)))
     return out
-
-
-ENDPOINT_FILE = re.compile(r"\.(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)\.ya?ml$")
-SPRING_MAPPING = re.compile(r"@(Get|Post|Put|Delete|Patch|Request)Mapping\b")
-TYPE_DECLARATION = re.compile(r"(class|interface|record|enum)\s+\w+")
-OPENAPI_METHODS = ("get", "put", "post", "delete", "patch", "head", "options")
-
-
-def spring_mappings(text: str) -> int:
-    """The method mappings in one Java file: each mapping annotation whose next declaration (past its
-    arguments, other annotations and comments) is not a type's (a class-level @RequestMapping only
-    gives a path prefix)."""
-    code = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    code = re.sub(r"//[^\n]*", "", code)
-    code = re.sub(r'"(?:\\.|[^"\\])*"', '""', code)
-
-    def skip(k: int) -> int:
-        while True:
-            while k < len(code) and code[k].isspace():
-                k += 1
-            m = re.match(r"@\s*[\w.]+", code[k:])
-            if not m or code[k:].startswith("@interface"):
-                return k
-            k += m.end()
-            while k < len(code) and code[k].isspace():
-                k += 1
-            if k < len(code) and code[k] == "(":
-                depth = 0
-                while k < len(code):
-                    depth += {"(": 1, ")": -1}.get(code[k], 0)
-                    k += 1
-                    if depth == 0:
-                        break
-
-    n = 0
-    for m in SPRING_MAPPING.finditer(code):
-        k = skip(m.start())
-        rest = re.sub(r"^((public|protected|private|abstract|final|static|sealed)\s+)*", "", code[k:k + 200])
-        n += not TYPE_DECLARATION.match(rest)
-    return n
-
-
-def api_interface(tag: str) -> str:
-    """openapi-generator's interface for an operation's first tag: ``pet-types`` -> ``PetTypesApi``."""
-    return "".join(p[:1].upper() + p[1:] for p in re.split(r"[^A-Za-z0-9]+", tag) if p) + "Api"
-
-
-def endpoints(repo: Path, rev: str, java_src: str, wiring_root: str = WIRING) -> dict:
-    """The REST endpoints at rev and the classes handling them (placement-gravity-study §9 row 140).
-    OfficeFloor: each wiring file under ``rest/`` named ``<path>.<METHOD>.yml``, handled by the
-    classes it names. Spring: each method mapping annotation, handled by its class; and each
-    operation of an OpenAPI document among the resources whose generated interface a class
-    implements, handled by that class (a document no class implements is documentation)."""
-    n, handlers = 0, set()
-    resources = str(Path(java_src.rstrip("/")).parent / "resources")
-    api_tags: list[str] = []
-    for f in gitio.ls(repo, rev, resources):
-        if not f.endswith((".yml", ".yaml", ".json")) or "/officefloor/" in f:
-            continue
-        text = gitio.show(repo, rev, f)
-        if not re.search(r'^\s*"?(openapi|swagger)"?\s*:', text, re.M):
-            continue
-        try:
-            doc = yaml.safe_load(text) or {}
-        except yaml.YAMLError:
-            continue
-        if not isinstance(doc, dict):
-            continue
-        for ops in (doc.get("paths") or {}).values():
-            for m, op in (ops.items() if isinstance(ops, dict) else []):
-                if m.lower() in OPENAPI_METHODS:
-                    tags = (op or {}).get("tags") or ["default"]
-                    api_tags.append(api_interface(str(tags[0])))
-    if api_tags:
-        impl = subprocess.run(["git", "-C", str(repo), "grep", "-n", "-E", r"implements\b", rev, "--", java_src],
-                              capture_output=True, text=True).stdout
-        served: dict[str, set[str]] = {}
-        for line in impl.splitlines():
-            parts = line.split(":", 3)
-            if len(parts) == 4 and parts[1].endswith(".java"):
-                for api in re.findall(r"\b(\w+Api)\b", parts[3].split("implements", 1)[-1]):
-                    served.setdefault(api, set()).add(Path(parts[1]).stem)
-        for api in api_tags:
-            if api in served:
-                n += 1
-                handlers |= served[api]
-    for f in gitio.ls(repo, rev, wiring_root.rstrip("/") + "/rest"):
-        if ENDPOINT_FILE.search(f):
-            n += 1
-            for line in gitio.show(repo, rev, f).splitlines():
-                if m := _CLASS.match(line.split("#", 1)[0]):
-                    handlers.add(_simple(m.group(1)))
-    found = subprocess.run(["git", "-C", str(repo), "grep", "-l", "-E", SPRING_MAPPING.pattern, rev, "--", java_src],
-                           capture_output=True, text=True).stdout
-    for line in found.splitlines():
-        path = line.split(":", 1)[-1]
-        if path.endswith(".java"):
-            k = spring_mappings(gitio.show(repo, rev, path))
-            if k:
-                n += k
-                handlers.add(Path(path).stem)
-    return {"endpoints": n, "handlers": sorted(handlers)}
 
 
 # ---- heads ----

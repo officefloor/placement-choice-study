@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Step 04, phase 1: measure every pinned chain: placements, candidate classes (size, S1 to S5, CK,
-# PMD), sinew, handlers, problem labels -> results/measure/<dataset>/<arm>-chain<n>/. A chain already
+# PMD), sinew and its cores, problem labels -> results/measure/<dataset>/<arm>-chain<n>/. A chain already
 # measured at the same head by this MEASURE_VERSION is skipped (--force redoes it). About 3 minutes a
 # chain; the petclinic data sets are about 140 chains. Heavy: run nothing else beside it.
 #   ./step04_measure_chains.sh [DATASET ...] [--force]

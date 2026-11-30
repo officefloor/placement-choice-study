@@ -59,6 +59,8 @@ def validate(reg: dict) -> None:
             raise ValueError(f"{d['name']}: unknown stream {d['stream']!r}")
         if len({s["arm"] for s in d["sources"]}) < 2:
             raise ValueError(f"{d['name']}: a chains data set compares at least two arms")
+        if d.get("extra_form") not in (None, "C", "D"):
+            raise ValueError(f"{d['name']}: extra_form must be C or D (its first arm is the extra form)")
         for s in d["sources"]:
             if s["repo"] not in reg["repos"]:
                 raise ValueError(f"{d['name']}: unknown repo {s['repo']!r}")

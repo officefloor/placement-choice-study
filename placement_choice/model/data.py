@@ -2,19 +2,25 @@
 
 A **class choice** is one class receiving new lines in one unit (D4). Its candidates are the classes
 in the tree before the unit. It is a **birth** when the class was not among them. For each candidate
-the forces are read as they stood before the unit:
+the forces are read as they stood before the unit. One core model reads the same on any code (agent
+chains and open-source histories alike; handlers are not read, §11 row 7):
 
 - mass: earlier class choices into the class, in this chain or history
-- size: positions of its methods' bodies (D1: a force, mass of code, not shape)
-- sinew: the distinct members of the class that code placed in it has bound to, read ``lag`` units
-  before (D6), so it is never the placement's own binding
-- handler: the class holds an endpoint handler (agent chains only)
-- home: for a mutative problem, earlier placements of the problems it mutates into the class
-- relevance: the class is named or implied by the problem's spec (D5), where judged
-- changes: earlier units that changed it (the change-frequency hotspot; a competitor, not a force)
-- shape S1 to S5 and the quality metrics (competitors, read in H9, S2, S3)
+- size: positions of its methods' bodies (D1: a symptom; in the choice model for H2's reading, out of
+  paper B's forces)
+- home: by line, not by label: the unit edits existing lines of the class (edits or removals,
+  re-placements set apart); its count of edited hosts
+- sinew: re-use beyond chance over the class's core members (cores.py), read ``lag`` units before
+  (D6), so it is never the placement's own binding
 
-The choice is **forced** when any of its new-line placements had no other class to go to.
+Beside the core, where the agent runs give them: ``home_label`` (for a problem labelled mutative, the
+earlier placements of the problems it mutates into the class) and ``relevance`` (the class is named or
+implied by the problem's spec, D5). And the competitors: ``changes`` (earlier units that changed it,
+the change-frequency hotspot), shape S1 to S5 and the quality metrics (H9, S2, S3).
+
+A unit is **mutative** by line: it edits existing lines of a class that was in the tree before it (the
+same on any code). The stream's label is kept as ``labelled`` for H5's labelled reading. A choice is
+**forced** when any of its new-line placements had no other class to go to.
 """
 
 from __future__ import annotations
@@ -29,8 +35,10 @@ import numpy as np
 
 from .. import paths
 
-FORCES = ["mass", "size", "handler", "home", "sinew", "relevance"]
-INDICATORS = {"handler", "relevance", "pmd_god_class", "pmd_data_class"}
+CORE = ["mass", "size", "home", "sinew"]
+EXTRA = ["home_label", "relevance"]
+FORCES = CORE
+INDICATORS = {"relevance", "pmd_god_class", "pmd_data_class"}
 PLAIN = {"s5_gini", "largest_share", "s4_max_z", "ck_lcom_star", "ck_tcc"}
 SHAPE = ["s1_long", "s2_stuck", "s3_junctions", "s4_outliers", "s5_gini"]
 QUALITY = ["ck_cbo", "ck_wmc", "ck_rfc", "ck_lcom_star", "ck_tcc", "pmd_god_class", "calls_in", "calls_out"]
@@ -56,13 +64,14 @@ class Choice:
     arm: str
     cp: int
     stage: float              # cp / last unit
-    mutative: bool
+    mutative: bool            # by line: the unit edits existing lines
     problem: str
     cls: str
     born: bool
     forced: bool
-    dsinew: int               # members first bound by code placed in the class at this unit
+    dsinew: int               # sinew the class gained at this unit
     lines: int                # positions of new lines placed in the class at this unit
+    labelled: bool = False    # the stream labels the problem mutative (agent runs only)
     cand: list[str] = field(default_factory=list)
     feats: dict[str, np.ndarray] = field(default_factory=dict)
 
@@ -77,24 +86,40 @@ class Choice:
 
 @dataclass
 class Cluster:
-    """One chain or history, with what the simulation and the horizon need."""
+    """One chain or history, with what the readings, the simulation and the horizon need."""
     name: str
     arm: str
     last: int
     choices: list[Choice]
-    sinew_end: dict[str, int]                 # every class that received code: its sinew at the end
+    sinew_end: dict[str, int]                 # every class that changed: its sinew at the end
     sinew_at: dict[str, list[tuple[int, int]]]  # class -> [(unit, sinew after it)]
-    start: dict[str, dict]                    # classes before the first unit with a choice: size, handler
+    start: dict[str, dict]                    # classes before the first unit with a choice: size
     added: dict[int, int]                     # unit -> positions of new lines placed
     units: dict[int, dict]
     split_cp: int | None = None               # the first unit of the held-out part (D8)
     series: dict | None = None                # class -> [(unit, fields, link_weight)], H10
     snapshot: dict | None = None              # every class at split_cp, features as they stood
+    edits_at: dict = field(default_factory=dict)    # unit -> {class: edited hosts} (home by line)
+    size_end: dict = field(default_factory=dict)    # class -> size in the last tree read
+    kind_end: dict = field(default_factory=dict)    # class -> gas, single, several or early at the end
+    births: dict = field(default_factory=dict)      # class -> {cp, size, logic} for classes born here
+    methods: list = field(default_factory=list)     # (class#method, new method) per new-lines placement
 
     def training(self) -> "Cluster":
         """The cluster up to the split: its choices before split_cp."""
         return Cluster(self.name, self.arm, self.last, [c for c in self.choices if c.cp < (self.split_cp or 10**9)],
-                       self.sinew_end, self.sinew_at, self.start, self.added, self.units, series=self.series)
+                       self.sinew_end, self.sinew_at, self.start, self.added, self.units, series=self.series,
+                       edits_at=self.edits_at, size_end=self.size_end, kind_end=self.kind_end, births=self.births,
+                       methods=self.methods)
+
+    def evolving(self, before: int | None = None) -> set[str]:
+        """Classes that received new lines in at least two units (a change of one is not change),
+        counting the units before ``before`` only, if given."""
+        n: dict[str, int] = {}
+        for ch in self.choices:
+            if before is None or ch.cp < before:
+                n[ch.cls] = n.get(ch.cls, 0) + 1
+        return {k for k, v in n.items() if v >= 2}
 
 
 def _bool(x) -> bool:
@@ -120,6 +145,11 @@ def simple(key: str) -> str:
     return key.rsplit("/", 1)[-1].split(".")[-1]
 
 
+def edited(p: dict) -> bool:
+    """The placement edits or removes existing lines (a re-placement is code moved, not an edit)."""
+    return (_num(p.get("edits")) > 0 or _num(p.get("removed")) > 0) and not _bool(p.get("replacement"))
+
+
 def load_relevance(stream: str | None) -> dict[str, set[str]]:
     """problem id -> the class names judged relevant to it (D5); empty where not judged."""
     if not stream:
@@ -132,7 +162,7 @@ def load_relevance(stream: str | None) -> dict[str, set[str]]:
 
 def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", relevance=None,
                  alt_sample: int | None = None, rng: np.random.Generator | None = None,
-                 with_handlers: bool = True, split: float | None = None) -> Cluster | None:
+                 split: float | None = None) -> Cluster | None:
     units = {int(u["cp"]): u for u in _read(d / "units.csv")}
     if not units:
         return None
@@ -149,20 +179,29 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
             last_q[r["cls"]] = {k: r.get(k) for k in CARRIED}
         elif r["cls"] in last_q:
             r.update(last_q[r["cls"]])
-    # the classes in the tree before each unit
+    # the classes in the tree before each unit, and each class's rows in order
     tree: dict[int, dict[str, dict]] = {}
+    rows_of: dict[str, list[dict]] = {}
     for r in class_rows:
+        rows_of.setdefault(r["cls"], []).append(r)
         for cp in range(int(r["cp_from"]), int(r["cp_to"]) + 1):
             if cp in units:
                 tree.setdefault(cp, {})[r["cls"]] = r
-    # sinew after each unit that placed code, and changes
+    for v in rows_of.values():
+        v.sort(key=lambda r: int(r["cp_from"]))
+    size_end = {k: _num(v[-1]["size"]) for k, v in rows_of.items()}
+    # sinew after each unit that changed a class, and changes
     sinew_at: dict[str, list[tuple[int, int]]] = {}
     changes_at: dict[str, list[tuple[int, int]]] = {}
     gained: dict[tuple[int, str], int] = {}
+    kind_end: dict[str, str] = {}
     for r in sinew_rows:
         sinew_at.setdefault(r["cls"], []).append((int(r["cp"]), int(r["sinew"])))
         changes_at.setdefault(r["cls"], []).append((int(r["cp"]), int(r["changes"])))
         gained[(int(r["cp"]), r["cls"])] = int(r["gained"])
+        kind_end[r["cls"]] = r.get("kind") or ""
+    for v in list(sinew_at.values()) + list(changes_at.values()):
+        v.sort()
 
     def as_of(series: dict[str, list[tuple[int, int]]], cls: str, cp: int) -> int:
         v = 0
@@ -183,38 +222,45 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
     placed_by: dict[int, dict[str, int]] = {}
     choices: list[Choice] = []
     added: dict[int, int] = {}
+    edits_at: dict[int, dict[str, int]] = {}
+    births: dict[str, dict] = {}
+    methods: list[tuple[str, bool]] = []
     first_cp = None
     for cp in sorted(by_cp):
         rows = by_cp[cp]
         u = units.get(cp, {})
-        mutative = u.get("type") == "mutative"
+        labelled = u.get("type") == "mutative"
         mutates = [int(m) for m in str(u.get("mutates") or "").split()]
         problem = u.get("problem") or u.get("label") or ""
         cands = tree.get(cp, {})
-        handlers = set(str(u.get("handlers") or "").split()) if with_handlers else set()
-        home: dict[str, int] = {}
+        home_label: dict[str, int] = {}
         for m in mutates:
             for c, k in placed_by.get(m, {}).items():
-                home[c] = home.get(c, 0) + k
+                home_label[c] = home_label.get(c, 0) + k
+        home: dict[str, int] = {}
+        for p in rows:
+            if edited(p) and p["cls"] in cands:
+                home[p["cls"]] = home.get(p["cls"], 0) + 1
+        edits_at[cp] = home
+        mutative = bool(home)
         chosen: dict[str, dict] = {}
         for p in rows:
             if _bool(p[rule]):
                 c = chosen.setdefault(p["cls"], {"forced": False, "lines": 0})
                 c["forced"] = c["forced"] or _bool(p["forced"])
-                c["lines"] += int(p["added"]) - int(p["moved"])
+                c["lines"] += int(_num(p["added"]) - _num(p["moved"]))
+                methods.append((f"{p['cls']}#{p.get('signature', '')}", _bool(p.get("host_new"))))
         added[cp] = sum(c["lines"] for c in chosen.values())
         if chosen and first_cp is None:
             first_cp = cp
         names = sorted(cands)
         rel = relevance.get(problem, set())
-        if cp in units:
-            units[cp]["_relevant"] = rel if relevance else None      # D5, for H6 read per handler
         base = {
             "mass": np.array([mass.get(n, 0) for n in names], float),
             "size": np.array([_num(cands[n]["size"]) for n in names]),
-            "handler": np.array([simple(n) in handlers or _bool(cands[n].get("handler")) for n in names], float),
-            "home": np.array([home.get(n, 0) if mutative else 0 for n in names], float),
+            "home": np.array([home.get(n, 0) for n in names], float),
             "sinew": np.array([as_of(sinew_at, n, cp - lag) for n in names], float),
+            "home_label": np.array([home_label.get(n, 0) if labelled else 0 for n in names], float),
             "relevance": np.array([simple(n) in rel for n in names], float),
             "changes": np.array([as_of(changes_at, n, cp - 1) for n in names], float),
         }
@@ -234,10 +280,15 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
             idx = [i for i in idx if i in pick or names[i] in chosen]
         for c, info in sorted(chosen.items()):
             born = c not in cands
+            if born and c not in births:
+                after = next((r for r in rows_of.get(c, []) if int(r["cp_from"]) > cp), None)
+                births[c] = {"cp": cp, "size": _num(after["size"]) if after else float(info["lines"]),
+                             "logic": bool(after) and (_num(after.get("cognitive")) > 0 or _num(after.get("calls_out")) > 0)}
             choices.append(Choice(
                 cluster=str(d), arm=arm, cp=cp, stage=cp / last, mutative=mutative, problem=problem, cls=c,
                 born=born, forced=info["forced"], dsinew=gained.get((cp, c), 0), lines=info["lines"],
-                cand=[names[i] for i in idx], feats={k: v[idx].astype(np.float32) for k, v in base.items()}))
+                labelled=labelled, cand=[names[i] for i in idx],
+                feats={k: v[idx].astype(np.float32) for k, v in base.items()}))
         for c in chosen:
             mass[c] = mass.get(c, 0) + 1
         pb = placed_by.setdefault(cp, {})
@@ -245,17 +296,14 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
             if _bool(p["placed"]):
                 pb[p["cls"]] = pb.get(p["cls"], 0) + 1
     start_cp = first_cp or min(units)
-    start = {n: {"size": _num(r["size"]), "handler": _bool(r.get("handler"))} for n, r in tree.get(start_cp, {}).items()}
-    if with_handlers:
-        hs = set(str(units.get(start_cp, {}).get("handlers") or "").split())
-        for n in start:
-            start[n]["handler"] = start[n]["handler"] or simple(n) in hs
+    start = {n: {"size": _num(r["size"])} for n, r in tree.get(start_cp, {}).items()}
     sinew_end = {c: s[-1][1] for c, s in sinew_at.items()}
     series: dict[str, list[tuple[int, float, float]]] = {}
     for r in sorted(class_rows, key=lambda r: int(r["cp_from"])):
         series.setdefault(r["cls"], []).append((int(r["cp_from"]), _num(r.get("fields")), _num(r.get("link_weight"))))
     return Cluster(str(d), arm, last, choices, sinew_end, sinew_at, start, added, units, split_cp=split_cp,
-                   snapshot=snapshot, series=series)
+                   snapshot=snapshot, series=series, edits_at=edits_at, size_end=size_end, kind_end=kind_end,
+                   births=births, methods=methods)
 
 
 def load_dataset(ds: dict, settings: dict, relevance: dict | None = None, seed: int = 0) -> dict[str, list[Cluster]]:
@@ -268,7 +316,7 @@ def load_dataset(ds: dict, settings: dict, relevance: dict | None = None, seed: 
         arm = "history" if history else d.name.split("-")[0]
         c = load_cluster(d, arm, lag=int(settings.get("sinew_lag", 1)), rule=settings.get("new_lines_rule", "new_lines"),
                          relevance=relevance, alt_sample=settings.get("alt_sample") if history else None, rng=rng,
-                         with_handlers=not history, split=float(settings.get("forecast_split", 0.6)))
+                         split=float(settings.get("forecast_split", 0.6)))
         if c is not None and c.choices:
             out.setdefault(arm, []).append(c)
     return out

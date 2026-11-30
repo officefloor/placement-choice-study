@@ -16,8 +16,11 @@ same problems; the forces are set against shape and code-quality metrics as fore
 - `labnotes/`: one note per phase (convention in its README). Blog posts are drafted in `blog/`
   (gitignored) and published on blog.officefloor.net (Google Blogger), in the author's voice.
 
-**Where the study stands (30 November 2026):** phase 0 built (PLAN.md §11 row 5): the step scripts
-`step01_…` to `step13_…`, the package `placement_choice/`, tests, parameter recovery, the R cross-check.
+**Where the study stands (30 November 2026):** phase 0 built (PLAN.md §11 row 5), and rebuilt to the
+decisions D1 to D11 (§11 rows 7 and 8: handlers removed, one core model for all code, sinew from
+re-use against chance, H4 by volume): the step scripts `step01_…` to `step13_…`, the package
+`placement_choice/`, tests, parameter recovery, the R cross-check. The committed selftest outputs
+predate the rebuild: step 02 regenerates them.
 Each step ends by printing the next command; steps 02, 07, 10, 11, 12 and 13 write the brief for a lab
 note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then phase 1 from step 03.**
 
@@ -68,8 +71,9 @@ note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then ph
 | `step12`, `step13` | 4, 5 | locked until `plan-v1` |
 
 Module map: `registry` (runs.yaml and the lock), `manifest`, `chains`/`histories`/`pin` (inputs),
-`measure` + `lines` + `tools` (tables), `model/` (`data`, `fitting`, `parts`, `forecast`, `analyse`,
-`synth`, `recovery`, `crosscheck`, `power`), `relevance`, `compare`, `brief`, `nextstep`.
+`measure` + `lines` + `tools` + `cores` (tables; `cores` is sinew from change), `model/` (`data`,
+`fitting`, `parts`, `forecast`, `analyse`, `family`, `synth`, `recovery`, `crosscheck`, `power`),
+`relevance`, `compare`, `brief`, `nextstep`.
 
 ## Phase 0: what was to be built (PLAN.md §7, §8)
 
@@ -90,7 +94,7 @@ In roughly this order, each with tests:
    - S1 to S5 (long, not slimmable, junction, complexity outlier, Gini) **for every class**, plus
      coupling/cohesion, PMD GodClass, change-frequency hotspots (for S2's contest);
    - sinew per class and checkpoint (written out, and read lagged, D6);
-   - handlers (agent runs only; not in histories); the problem labels (`type`, `mutates`).
+   - the problem labels (`type`, `mutates`). (Handlers were built, then removed: §11 row 7.)
 5. **The model:** birth logit; conditional logit for the choice; forcing logit; the loop; the
    simulation; the forecasts (S2, H12). Errors grouped by chain; cluster bootstrap.
 6. **Parameter recovery:** simulate data from known forces, fit, and check the fit gets them back.

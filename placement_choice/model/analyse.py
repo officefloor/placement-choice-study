@@ -21,33 +21,103 @@ import numpy as np
 
 from .. import manifest, paths, registry
 from . import forecast, parts
-from .data import FORCES, SHAPE, Cluster, arms_of, load_dataset, load_relevance, simple
+from .data import CORE, EXTRA, SHAPE, Cluster, arms_of, load_dataset, load_relevance
 
 OUT = paths.RESULTS / "model"
-GAIN = "metrics' gain over forces"
+GAIN = "metrics' gain share"
+KINDS = ("gas", "single", "several", "early")
 
 
 # ---------------------------------------------------------------- the point statistics
 
-def forces_for(ds: dict, clusters: list[Cluster]) -> list[str]:
-    """The forces the data can carry: no handler in histories (PLAN.md §3), relevance where judged."""
-    fs = [f for f in FORCES if not (ds["kind"] == "history" and f == "handler")]
-    return fs
+def forces_for(ds: dict, clusters: list[Cluster] | None = None) -> list[str]:
+    """The core model's forces: the same on any code (PLAN.md §3, §11 row 7)."""
+    return list(CORE)
+
+
+def extended_for(ds: dict) -> list[str]:
+    """The core beside the problem's own pull, where the agent runs give it (labelled home, relevance)."""
+    return list(CORE) + (list(EXTRA) if ds["kind"] == "chains" else [])
+
+
+def _mean(xs):
+    return float(np.mean(xs)) if len(xs) else None
+
+
+def _ratio(a, b):
+    return a / b if a is not None and b else None
+
+
+def accretion(clusters: list[Cluster]) -> float | None:
+    """Accretion after birth: per class born in the chain, its later class choices per 10 units from
+    its birth to the chain's end; the mean over born classes."""
+    rates = []
+    for c in clusters:
+        later: dict[str, int] = {}
+        for ch in c.choices:
+            b = c.births.get(ch.cls)
+            if b and ch.cp > b["cp"]:
+                later[ch.cls] = later.get(ch.cls, 0) + 1
+        for k, b in c.births.items():
+            span = c.last - b["cp"]
+            if span > 0:
+                rates.append(10 * later.get(k, 0) / span)
+    return _mean(rates)
+
+
+def births_by_kind(clusters: list[Cluster]) -> dict[str, float | None]:
+    """Births per class choice, split into logic classes (branching or calls out of the class) and
+    data-only classes (neither: fields, accessors, records, exceptions), read in the first tree after
+    the birth; and big-planet births: a birth larger than the Tukey fence (Q3 + 1.5 IQR) of the
+    chain's earlier births, among births with at least four before them."""
+    n = sum(len(c.choices) for c in clusters)
+    logic = sum(1 for c in clusters for b in c.births.values() if b["logic"])
+    data = sum(1 for c in clusters for b in c.births.values() if not b["logic"])
+    flagged, judged = 0, 0
+    for c in clusters:
+        sizes = []
+        for b in sorted(c.births.values(), key=lambda b: b["cp"]):
+            if len(sizes) >= 4:
+                q1, q3 = np.quantile(sizes, [0.25, 0.75])
+                judged += 1
+                flagged += b["size"] > q3 + 1.5 * (q3 - q1)
+            sizes.append(b["size"])
+    return {"logic births per class choice": logic / n if n else None,
+            "data-only births per class choice": data / n if n else None,
+            "big-planet births share": flagged / judged if judged else None}
+
+
+def method_level(clusters: list[Cluster]) -> dict[str, float | None]:
+    """D4's method level, beside the class level: the share of new-lines placements into a new method,
+    and the top-3 share of new-lines placements over methods, per chain."""
+    new = [m[1] for c in clusters for m in c.methods]
+    top3 = [parts.concentration([m[0] for m in c.methods])["top3"] for c in clusters if c.methods]
+    return {"new lines into new methods": _mean(new), "method-level top-3 share": _mean(top3)}
+
+
+def kinds(clusters: list[Cluster], among) -> dict[str, float | None]:
+    """The share of each kind of class (cores.py) at the end, among the classes ``among(c)`` gives."""
+    ks = [c.kind_end.get(k, "early") or "early" for c in clusters for k in among(c)]
+    return {k: (ks.count(k) / len(ks)) if ks else None for k in KINDS}
+
+
+def horizon_of(arms: dict[str, list[Cluster]], names: list[str], share: float) -> float:
+    """One horizon fitted on every arm together (D2: one ruler for all forms)."""
+    every = [c for a in names for c in arms.get(a, [])]
+    return parts.horizon(parts.fit_forcing(every), every, share)
 
 
 def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str, float | None]:
-    """Every scalar the hypotheses read, from one set of clusters (the data, or a bootstrap draw)."""
+    """Every scalar the hypotheses and readings use, from one set of clusters (the data, or a draw)."""
     names = arms_of(ds)
     out: dict[str, float | None] = {}
     share = float(settings["horizon_share"])
-    fits = {}
     for a in names:
         cl = arms.get(a, [])
         if not cl:
             continue
-        ch = parts.fit_choice(cl, forces_for(ds, cl))
+        ch = parts.fit_choice(cl, CORE)
         fo = parts.fit_forcing(cl)
-        fits[a] = (ch, fo)
         out[f"size weight [{a}]"] = ch.coef("size") if ch and "size" in ch.names else None
         out[f"mass weight [{a}]"] = ch.coef("mass") if ch and "mass" in ch.names else None
         out[f"sinew slope [{a}]"] = fo.coef("sinew") if fo and "sinew" in fo.names else None
@@ -56,39 +126,55 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
         out[f"loop gain forced − chosen [{a}]"] = (lp["gain_forced"] - lp["gain_chosen"]
                                                    if lp["gain_forced"] is not None and lp["gain_chosen"] is not None else None)
         mut = [c for x in cl for c in x.choices if c.mutative]
-        out[f"mutative into home [{a}]"] = (np.mean([c.feats["home"][c.chosen_index] > 0 if not c.born else False
-                                                     for c in mut]) if mut else None)
-        out[f"handler share early [{a}]"], out[f"handler share late [{a}]"] = handler_shares(cl)
+        out[f"home by line [{a}]"] = _mean([(not c.born) and c.feats["home"][c.chosen_index] > 0 for c in mut])
+        lab = [c for x in cl for c in x.choices if c.labelled]
+        out[f"home by label [{a}]"] = _mean([(not c.born) and c.feats["home_label"][c.chosen_index] > 0 for c in lab])
         added = [np.mean(list(x.added.values())) for x in cl if x.added]
-        out[f"new positions per problem [{a}]"] = float(np.mean(added)) if added else None
-        top3 = [parts.concentration([c.cls for c in x.choices])["top3"] for x in cl]
-        out[f"top-3 share [{a}]"] = float(np.mean(top3)) if top3 else None
-        first, later = handler_first(cl)
-        out[f"H6 first problem into its handler [{a}]"], out[f"H6 later problems into their handler [{a}]"] = first, later
-        out[f"H6 fall after the first problem [{a}]"] = first - later if first is not None and later is not None else None
-        out[f"handlers at the end [{a}]"] = float(np.mean([handlers_at_end(x) for x in cl]))
-    horizons = {}
-    if len(names) == 2 and all(arms.get(a) for a in names):
-        both = arms[names[0]] + arms[names[1]]
-        h = parts.horizon(parts.fit_forcing(both), both, share)
-        horizons = {a: h for a in names}
-    else:
-        horizons = {a: parts.horizon(fits[a][1], arms[a], share) for a in fits}
-    for a, h in horizons.items():
+        out[f"new positions per problem [{a}]"] = _mean(added)
+        con = [parts.concentration([c.cls for c in x.choices]) for x in cl]
+        out[f"top-3 share [{a}]"] = _mean([k["top3"] for k in con])
+        out[f"effective classes [{a}]"] = _mean([k["effective"] for k in con])
+        out[f"accretion after birth [{a}]"] = accretion(cl)
+        for k, v in births_by_kind(cl).items():
+            out[f"{k} [{a}]"] = v
+        for k, v in method_level(cl).items():
+            out[f"{k} [{a}]"] = v
+        for k, v in kinds(cl, lambda c: c.evolving()).items():
+            out[f"evolving classes {k} [{a}]"] = v
+        s3 = forecast.cross_lag(cl)
+        out[f"S3 forces first [{a}]"] = s3.get("difference")
+        out[f"S3 size follows the forces [{a}]"] = s3.get("size difference")
+    present = [a for a in names if arms.get(a)]
+    h = horizon_of(arms, present, share) if len(present) > 1 else (
+        parts.horizon(parts.fit_forcing(arms[present[0]]), arms[present[0]], share) if present else math.inf)
+    out["horizon"] = h if math.isfinite(h) else None
+    for a in present:
         g = growth(arms[a], h)
         for k, v in g.items():
             out[f"{k} [{a}]"] = v
-        out[f"H10 fill ratio [{a}]"] = (g["fields gained per choice, black holes"] / g["fields gained per choice, others"]
-                                        if g["fields gained per choice, black holes"] is not None
-                                        and g["fields gained per choice, others"] else None)
-        out[f"H10 link-weight ratio [{a}]"] = (g["link weight gained per choice, black holes"]
-                                               / g["link weight gained per choice, others"]
-                                               if g["link weight gained per choice, black holes"] is not None
-                                               and g["link weight gained per choice, others"] else None)
-        per = [p["past"] / handlers_at_end(x) for p, x in zip(parts.past_horizon(arms[a], h)["per_chain"], arms[a])
-               if handlers_at_end(x)] if math.isfinite(h) else []
-        out[f"past horizon per handler [{a}]"] = float(np.mean(per)) if per else None
-    if len(names) == 2 and all(arms.get(a) for a in names):
+        out[f"H10 fill ratio [{a}]"] = _ratio(g["fields gained per choice, black holes"], g["fields gained per choice, others"])
+        out[f"H10 link-weight ratio [{a}]"] = _ratio(g["link weight gained per choice, black holes"],
+                                                     g["link weight gained per choice, others"])
+        ph = parts.past_horizon(arms[a], h)
+        out[f"black-hole volume share [{a}]"] = ph["volume share"]
+        out[f"evolving classes past the horizon [{a}]"] = ph["share"]
+        out[f"receiving classes past the horizon [{a}]"] = ph["share of receiving"]
+        out[f"largest black hole's share [{a}]"] = ph["largest share"]
+        out[f"new lines swallowed [{a}]"] = ph["new lines swallowed"]
+        for k, v in kinds(arms[a], lambda c: {x for x in c.evolving() if math.isfinite(h) and c.sinew_end.get(x, 0) >= h}).items():
+            out[f"black holes {k} [{a}]"] = v
+    if ds.get("extra_form") and len(present) >= 2:
+        X = names[0]
+        for b in names[1:]:
+            if not (arms.get(X) and arms.get(b)):
+                continue
+            sx, sb = out.get(f"sinew slope [{X}]"), out.get(f"sinew slope [{b}]")
+            out[f"sinew slope, {X} minus {b}"] = sx - sb if sx is not None and sb is not None else None
+            out[f"black-hole volume share, {X} over {b}"] = _ratio(out.get(f"black-hole volume share [{X}]"),
+                                                                   out.get(f"black-hole volume share [{b}]"))
+            bf = parts.fit_birth_arms(arms[X], arms[b])
+            out[f"log odds ratio of birth, {X} against {b}"] = bf.coef("arm") if "arm" in bf.names else None
+    elif len(names) == 2 and all(arms.get(a) for a in names):
         A, B = names
         bf = parts.fit_birth_arms(arms[A], arms[B])
         out["H1 log odds ratio of birth"] = bf.coef("arm") if "arm" in bf.names else None
@@ -96,53 +182,23 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
         out["H2 size weight difference"] = sa - sb if sa is not None and sb is not None else None
         ga, gb = out.get(f"sinew slope [{A}]"), out.get(f"sinew slope [{B}]")
         out["H3 sinew slope difference"] = ga - gb if ga is not None and gb is not None else None
-        both = arms[A] + arms[B]
-        h = parts.horizon(parts.fit_forcing(both), both, share)
-        out["horizon (both arms)"] = h if math.isfinite(h) else None
-        pa, pb = parts.past_horizon(arms[A], h)["share"], parts.past_horizon(arms[B], h)["share"]
-        out[f"past horizon share [{A}]"], out[f"past horizon share [{B}]"] = pa, pb
-        out["H4 past-horizon ratio"] = (pa / pb) if pa is not None and pb else None
-        na, nb = out.get(f"new positions per problem [{A}]"), out.get(f"new positions per problem [{B}]")
-        out["S1 amount ratio"] = na / nb if na and nb else None
-        ta, tb = out.get(f"top-3 share [{A}]"), out.get(f"top-3 share [{B}]")
-        out["S1 concentration ratio"] = ta / tb if ta and tb else None
-        qa, qb = out.get(f"past horizon per handler [{A}]"), out.get(f"past horizon per handler [{B}]")
-        out["H14 planets per handler ratio"] = qa / qb if qa is not None and qb else None
+        out["H3 sinew slope ratio"] = ga / gb if ga is not None and gb is not None and ga > 0 and gb > 0 else None
+        out["H4 black-hole volume ratio"] = _ratio(out.get(f"black-hole volume share [{A}]"),
+                                                   out.get(f"black-hole volume share [{B}]"))
+        out["H4 past-horizon count ratio"] = _ratio(out.get(f"evolving classes past the horizon [{A}]"),
+                                                    out.get(f"evolving classes past the horizon [{B}]"))
+        out["S1 amount ratio"] = _ratio(out.get(f"new positions per problem [{A}]"), out.get(f"new positions per problem [{B}]"))
+        out["S1 concentration ratio"] = _ratio(out.get(f"top-3 share [{A}]"), out.get(f"top-3 share [{B}]"))
+        out["accretion after birth ratio"] = _ratio(out.get(f"accretion after birth [{A}]"), out.get(f"accretion after birth [{B}]"))
+        out["logic births ratio"] = _ratio(out.get(f"logic births per class choice [{A}]"),
+                                           out.get(f"logic births per class choice [{B}]"))
     return out
 
 
-def handlers_at_end(c: Cluster) -> int:
-    """The handler classes at the chain's last unit."""
-    return len(str(c.units.get(c.last, {}).get("handlers") or "").split())
-
-
-def handler_first(clusters: list[Cluster]) -> tuple[float | None, float | None]:
-    """H6, read per handler (PLAN.md §6): for each handler class, the additive problems the relevance
-    judge (D5) ties to it, in order; the share whose new lines went into the handler at its first such
-    problem, and at the later ones. None where relevance was not judged."""
-    first, later = [], []
-    for c in clusters:
-        by_cp: dict[int, set[str]] = {}
-        for ch in c.choices:
-            by_cp.setdefault(ch.cp, set()).add(simple(ch.cls))
-        seen: dict[str, int] = {}
-        for cp in sorted(c.units):
-            u = c.units[cp]
-            rel = u.get("_relevant")
-            if rel is None or u.get("type") == "mutative":
-                continue
-            for hname in sorted(set(str(u.get("handlers") or "").split()) & set(rel)):
-                k = seen.get(hname, 0)
-                (first if k == 0 else later).append(hname in by_cp.get(cp, set()))
-                seen[hname] = k + 1
-    m = lambda xs: float(np.mean(xs)) if xs else None
-    return m(first), m(later)
-
-
 def growth(clusters: list[Cluster], h: float) -> dict[str, float | None]:
-    """H10: per receiving class with at least two class choices, the fields its encapsulation gained
-    and the link weight it gained, per class choice, from its first choice to the end; the mean over
-    black holes (sinew at the end past the horizon h) and over the other receiving classes."""
+    """H10: per evolving class, the fields its encapsulation gained and the link weight it gained, per
+    class choice, from its first choice to the end; the mean over black holes (sinew at the end past
+    the horizon h) and over the other evolving classes."""
     acc = {"black": {"f": [], "l": []}, "other": {"f": [], "l": []}}
     for c in clusters:
         counts: dict[str, list[int]] = {}
@@ -160,26 +216,11 @@ def growth(clusters: list[Cluster], h: float) -> dict[str, float | None]:
             g = acc["black" if math.isfinite(h) and c.sinew_end.get(cls, 0) >= h else "other"]
             g["f"].append((f1 - f0) / len(cps))
             g["l"].append((l1 - l0) / len(cps))
-    m = lambda xs: float(np.mean(xs)) if xs else None
-    return {"fields gained per choice, black holes": m(acc["black"]["f"]),
-            "fields gained per choice, others": m(acc["other"]["f"]),
-            "link weight gained per choice, black holes": m(acc["black"]["l"]),
-            "link weight gained per choice, others": m(acc["other"]["l"]),
+    return {"fields gained per choice, black holes": _mean(acc["black"]["f"]),
+            "fields gained per choice, others": _mean(acc["other"]["f"]),
+            "link weight gained per choice, black holes": _mean(acc["black"]["l"]),
+            "link weight gained per choice, others": _mean(acc["other"]["l"]),
             "black holes with two or more choices": len(acc["black"]["f"])}
-
-
-def handler_shares(clusters: list[Cluster]) -> tuple[float | None, float | None]:
-    """H6 (read per stage): the share of additive class choices that go into an existing handler, in the
-    first and the second half of the stream."""
-    early, late = [], []
-    for x in clusters:
-        for c in x.choices:
-            if c.mutative:
-                continue
-            into = (not c.born) and c.feats["handler"][c.chosen_index] > 0
-            (late if c.late else early).append(into)
-    m = lambda xs: float(np.mean(xs)) if xs else None
-    return m(early), m(late)
 
 
 # ---------------------------------------------------------------- the bootstrap
@@ -236,7 +277,13 @@ def p_below(xs: list[float], null: float) -> float | None:
 
 # ---------------------------------------------------------------- the hypotheses
 
+FAMILIES = ("paper A", "paper B", "extra forms")
+
+
 def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: bool) -> list[dict]:
+    """The rows of PLAN.md §6. Families: paper A (H1, H3, H4), paper B (S2, H12), the extra forms (C1,
+    C2, D1; Holm across Runs C and D by ``placement_choice.model.family``); ``secondary`` rows are read
+    with an interval and a direction; ``reading`` rows are reported, never tested."""
     names = arms_of(ds)
     rows = []
 
@@ -256,82 +303,136 @@ def hypotheses(ds: dict, point: dict, draws: dict, settings: dict, registered: b
             reading = "would pass" if hi < null else ("reversed" if lo > null else "would not pass")
         else:
             reading = "descriptive"
-        if registered and reading.startswith("would"):
+        if family == "reading" and reading.startswith("would"):
+            reading = "in the direction stated" if reading == "would pass" else "not in the direction stated"
+        elif registered and reading.startswith("would"):
             reading = "supported" if reading == "would pass" else "not supported"
         rows.append({"hypothesis": h, "family": family, "what": label, "statistic": key,
                      "estimate": None if est is None else t(est), "lo": None if lo is None else t(lo),
                      "hi": None if hi is None else t(hi), "p": p, "reading": reading, "note": note})
 
-    if len(names) == 2:
+    def describe(h, label, key, note=""):
+        row(h, label, key, "describe", None, "reading", note=note)
+
+    two = len(names) == 2 and not ds.get("extra_form")
+    if two:
         A, B = names
         row("H1", f"birth: odds of a new class, {A} against {B} (odds ratio)", "H1 log odds ratio of birth",
             "below", 0.0, "paper A", transform=math.exp)
-        row("H2", f"pull of size: size weight, {A} minus {B}", "H2 size weight difference", "above", 0.0, "paper A")
-        m = float(settings["equivalence_margin"])
         for a in names:
             row("H3", f"sinew forces: sinew slope of forcing [{a}]", f"sinew slope [{a}]", "above", 0.0, "paper A")
-        d = draws.get("H3 sinew slope difference", [])
+        lo_b, hi_b = (float(x) for x in settings["equivalence_band"])
+        d = draws.get("H3 sinew slope ratio", [])
         lo90, hi90 = interval(d, 0.90)
-        est = point.get("H3 sinew slope difference")
-        within = lo90 is not None and -m < lo90 and hi90 < m
-        rows.append({"hypothesis": "H3", "family": "paper A", "what": f"one law: slope difference inside ±{m} (90% interval)",
-                     "statistic": "H3 sinew slope difference", "estimate": est, "lo": lo90, "hi": hi90, "p": None,
+        est = point.get("H3 sinew slope ratio")
+        within = lo90 is not None and lo_b < lo90 and hi90 < hi_b
+        rows.append({"hypothesis": "H3", "family": "paper A",
+                     "what": f"one law: slope ratio {A} over {B} inside {lo_b} to {hi_b} (90% interval)",
+                     "statistic": "H3 sinew slope ratio", "estimate": est, "lo": lo90, "hi": hi90, "p": None,
                      "reading": ("not estimable" if est is None else ("supported" if registered and within else
                                  "not supported" if registered else "would pass" if within else "would not pass")),
-                     "note": "equivalence (D7)"})
-        row("H4", f"past the horizon: share of receiving classes past it, {A} over {B}", "H4 past-horizon ratio",
-            "above", 1.0, "paper A", note="common horizon fitted on both arms (D2)")
-        for a in names:
-            row("H5", f"mutative new lines go home [{a}]", f"mutative into home [{a}]", "describe", None, "secondary")
-            row("H6", f"per handler: its first problem's new lines go into it [{a}]",
-                f"H6 first problem into its handler [{a}]", "describe", None, "secondary", note="needs relevance (D5)")
-            row("H6", f"per handler: later problems' new lines go into it [{a}]",
-                f"H6 later problems into their handler [{a}]", "describe", None, "secondary", note="needs relevance (D5)")
-            row("H6", f"per handler: the fall after the first problem [{a}]", f"H6 fall after the first problem [{a}]",
-                "above", 0.0, "secondary", note="predicted above 0 in OfficeFloor, about 0 in Spring")
-            row("H6", f"additive into handlers, first half of the stream [{a}]", f"handler share early [{a}]",
-                "describe", None, "secondary", note="the per-stage reading, beside it")
-            row("H6", f"additive into handlers, second half of the stream [{a}]", f"handler share late [{a}]",
-                "describe", None, "secondary")
-            row("H7", f"the loop: sinew gained, forced minus chosen [{a}]", f"loop gain forced − chosen [{a}]",
-                "above", 0.0, "secondary")
-        enough = all((point.get(f"handlers at the end [{a}]") or 0) >= 10 for a in names)
-        row("H14", f"planets per handler: classes past the horizon per handler, {A} over {B}",
-            "H14 planets per handler ratio", "below" if enough else "describe", 1.0, "secondary",
-            note="testable where each arm has at least 10 handlers" + ("" if enough else ": not testable here"))
+                     "note": "equivalence (D7): the band is set by power at the freeze"})
+        row("H4", f"past the horizon: black-hole volume share of evolving code, {A} over {B}", "H4 black-hole volume ratio",
+            "above", 1.0, "paper A", note="one horizon fitted on every arm (D2); evolving: new lines in two or more units")
+        row("H2", f"pull of size: size weight, {A} minus {B}", "H2 size weight difference", "above", 0.0, "reading",
+            note="a reading (D1): size is a symptom")
+        describe("H4", f"evolving classes past the horizon, {A} over {B}", "H4 past-horizon count ratio")
+        describe("H8", f"accretion after birth (later class choices per 10 units), {A} over {B}", "accretion after birth ratio",
+                 note="the counterweight to births")
+        describe("H1", f"logic births per class choice, {A} over {B}", "logic births ratio", note="births by kind")
         row("S1", f"amount of new code per problem, {A} over {B}", "S1 amount ratio", "describe", None, "secondary",
             note="inside 0.8 to 1.25 for 'same amount'")
         row("S1", f"top-3 concentration, {A} over {B}", "S1 concentration ratio", "describe", None, "secondary",
             note="outside 0.8 to 1.25 for 'different place'")
+    elif ds.get("extra_form"):
+        X = names[0]
+        for b in names[1:]:
+            if ds["extra_form"] == "C":
+                row("C1", f"no injection: sinew slope, {X} minus {b}", f"sinew slope, {X} minus {b}", "above", 0.0,
+                    "extra forms")
+                row("C2", f"no injection: black-hole volume share, {X} over {b}", f"black-hole volume share, {X} over {b}",
+                    "above", 1.0, "extra forms")
+            else:
+                row("D1", f"no encapsulation: odds of a new class, {X} against {b} (odds ratio)",
+                    f"log odds ratio of birth, {X} against {b}", "above", 0.0, "extra forms", transform=math.exp)
+                describe("D", f"no encapsulation: sinew slope, {X} minus {b}", f"sinew slope, {X} minus {b}",
+                         note="a reading: its data are public, so sinew (a class's own members) is low by definition")
     else:
         row("H11/H13", "sinew forces in histories: sinew slope", "sinew slope [history]", "above", 0.0, "secondary")
-        row("—", "loop: sinew gained, forced minus chosen", "loop gain forced − chosen [history]", "above", 0.0, "secondary")
     for a in names:
+        if two:
+            row("H5", f"mutative code goes home: class choices of editing units into a class they edit [{a}]",
+                f"home by line [{a}]", "describe", None, "secondary", note="home by line")
+            describe("H5", f"the same by the stream's labels [{a}]", f"home by label [{a}]")
+        row("H7", f"the loop: sinew gained, forced minus chosen [{a}]", f"loop gain forced − chosen [{a}]",
+            "above", 0.0, "secondary")
         row("H10", f"black holes fill their encapsulation faster: fields gained per choice, over others' [{a}]",
             f"H10 fill ratio [{a}]", "above", 1.0, "secondary")
         row("H10", f"black holes add link weight faster: link weight gained per choice, over others' [{a}]",
             f"H10 link-weight ratio [{a}]", "above", 1.0, "secondary")
-    margin = float(settings.get("forecast_margin", 0.01))
+        row("S3", f"forces first, shape follows (standardised, forces→shape minus shape→forces) [{a}]",
+            f"S3 forces first [{a}]", "above", 0.0, "reading")
+        row("S3", f"size follows the forces (forces→size minus size→forces) [{a}]",
+            f"S3 size follows the forces [{a}]", "above", 0.0, "reading", note="D1")
+        describe("H4", f"black-hole volume share of evolving code [{a}]", f"black-hole volume share [{a}]")
+        describe("H4", f"receiving classes past the horizon [{a}]", f"receiving classes past the horizon [{a}]")
+        describe("H4", f"largest black hole's share of evolving code [{a}]", f"largest black hole's share [{a}]")
+        describe("H4", f"new lines placed into classes already past the horizon [{a}]", f"new lines swallowed [{a}]")
+        describe("H8", f"accretion after birth: later class choices per 10 units [{a}]", f"accretion after birth [{a}]")
+        describe("births", f"logic births per class choice [{a}]", f"logic births per class choice [{a}]")
+        describe("births", f"data-only births per class choice [{a}]", f"data-only births per class choice [{a}]")
+        describe("births", f"big-planet births (beyond the chain's earlier births) [{a}]", f"big-planet births share [{a}]",
+                 note="a flag of concentration: warn, not prevent")
+        describe("D4", f"method level: new lines into new methods [{a}]", f"new lines into new methods [{a}]")
+        describe("D4", f"method level: top-3 share over methods [{a}]", f"method-level top-3 share [{a}]")
+        for k in KINDS:
+            describe("sinew", f"evolving classes that are {k} at the end [{a}]", f"evolving classes {k} [{a}]")
+        for k in ("single", "several", "gas"):
+            describe("sinew", f"black holes that are {k} at the end [{a}]", f"black holes {k} [{a}]")
+    share = float(settings.get("adds_little_share", 0.1))
     for a in names:
         row("S2", f"where code goes: forces minus the best metric, log probability per choice [{a}]",
             f"S2 forces minus best metric [{a}]", "above", 0.0, "paper B")
-        row("S2", f"adds little: the metrics' gain over the forces [{a}]", f"S2 metrics' gain [{a}]", "below", margin,
-            "paper B", note=f"margin {margin} (D8)")
+        row("S2", f"adds little: the metrics' gain over the forces, as a share of the forces' gain over guessing [{a}]",
+            f"S2 metrics' gain share [{a}]", "below", share, "paper B", note=f"under {share} (D8)")
         row("S2", f"crossing the horizon: forces' AUC minus the best metric's [{a}]", f"S2 AUC forces minus best metric [{a}]",
-            "above", 0.0, "paper B")
-        row("H12", f"forecasting the black hole: forces' AUC minus size alone's [{a}]", f"H12 AUC forces minus size [{a}]",
             "above", 0.0, "paper B")
         row("H12", f"forecasting the black hole: forces' AUC minus the hotspot's [{a}]", f"H12 AUC forces minus hotspot [{a}]",
             "above", 0.0, "paper B")
-    holm(rows, "paper A")
-    holm(rows, "paper B")
+        row("H12", f"forecasting the black hole: forces' AUC minus size alone's [{a}]", f"H12 AUC forces minus size [{a}]",
+            "above", 0.0, "reading", note="a reading (D1)")
+        row("H9", f"shape's gain over the forces, as a share of the forces' gain over guessing [{a}]",
+            f"H9 shape gain share [{a}]", "below", share, "reading", note=f"supports the forces under {share}")
+    for fam in FAMILIES:
+        holm(rows, fam)
     return rows
+
+
+def h8_rows(rows: list[dict], sim: dict) -> None:
+    """H8 (how much births explain), from the simulation: the model's effective classes over the
+    observed, per arm, and the share of the gap between the arms closed by swapping their birth rates.
+    Point readings beside the simulation's own intervals (simulation.json)."""
+    arms = list(sim)
+    for a in arms:
+        obs, mod = sim[a]["observed"]["effective"], sim[a]["model"]["effective"]["mean"]
+        rows.append({"hypothesis": "H8", "family": "reading", "what": f"the model's effective classes over the observed [{a}]",
+                     "statistic": f"H8 model over observed [{a}]", "estimate": mod / obs if obs else None, "lo": None,
+                     "hi": None, "p": None, "reading": "descriptive", "note": "near 1: the model reproduces it"})
+        for b in arms:
+            key = f"model, {b}'s birth"
+            if b == a or key not in sim[a]:
+                continue
+            gap = sim[b]["observed"]["effective"] - obs
+            closed = (sim[a][key]["effective"]["mean"] - mod) / gap if gap else None
+            rows.append({"hypothesis": "H8", "family": "reading",
+                         "what": f"share of the gap to {b} closed by {b}'s birth rate [{a}]",
+                         "statistic": f"H8 gap closed by swapping births [{a}]", "estimate": closed, "lo": None,
+                         "hi": None, "p": None, "reading": "descriptive", "note": "0 none, 1 all"})
 
 
 def holm(rows: list[dict], family: str, alpha: float = 0.05) -> None:
     """Holm's step-down over the family's hypotheses. A hypothesis read on several rows (H3's two slopes,
-    S2's three parts, H12's two baselines, one per arm) counts once, by its largest p: it passes only if
-    all its parts do."""
+    S2's three parts, a test per arm) counts once, by its largest p: it passes only if all its parts do."""
     fam = [r for r in rows if r["family"] == family and r["p"] is not None]
     if not fam:
         return
@@ -349,14 +450,14 @@ def holm(rows: list[dict], family: str, alpha: float = 0.05) -> None:
         r["holm"], r["holm_threshold"] = decided[r["hypothesis"]]
 
 
-# ---------------------------------------------------------------- simulation and H8, H9
+# ---------------------------------------------------------------- simulation, H8, H9
 
 def simulation(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: int) -> dict:
     rng = np.random.default_rng(seed)
     n = int(settings.get("simulations", 200))
     share = float(settings["horizon_share"])
     names = arms_of(ds)
-    models = {a: parts.build(arms[a], forces_for(ds, arms[a]), share) for a in names if arms.get(a)}
+    models = {a: parts.build(arms[a], CORE, share) for a in names if arms.get(a)}
     out = {}
     for a in names:
         m = models.get(a)
@@ -375,12 +476,12 @@ def simulation(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: i
 
 
 def shape_pull(ds: dict, arms: dict[str, list[Cluster]]) -> dict:
-    """H9: shape's weight in the choice beside the forces, and the likelihood-ratio statistic for adding
-    it (reported both ways; the claim is S2)."""
+    """H9 in the fitting data: shape's weight in the choice beside the core forces, and the
+    likelihood-ratio statistic for adding it (the held-out reading is in the forecasts)."""
     out = {}
     for a, cl in arms.items():
-        base = parts.fit_choice(cl, forces_for(ds, cl))
-        full = parts.fit_choice(cl, forces_for(ds, cl) + SHAPE)
+        base = parts.fit_choice(cl, CORE)
+        full = parts.fit_choice(cl, CORE + SHAPE)
         if base is None or full is None:
             continue
         out[a] = {"forces": base.table(), "forces + shape": full.table(),
@@ -389,31 +490,38 @@ def shape_pull(ds: dict, arms: dict[str, list[Cluster]]) -> dict:
 
 
 def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: int, B: int) -> tuple[dict, dict, dict]:
-    """The forecasts per arm, and the S2 and H12 statistics with their bootstrap draws. The models are
-    fitted once on the training parts; the intervals resample chains (or repositories) over their
+    """The forecasts per arm, and the S2, H12 and H9 statistics with their bootstrap draws. The models
+    are fitted once on the training parts; the intervals resample chains (or repositories) over their
     held-out scores. The best metric is the one best on the whole data, kept fixed in every draw."""
     rng = np.random.default_rng(seed)
     share = float(settings["horizon_share"])
     out, point, draws = {}, {}, {}
+    forces = [f for f in CORE if f != "size"]
     for a, cl in arms.items():
         train = [c.training() for c in cl]
-        specs = forecast.model_specs(forces_for(ds, cl))
+        specs = forecast.model_specs(CORE)
         fits = forecast.fit_training(cl, specs)
         where = forecast.score_where(cl, fits)
-        model = parts.build(train, forces_for(ds, cl), share)
+        model = parts.build(train, forces, share, forcing_terms=forecast.FORCING_B)
         cross = forecast.score_crossing(cl, model, rng, int(settings.get("simulations", 200)) // 4 or 10)
         metric_names = forecast.METRICS + ["metrics"]
         best_where = max((k for k in metric_names if where.get(k) is not None), key=lambda k: where[k], default=None)
         best_auc = max((k for k in forecast.METRICS if cross.get(k) is not None), key=lambda k: cross[k], default=None)
 
+        def gain_share(w: dict, more: str):
+            f, u, x = w.get("forces"), w.get("uniform"), w.get(more)
+            return (x - f) / (f - u) if None not in (f, u, x) and f - u > 0 else None
+
         def stat(w: dict, c: dict) -> dict:
             f = w.get("forces")
+            cf = c.get("forces")
             return {
                 f"S2 forces minus best metric [{a}]": f - w[best_where] if f is not None and best_where and w.get(best_where) is not None else None,
-                f"S2 metrics' gain [{a}]": w["forces + metrics"] - f if f is not None and w.get("forces + metrics") is not None else None,
-                f"S2 AUC forces minus best metric [{a}]": c["forces"] - c[best_auc] if c.get("forces") is not None and best_auc and c.get(best_auc) is not None else None,
-                f"H12 AUC forces minus size [{a}]": c["forces"] - c["size alone"] if c.get("forces") is not None and c.get("size alone") is not None else None,
-                f"H12 AUC forces minus hotspot [{a}]": c["forces"] - c["changes"] if c.get("forces") is not None and c.get("changes") is not None else None,
+                f"S2 metrics' gain share [{a}]": gain_share(w, "forces + metrics"),
+                f"S2 AUC forces minus best metric [{a}]": cf - c[best_auc] if cf is not None and best_auc and c.get(best_auc) is not None else None,
+                f"H12 AUC forces minus size [{a}]": cf - c["size alone"] if cf is not None and c.get("size alone") is not None else None,
+                f"H12 AUC forces minus hotspot [{a}]": cf - c["changes"] if cf is not None and c.get("changes") is not None else None,
+                f"H9 shape gain share [{a}]": gain_share(w, "forces + shape"),
             }
 
         names = [c.name for c in cl]
@@ -430,7 +538,7 @@ def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: in
                   "crossing": cross, "s3": forecast.cross_lag(cl), "best metric (where)": best_where,
                   "best metric (crossing)": best_auc,
                   "forces minus best metric": point.get(f"S2 forces minus best metric [{a}]"),
-                  GAIN: point.get(f"S2 metrics' gain [{a}]"), "margin": settings.get("forecast_margin")}
+                  GAIN: point.get(f"S2 metrics' gain share [{a}]"), "adds_little_share": settings.get("adds_little_share")}
     return out, point, draws
 
 
@@ -457,18 +565,25 @@ def report(ds: dict, out: Path, point: dict, hyp: list[dict], fits: dict, sim: d
     for a, c in counts.items():
         L.append(f"- {a}: {c['clusters']} {'repositories' if ds['kind'] == 'history' else 'chains'}, "
                  f"{c['choices']} class choices of new lines, {c['births']} births, {c['forced']} forced")
-    L += ["", "Settings (open decisions at their working values): " +
-          ", ".join(f"{k} = {v}" for k, v in settings.items()), "", "## Hypotheses", "",
-          "| | What | Estimate | 95% interval | p | Reading |", "|---|---|---|---|---|---|"]
-    for r in hyp:
-        L.append(f"| {r['hypothesis']} | {r['what']} | {fmt(r['estimate'])} | {fmt(r['lo'])} to {fmt(r['hi'])} | "
-                 f"{fmt(r['p'], 3)} | {r['reading']}{' (Holm: ' + r['holm'] + ')' if r.get('holm') else ''} |")
+    L += ["", "Settings (the decisions of PLAN.md §10 at their values): " +
+          ", ".join(f"{k} = {v}" for k, v in settings.items())]
+    titles = {"paper A": "Paper A: tested (Holm over H1, H3, H4)", "paper B": "Paper B: tested (Holm over S2, H12)",
+              "extra forms": "Extra forms: tested (Holm across Runs C and D: `placement_choice.model.family`)",
+              "secondary": "Secondary: read with an interval and a direction", "reading": "Readings: reported, not tested"}
+    for fam, title in titles.items():
+        rs = [r for r in hyp if r["family"] == fam]
+        if not rs:
+            continue
+        L += ["", f"## {title}", "", "| | What | Estimate | 95% interval | p | Reading |", "|---|---|---|---|---|---|"]
+        for r in rs:
+            L.append(f"| {r['hypothesis']} | {r['what']} | {fmt(r['estimate'])} | {fmt(r['lo'])} to {fmt(r['hi'])} | "
+                     f"{fmt(r['p'], 3)} | {r['reading']}{' (Holm: ' + r['holm'] + ')' if r.get('holm') else ''} |")
     L += ["", "## Each arm's parts", ""]
     for a, f in fits.items():
-        L += [f"### {a}", "", f"Birth rate: {fmt(f['birth_rate']['all'])} (additive {fmt(f['birth_rate']['additive'])}, "
-              f"mutative {fmt(f['birth_rate']['mutative'])}).", "", "| Part | Term | Estimate | 95% interval |",
-              "|---|---|---|---|"]
-        for part in ("birth", "choice", "forcing"):
+        L += [f"### {a}", "", f"Birth rate: {fmt(f['birth_rate']['all'])} (units that edit no existing line "
+              f"{fmt(f['birth_rate']['additive'])}, units that do {fmt(f['birth_rate']['mutative'])}).", "",
+              "| Part | Term | Estimate | 95% interval |", "|---|---|---|---|"]
+        for part in ("birth", "choice", "choice, extended", "forcing"):
             for t in f.get(part) or []:
                 L.append(f"| {part} | {t['term']} | {fmt(t['estimate'])} | {fmt(t['lo'])} to {fmt(t['hi'])} |")
         lp = f["loop"]
@@ -502,25 +617,31 @@ def report(ds: dict, out: Path, point: dict, hyp: list[dict], fits: dict, sim: d
             for k, x in sorted(((k, x) for k, x in w.items() if k != "n_choices"), key=lambda kv: -(kv[1] or -1e9)):
                 L.append(f"- {k}: {fmt(x, 3)}")
             L += ["", f"Forces minus the best metric: {fmt(v['forces minus best metric'], 3)}; the metrics' gain over the "
-                  f"forces: {fmt(v[GAIN], 3)} (margin {v['margin']}).", ""]
+                  f"forces as a share of the forces' gain over guessing: {fmt(v[GAIN], 3)} (adds little under "
+                  f"{v['adds_little_share']}).", ""]
             cr = v["crossing"]
             if "note" in cr:
                 L.append(f"Crossing the horizon: {cr['note']}.")
             else:
-                L.append(f"Crossing the horizon (sinew {fmt(cr['horizon'], 1)}): {cr['crossing']} of {cr['classes']} classes "
+                L.append(f"Crossing the horizon (sinew {fmt(cr['horizon'], 1)}): {cr['crossing']} of {cr['classes']} evolving classes "
                          f"crossed; AUC forces {fmt(cr['forces'])}, size alone {fmt(cr['size alone'])}, hotspot "
                          f"{fmt(cr.get('changes'))}; " + ", ".join(f"{k} {fmt(cr.get(k))}" for k in forecast.METRICS
                                                                  if k != "changes"))
             s3 = v["s3"]
             L += ["", f"S3: {s3}", ""]
     L += ["## How some rows are read", "",
-          "- H6 per handler needs the relevance judge (D5): without it those rows are not estimable, and the per-stage "
-          "rows stand beside them.",
-          "- H10's black holes are the receiving classes whose sinew reached the horizon (common to both arms where "
-          "there are two); classes need two or more class choices to have a rate.",
-          "- H14 is read only where each arm averages at least 10 handlers at the end (not petclinic: one endpoint).",
-          "- S2 and H12: the models are fitted once on the training parts; the intervals resample chains or repositories "
-          "over their held-out scores (the fits are not redone in each draw).", ""]
+          "- The core model (mass, size, home by line, sinew) is the same on any code; handlers are not read. The "
+          "extended choice beside it adds the labelled home and problem relevance (D5) where the agent runs give them.",
+          "- Evolving classes received new lines in at least two units. Black holes are evolving classes whose sinew "
+          "reached the horizon, one horizon fitted on every arm (D2). H4 is read by volume (size at the end).",
+          "- Sinew is re-use beyond chance over a class's core members (cores.py); its kinds: gas (no core), single, "
+          "several (two masses in one space), early (too few changes for a core to show).",
+          "- Births by kind: logic classes branch or call out of the class in the first tree after the birth; the "
+          "others are data-only. Big-planet births lie beyond the Tukey fence of the chain's earlier births. Both are "
+          "provisional lines, to be frozen before the tag.",
+          "- S2, H12 and H9: the models are fitted once on the training parts, size left out of the forces (D1); the "
+          "intervals resample chains or repositories over their held-out scores (the fits are not redone in each draw).",
+          "- H8's rows are point readings from the simulation; its intervals are in the simulation table.", ""]
     text = "\n".join(L) + "\n"
     (out / "REPORT.md").write_text(text)
     return text
@@ -552,18 +673,21 @@ def analyse(name: str, B: int | None = None, skip_forecast: bool = False) -> Pat
         point.update(fpoint)
         draws.update(fdraws)
     hyp = hypotheses(ds, point, draws, settings, registered)
+    sim = simulation(ds, arms, settings, seed + 1) if ds["kind"] == "chains" else {}
+    h8_rows(hyp, sim)
     share = float(settings["horizon_share"])
     fits = {}
     for a, cl in arms.items():
         b, c, f = parts.fit_birth(cl), parts.fit_choice(cl, forces_for(ds, cl)), parts.fit_forcing(cl)
+        e = parts.fit_choice(cl, extended_for(ds)) if extended_for(ds) != forces_for(ds) else None
         lp = parts.loop(cl)
-        fits[a] = {"birth": b.table(), "choice": c.table() if c else None, "forcing": f.table() if f else None,
+        fits[a] = {"birth": b.table(), "choice": c.table() if c else None,
+                   "choice, extended": e.table() if e else None, "forcing": f.table() if f else None,
                    "birth_rate": parts.birth_rate(cl), "horizon": parts.horizon(f, cl, share),
                    "loop": {k: v for k, v in lp.items() if not k.startswith("gains")},
                    "choice_n": c.n if c else 0, "forcing_n": f.n if f else 0,
                    "converged": {"birth": b.converged, "choice": c.converged if c else None,
                                  "forcing": f.converged if f else None}}
-    sim = simulation(ds, arms, settings, seed + 1) if ds["kind"] == "chains" else {}
     shp = shape_pull(ds, arms)
     dump = lambda p, x: (out / p).write_text(json.dumps(x, indent=1, default=_json) + "\n")
     dump("point.json", point)

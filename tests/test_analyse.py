@@ -7,7 +7,7 @@ from placement_choice.model import analyse
 from placement_choice.model.data import load_cluster
 from placement_choice.model.synth import Truth, dataset
 
-SETTINGS = {"horizon_share": 0.5, "equivalence_margin": 0.5, "forecast_margin": 0.01, "simulations": 8,
+SETTINGS = {"horizon_share": 0.5, "equivalence_band": [0.8, 1.25], "adds_little_share": 0.1, "simulations": 8,
             "forecast_split": 0.6}
 DS = {"name": "synthetic", "kind": "chains", "role": "exploration",
       "sources": [{"arm": "spring"}, {"arm": "officefloor"}]}
@@ -25,7 +25,27 @@ def test_analysis_runs_and_reads_every_hypothesis(tmp_path):
     draws.update(fdraws)
     rows = analyse.hypotheses(DS, point, draws, SETTINGS, registered=False)
     hs = {r["hypothesis"] for r in rows}
-    assert {"H1", "H2", "H3", "H4", "H5", "H6", "H7", "H10", "H12", "H14", "S1", "S2"} <= hs
+    assert {"H1", "H2", "H3", "H4", "H5", "H7", "H9", "H10", "H12", "S1", "S2", "S3", "D4", "births", "sinew"} <= hs
+    assert not {"H6", "H14"} & hs                               # handlers are not read
+    assert {r["hypothesis"] for r in rows if r["family"] == "paper A"} == {"H1", "H3", "H4"}
+    assert {r["hypothesis"] for r in rows if r["family"] == "paper B"} == {"S2", "H12"}
     assert all(r.get("holm") for r in rows if r["family"] in ("paper A", "paper B") and r["p"] is not None)
+    sim = analyse.simulation(DS, arms, SETTINGS, 4)
+    analyse.h8_rows(rows, sim)
+    assert any(r["statistic"].startswith("H8 gap closed") for r in rows)
     assert fc["spring"]["where"]["forces"] is not None
     assert point["H10 fill ratio [spring]"] is None or np.isfinite(point["H10 fill ratio [spring]"])
+
+
+def test_extra_form_rows(tmp_path):
+    truths = {"noencapsulation": Truth(checkpoints=30, birth={"one": 0.8, "mutative": -0.5, "stage": -1.0}),
+              "spring": Truth(checkpoints=30), "officefloor": Truth(checkpoints=30)}
+    root = dataset(tmp_path, truths, 3, seed=5)
+    arms = {a: [load_cluster(p, a, split=0.6) for p in sorted(root.glob(f"{a}-chain*"))] for a in truths}
+    ds = {**DS, "extra_form": "D", "sources": [{"arm": a} for a in truths]}
+    point = analyse.stats(ds, arms, SETTINGS)
+    draws = analyse.bootstrap(lambda x: analyse.stats(ds, x, SETTINGS), arms, 12, 1)
+    rows = analyse.hypotheses(ds, point, draws, SETTINGS, registered=False)
+    d1 = [r for r in rows if r["hypothesis"] == "D1"]
+    assert len(d1) == 2 and all(r["family"] == "extra forms" for r in d1)
+    assert point["log odds ratio of birth, noencapsulation against spring"] > 0

@@ -38,9 +38,9 @@ BLOG = {
           "What comes next: petclinic again, through the real pipeline."],
     "1": ["The picture: same amount of code per problem in both forms, very different places (S1).",
           "Births: how often each form opens a new class (H1).",
-          "Mass and size pull; sinew forces; the loop (H2, H3, H7).",
+          "Size pulls, as a symptom (H2, a reading); sinew forces; the loop (H3, H7); black holes by volume (H4).",
           "What changed from the exploration and why (the comparison table), and what that means for the plan.",
-          "Petclinic's limit: one endpoint, so the handler readings wait for the ui runs."],
+          "Sinew read from change alone: gas clouds, single cores and several cores (the kinds of class)."],
     "2": ["People's code has no forms to compare: does sinew still force (H11)?",
           "Do the forces forecast where code goes and which classes become black holes, better than shape and "
           "code-quality metrics (S2, H12)?",
