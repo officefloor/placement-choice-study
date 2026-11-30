@@ -43,17 +43,32 @@ note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then ph
 4. **Git:** commit straight to `main`, only when Daniel asks ("commit" means commit, not push or
    tag). Push only when asked. **Never set a registration tag (`plan-v1`) unless Daniel explicitly
    asks**: the tag is the registration and its timing is his. End commit messages with the
-   Co-Authored-By line the session gives.
+   Co-Authored-By line the session gives. (Why: in the predecessor a tag was once set after "add …
+   and commit", and he had not been ready for it; a branch was once made, and he asked for it merged
+   straight back: the history on `main` is the plan's record.) After finishing work, say it is ready
+   to commit, push or tag, and wait.
 5. **Check for running work before editing code or starting anything heavy:**
-   `pgrep -af 'step[0-9]|placement_|analyse.R|Rscript|python -m'`. Daniel often starts long steps
-   himself. The machine has 14 GB: never run two heavy jobs (measurement, bootstrap, R self-test)
-   at once.
+   `pgrep -af 'step[0-9]|placement_|analyse.R|Rscript|python -m'`. Daniel runs the steps himself:
+   do not start step runs; say which command to run next. The machine has 14 GB: never run two heavy
+   jobs (measurement, bootstrap, R self-test) at once. (Why: in the predecessor a running step picked
+   up uncommitted edits, and an R self-test beside a measurement ran the machine out of memory and
+   the measurement had to be redone.) If something is running, say so, and touch only files it does
+   not read (PLAN.md, README, lab notes).
 6. **Explain plainly.** Daniel is not an academic: concrete picture first, jargon second. Keep
    lists of points numbered so he can answer by number. Frame rigour as what makes the evidence
    stronger, not as academic requirements. His goal is structural evidence (dispersion rather than
-   concentration), not agent cost or tokens.
+   concentration), not agent cost, tokens or time. He thinks in physics terms (gravity, mass, sinew,
+   event horizon, black hole) and wants the study defined that way. The git tag is registration
+   enough: formal rigour beyond it (external deposit of the plan) is left to independent
+   replication; do not raise it again. Walk through decisions one at a time, with enough context
+   to answer.
 7. **He created OfficeFloor.** Report results against OfficeFloor as prominently as results for
    it. The plan's H3 predicts *no* difference between the forms; keep it that way unless he changes it.
+8. **Every script shows progress.** Steps print a start banner and their total time; counted work
+   prints n of total, elapsed and time left; a stretch with no count of its own (a Java, R or
+   sampler batch) says when it started and when it should finish, and a line a minute until it
+   ends (`placement_choice/progress.py`). New code keeps to this, so a run never looks hung and its
+   timings show whether a full run is feasible.
 
 ## The steps
 
@@ -101,6 +116,16 @@ In roughly this order, each with tests:
 6. **Parameter recovery:** simulate data from known forces, fit, and check the fit gets them back.
    This is the main proof the model code is right.
 7. **Reports and the lab-note helper,** generated from outputs; `reproduce.sh` per phase.
+
+## The predecessor, closed
+
+placement-gravity-study (`~/placement-gravity-study`, github officefloor/placement-gravity-study) was
+closed on 29 November 2026 (its PLAN.md §9 row 141) after its petclinic replications were read under
+its plan-v1. Its primary test (the ui runs) and its unread open-source samples were handed on unread
+to this study (its runs.yaml puts them on stage `closed`, so no step there reads them); its amendment
+rows 132 to 140 (plan-v1.1) were recorded as never registered. This study's hypotheses came from post
+hoc exploration of its petclinic data, so petclinic is exploration here, never confirmation. Its
+closing lab note was drafted in its `blog/` folder.
 
 ## Where to look in the predecessor (`~/placement-gravity-study`, reference only)
 
