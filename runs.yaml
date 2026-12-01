@@ -259,4 +259,4 @@ model:
 # D5: problem relevance, judged by a model reading only the problem's spec and the class names (no code).
 relevance:
   model: claude-opus-5-5
-  max_tokens: 2000
+  effort: medium        # judged by `claude -p` on CLAUDE_CODE_OAUTH_TOKEN (claude setup-token)
