@@ -32,3 +32,34 @@ tests() {
   "$PY" -m placement_choice.progress run --kind tests --label "tests (a dot per test passed)" -- \
     "$PY" -m pytest -q -p no:cacheprovider tests >&2 || { echo "ERROR: tests fail: $PY -m pytest tests" >&2; exit 1; }
 }
+
+# Code, plan and tests must be committed before a step runs. Generated outputs (results, samples,
+# pins, labnotes; manifest.GENERATED) are ignored: the steps write them, and the manifest records
+# code only. The prompt never commits; Daniel commits (rule 4), then presses Enter to re-check.
+clean_guard() {
+  local dirty answer
+  while :; do
+    dirty=$(git status --porcelain -- . ':(exclude)results' ':(exclude)samples' ':(exclude)pins' ':(exclude)labnotes' || true)
+    if [ -z "$dirty" ]; then return 0; fi
+    {
+      echo "WARNING: code, plan or tests are not committed:"
+      echo "$dirty"
+      echo
+      echo "Generated outputs (results/, samples/, pins/, labnotes/) are not counted."
+      echo "Commit or stash these changes, then press Enter to check again."
+      echo "Type 'skip' to run anyway (the manifests will record dirty), or Ctrl-C to stop."
+    } >&2
+    if [ ! -t 0 ]; then
+      echo "ERROR: no terminal to ask; clean the tree or run the step interactively." >&2
+      exit 1
+    fi
+    answer=""
+    read -r -p "> " answer || exit 1
+    case "${answer,,}" in
+      skip|y|yes) echo "WARNING: continuing with a dirty code tree; the manifests will say dirty." >&2; return 0 ;;
+      "") continue ;;
+      *) echo "Press Enter after committing, or type 'skip'." >&2 ;;
+    esac
+  done
+}
+clean_guard
