@@ -64,12 +64,15 @@ def tools() -> dict:
 
 
 def write(out_dir: Path, step: str, inputs: dict[str, Path] | None = None, seeds: dict | None = None,
-          settings: dict | None = None, extra: dict | None = None) -> Path:
-    """The manifest of ``out_dir``: written last, after every output, so its output hashes are final."""
+          settings: dict | None = None, extra: dict | None = None,
+          known: dict[str, str] | None = None) -> Path:
+    """The manifest of ``out_dir``: written last, after every output, so its output hashes are final.
+    ``known`` (relative name -> SHA-256) saves re-reading an output that was hashed as it was written."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    outputs = {str(p.relative_to(out_dir)): sha256(p) for p in sorted(out_dir.rglob("*"))
-               if p.is_file() and p.name != NAME}
+    known = known or {}
+    outputs = {str(p.relative_to(out_dir)): (known.get(str(p.relative_to(out_dir))) or sha256(p))
+               for p in sorted(out_dir.rglob("*")) if p.is_file() and p.name != NAME}
     doc = {
         "step": step,
         "command": " ".join([Path(sys.executable).name, "-m", *sys.argv]) if sys.argv else "",

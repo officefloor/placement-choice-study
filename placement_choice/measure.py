@@ -119,32 +119,44 @@ def instrument_changes(repo: Path, units: list[Unit], root: str, keep, work: Pat
     """The instrument over every unit's change, with RefactoringMiner's hints. The refactorings are
     streamed once to write the hints and keep only the breakups (small); the pull is left in its
     JSONL for the per-unit pass. Returns ``pull.jsonl`` and the breakup rows."""
-    rows = []
-    for u in units:
-        if u.noop:
-            continue
-        pairs = changed(repo, u.parent, u.commit, root, keep)
-        gitio.materialise_many(repo, u.parent, [o for o, _ in pairs if o], work / u.tag / "before")
-        gitio.materialise_many(repo, u.commit, [n for _, n in pairs if n], work / u.tag / "after")
-        for old, new in pairs:
-            before = str(work / u.tag / "before" / old) if old else "-"
-            after = str(work / u.tag / "after" / new) if new else "-"
-            rows.append(f"{u.tag}\t{new or old}\t{before}\t{after}\t{old or '-'}")
-    (work / "manifest.tsv").write_text("\n".join(rows) + "\n")
+    manifest_path = work / "manifest.tsv"
+    n_rows = 0
+    with manifest_path.open("w") as mf:
+        for u in units:
+            if u.noop:
+                continue
+            pairs = changed(repo, u.parent, u.commit, root, keep)
+            gitio.materialise_many(repo, u.parent, [o for o, _ in pairs if o], work / u.tag / "before")
+            gitio.materialise_many(repo, u.commit, [n for _, n in pairs if n], work / u.tag / "after")
+            for old, new in pairs:
+                before = str(work / u.tag / "before" / old) if old else "-"
+                after = str(work / u.tag / "after" / new) if new else "-"
+                mf.write(f"{u.tag}\t{new or old}\t{before}\t{after}\t{old or '-'}\n")
+                n_rows += 1
+    if not n_rows:
+        manifest_path.write_text("\n")            # the old empty join's blank line
     ref_path = work / "refactorings.jsonl"
     tools.refactorings(repo, [(u.tag, u.commit) for u in units if not u.noop], ref_path)
-    hint_lines, breakups = [], []
-    for _, found in tools.grouped_jsonl(ref_path):
-        for f in found:
-            hint_lines.extend(tools.hints(f))
-            breakups.extend(breakup_rows([f]))
-    if wiring_root:
-        for u in units:
-            if not u.noop:
-                hint_lines += [f"{u.tag}\tinjected\t{t}" for t in sorted(chains.wired_types(repo, u.commit, wiring_root))]
-    (work / "hints.tsv").write_text("\n".join(hint_lines) + "\n")
+    breakups = []
+    hints_path = work / "hints.tsv"
+    n_hints = 0
+    with hints_path.open("w") as hf:
+        for _, found in tools.grouped_jsonl(ref_path):
+            for f in found:
+                for h in tools.hints(f):
+                    hf.write(h + "\n")
+                    n_hints += 1
+                breakups.extend(breakup_rows([f]))
+        if wiring_root:
+            for u in units:
+                if not u.noop:
+                    for t in sorted(chains.wired_types(repo, u.commit, wiring_root)):
+                        hf.write(f"{u.tag}\tinjected\t{t}\n")
+                        n_hints += 1
+        if not n_hints:
+            hf.write("\n")
     pull_path = work / "pull.jsonl"
-    tools.pull(work / "manifest.tsv", work / "hints.tsv", pull_path)
+    tools.pull(manifest_path, hints_path, pull_path)
     return pull_path, breakups
 
 
@@ -280,13 +292,16 @@ class Trees:
 # ---------------------------------------------------------------- shape S1 to S5, per class
 
 _COGNITIVE: dict[str, float] = {}
+_COGNITIVE_LIMIT = 200_000          # a long history must not keep every method body's hash
 
 
 def cognitive(body: str) -> float:
     """Cognitive complexity (Campbell 2018) with the complexity-concentration study's code, cached
-    by the method's text."""
+    by the method's text (bounded: the cache is cleared when it reaches the limit)."""
     h = hashlib.sha1(body.encode()).hexdigest()
     if h not in _COGNITIVE:
+        if len(_COGNITIVE) >= _COGNITIVE_LIMIT:
+            _COGNITIVE.clear()
         from complexity_concentration_study import cognitive as cc
         _COGNITIVE[h] = cc.analyze(body, "java")[0]
     return _COGNITIVE[h]
@@ -502,7 +517,14 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
     class_count = 0
     out.mkdir(parents=True, exist_ok=True)
     classes_file = (out / "classes.csv").open("w", newline="")
-    classes = csv.DictWriter(classes_file, fieldnames=CLASS_FIELDS, lineterminator="\n", extrasaction="ignore")
+    classes_hash = hashlib.sha256()
+
+    class _Hashed:
+        def write(self, s: str) -> int:
+            classes_hash.update(s.encode())
+            return classes_file.write(s)
+
+    classes = csv.DictWriter(_Hashed(), fieldnames=CLASS_FIELDS, lineterminator="\n", extrasaction="ignore")
     classes.writeheader()
 
     def close_class(row: dict) -> None:
@@ -562,6 +584,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
     for o in open_rows.values():                 # classes still in the last tree (or gone since)
         close_class(o)
     classes_file.close()
+    classes_sha256 = classes_hash.hexdigest()
     with phase(label, f"sinew over {len(placements)} placements", items=len(placements), kind="sinew"):
         sinew = sinew_rows(placements, members_lookup(members_spans))
     for u in units:
@@ -575,7 +598,8 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
         "measure_version": MEASURE_VERSION,
         "records": n_records, "hosts": len(placements), "problems": problem_count,
         "problem_examples": problem_examples}, indent=1) + "\n")
-    return {"units": len(units), "placements": len(placements), "class_rows": class_count}
+    return {"units": len(units), "placements": len(placements), "class_rows": class_count,
+            "classes_sha256": classes_sha256}
 
 
 ENCAPSULATION = ("fields", "state_fields", "private_members", "state_links")
@@ -672,9 +696,10 @@ def measure_chain(reg: dict, ds: dict, head: dict, streamed: dict, force: bool =
     counts = measure(repo["path"], units, work, out, root=r["java_src"], keep=keep, full=True,
                      wiring_root=r["wiring_root"], metrics_at=metric_units(units, split, every=int(registry.model(reg).get("metrics_every", 5))))
     shutil.rmtree(work, ignore_errors=True)
+    known = {"classes.csv": counts.pop("classes_sha256", "")}
     manifest.write(out, "measure chain", inputs={}, settings={"java_src": r["java_src"], "wiring_root": r["wiring_root"],
                                                              "forecast_split": split},
-                   extra={"chain": meta, "head": head, "counts": counts})
+                   extra={"chain": meta, "head": head, "counts": counts}, known=known)
     return out
 
 
@@ -792,8 +817,10 @@ def main() -> None:
         old = manifest.read(out)
         if old is None or (old.get("settings") or {}).get("measure_version") != MEASURE_VERSION:
             counts = measure_repo(Path(a.path), out, spec, float(registry.model(reg)["forecast_split"]))
+            known = {"classes.csv": counts.pop("classes_sha256", "")}
             manifest.write(out, "measure history repository", settings={"measure_version": MEASURE_VERSION},
-                           extra={"repository": a.name, "counts": counts, "head": gitio.head(Path(a.path))})
+                           extra={"repository": a.name, "counts": counts, "head": gitio.head(Path(a.path))},
+                           known=known)
     else:
         from . import histories
         for name in a.dataset:

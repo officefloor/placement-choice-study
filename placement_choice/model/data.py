@@ -26,8 +26,10 @@ same on any code). The stream's label is kept as ``labelled`` for H5's labelled 
 from __future__ import annotations
 
 import csv
+import heapq
 import json
 import math
+from array import array
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -151,6 +153,91 @@ def _read(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+#: The class table's numeric columns. path and type are not read: the model keys a class by ``cls``
+#: and no feature uses the file path or type.
+_ROW_FIELDS = ["size", "methods", "largest_share", "s1_long", "s2_stuck", "s3_junctions", "s4_outliers",
+               "s4_max_z", "s5_gini", "cognitive", "calls_out", "calls_in", "fields", "state_fields",
+               "private_members", "state_links", "link_weight", "ck_cbo", "ck_wmc", "ck_rfc",
+               "ck_lcom_star", "ck_tcc", "ck_fanin", "ck_fanout"]
+_PMD = ("", "True", "False")
+
+
+class _ClassTable:
+    """The class intervals, column by column. A long history's classes.csv is hundreds of megabytes and
+    millions of rows; as a list of dictionaries it is several gigabytes. The row is read by a small
+    view (``_Row.get``) only while the class is in the tree."""
+
+    def __init__(self, path: Path):
+        self.cp_from = array("i")
+        self.cp_to = array("i")
+        self.cols = {f: array("d") for f in _ROW_FIELDS}
+        self.pmd_god = bytearray()
+        self.pmd_data = bytearray()
+        self.row_cls: list[str] = []
+        self.by_cls: dict[str, list[int]] = {}
+        self.order: list[int] = []
+        if not path.exists() or path.stat().st_size == 0:
+            return
+        index: dict[str, str] = {}
+        with path.open(newline="") as f:
+            reader = csv.reader(f)
+            header = next(reader)
+            at = {name: i for i, name in enumerate(header)}
+            cls_i, from_i, to_i = at["cls"], at["cp_from"], at["cp_to"]
+            god_i, data_i = at["pmd_god_class"], at["pmd_data_class"]
+            for row in reader:
+                cls = index.setdefault(row[cls_i], row[cls_i])
+                i = len(self.cp_from)
+                self.cp_from.append(int(row[from_i]))
+                self.cp_to.append(int(row[to_i]))
+                self.row_cls.append(cls)
+                self.by_cls.setdefault(cls, []).append(i)
+                for name, col in self.cols.items():
+                    v = row[at[name]]
+                    col.append(float(v) if v else math.nan)
+                g, d = row[god_i], row[data_i]
+                self.pmd_god.append(1 if g == "True" else 2 if g == "False" else 0)
+                self.pmd_data.append(1 if d == "True" else 2 if d == "False" else 0)
+        self.order = sorted(range(len(self.cp_from)), key=self.cp_from.__getitem__)
+        for v in self.by_cls.values():
+            v.sort(key=self.cp_from.__getitem__)
+        self._carry_quality()
+
+    def _carry_quality(self) -> None:
+        """CK and PMD are read on a grid: each class carries its last reading forward (the old
+        ``last_q``)."""
+        for idxs in self.by_cls.values():
+            last = None
+            for i in idxs:
+                if not math.isnan(self.cols["ck_wmc"][i]) or self.pmd_god[i]:
+                    last = {f: (self.pmd_god[i] if f == "pmd_god_class" else
+                                self.pmd_data[i] if f == "pmd_data_class" else self.cols[f][i])
+                            for f in CARRIED}
+                elif last is not None:
+                    for f in CARRIED:
+                        if f == "pmd_god_class":
+                            self.pmd_god[i] = last[f]
+                        elif f == "pmd_data_class":
+                            self.pmd_data[i] = last[f]
+                        else:
+                            self.cols[f][i] = last[f]
+
+
+class _Row:
+    __slots__ = ("t", "i")
+
+    def __init__(self, table: _ClassTable, i: int):
+        self.t, self.i = table, i
+
+    def get(self, k: str, default=None):
+        if k == "pmd_god_class":
+            return _PMD[self.t.pmd_god[self.i]]
+        if k == "pmd_data_class":
+            return _PMD[self.t.pmd_data[self.i]]
+        col = self.t.cols.get(k)
+        return default if col is None else col[self.i]
+
+
 def simple(key: str) -> str:
     return key.rsplit("/", 1)[-1].split(".")[-1]
 
@@ -177,29 +264,12 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
     if not units:
         return None
     placements = _read(d / "placements.csv")
-    class_rows = _read(d / "classes.csv")
+    ct = _ClassTable(d / "classes.csv")
     sinew_rows = _read(d / "sinew.csv")
     last = max(units)
     relevance = relevance or {}
-
-    # CK and PMD are read on a grid of trees: each class carries its last reading forward
-    last_q: dict[str, dict] = {}
-    for r in sorted(class_rows, key=lambda r: int(r["cp_from"])):
-        if r.get("ck_wmc") not in ("", None) or r.get("pmd_god_class") not in ("", None):
-            last_q[r["cls"]] = {k: r.get(k) for k in CARRIED}
-        elif r["cls"] in last_q:
-            r.update(last_q[r["cls"]])
-    # the classes in the tree before each unit, and each class's rows in order
-    tree: dict[int, dict[str, dict]] = {}
-    rows_of: dict[str, list[dict]] = {}
-    for r in class_rows:
-        rows_of.setdefault(r["cls"], []).append(r)
-        for cp in range(int(r["cp_from"]), int(r["cp_to"]) + 1):
-            if cp in units:
-                tree.setdefault(cp, {})[r["cls"]] = r
-    for v in rows_of.values():
-        v.sort(key=lambda r: int(r["cp_from"]))
-    size_end = {k: _num(v[-1]["size"]) for k, v in rows_of.items()}
+    rows_of = ct.by_cls
+    size_end = {k: _num(ct.cols["size"][v[-1]]) for k, v in rows_of.items()}
     # sinew after each unit that changed a class, and changes
     sinew_at: dict[str, list[tuple[int, int]]] = {}
     changes_at: dict[str, list[tuple[int, int]]] = {}
@@ -235,14 +305,32 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
     edits_at: dict[int, dict[str, int]] = {}
     births: dict[str, dict] = {}
     methods: list[tuple[str, bool]] = []
-    first_cp = None
+    start_cp = live[0] if live else min(units)
+    start_sizes = None
+    order = ct.order
+    at = 0
+    active: dict[str, _Row] = {}
+    ends: list[tuple[int, str, int]] = []
     for cp in sorted(by_cp):
+        while at < len(order) and ct.cp_from[order[at]] <= cp:
+            i = order[at]
+            cls = ct.row_cls[i]
+            active[cls] = _Row(ct, i)
+            heapq.heappush(ends, (ct.cp_to[i], cls, i))
+            at += 1
+        while ends and ends[0][0] < cp:
+            _, cls, i = heapq.heappop(ends)
+            r = active.get(cls)
+            if r is not None and r.i == i:
+                del active[cls]
+        cands = active
+        if cp == start_cp:
+            start_sizes = {n: _num(r.get("size")) for n, r in active.items()}
         rows = by_cp[cp]
         u = units.get(cp, {})
         labelled = u.get("type") == "mutative"
         mutates = [int(m) for m in str(u.get("mutates") or "").split()]
         problem = u.get("problem") or u.get("label") or ""
-        cands = tree.get(cp, {})
         home_label: dict[str, int] = {}
         for m in mutates:
             for c, k in placed_by.get(m, {}).items():
@@ -263,13 +351,11 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
                 c["lines"] += int(_num(p["added"]) - _num(p["moved"]))
                 methods.append((f"{p['cls']}#{p.get('signature', '')}", _bool(p.get("host_new"))))
         added[cp] = sum(c["lines"] for c in chosen.values())
-        if chosen and first_cp is None:
-            first_cp = cp
         names = sorted(cands)
         rel = relevance.get(problem, set())
         base = {
             "mass": np.array([mass.get(n, 0) for n in names], float),
-            "size": np.array([_num(cands[n]["size"]) for n in names]),
+            "size": np.array([_num(cands[n].get("size")) for n in names]),
             "home": np.array([home.get(n, 0) for n in names], float),
             "sinew": np.array([as_of(sinew_at, n, cp - lag) for n in names], float),
             "home_label": np.array([home_label.get(n, 0) if labelled else 0 for n in names], float),
@@ -293,9 +379,11 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
         for c, info in sorted(chosen.items()):
             born = c not in cands
             if born and c not in births:
-                after = next((r for r in rows_of.get(c, []) if int(r["cp_from"]) > cp), None)
-                births[c] = {"cp": cp, "size": _num(after["size"]) if after else float(info["lines"]),
-                             "logic": bool(after) and (_num(after.get("cognitive")) > 0 or _num(after.get("calls_out")) > 0)}
+                after = next((i for i in rows_of.get(c, []) if ct.cp_from[i] > cp), None)
+                births[c] = {"cp": cp,
+                             "size": _num(ct.cols["size"][after]) if after is not None else float(info["lines"]),
+                             "logic": after is not None and (_num(ct.cols["cognitive"][after]) > 0
+                                                              or _num(ct.cols["calls_out"][after]) > 0)}
             choices.append(Choice(
                 cluster=str(d), arm=arm, cp=cp, stage=cp / last, mutative=mutative, problem=problem, cls=c,
                 born=born, forced=info["forced"], dsinew=gained.get((cp, c), 0), lines=info["lines"],
@@ -308,12 +396,18 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
         for p in rows:
             if _bool(p["placed"]):
                 pb[p["cls"]] = pb.get(p["cls"], 0) + 1
-    start_cp = first_cp or min(units)
-    start = {n: {"size": _num(r["size"])} for n, r in tree.get(start_cp, {}).items()}
+    if start_sizes is None:
+        start_sizes = {}
+        for i in order:
+            if ct.cp_from[i] > start_cp:
+                break
+            if ct.cp_to[i] >= start_cp:
+                start_sizes[ct.row_cls[i]] = _num(ct.cols["size"][i])
+    start = {n: {"size": s} for n, s in start_sizes.items()}
     sinew_end = {c: s[-1][1] for c, s in sinew_at.items()}
-    series: dict[str, list[tuple[int, float, float]]] = {}
-    for r in sorted(class_rows, key=lambda r: int(r["cp_from"])):
-        series.setdefault(r["cls"], []).append((int(r["cp_from"]), _num(r.get("fields")), _num(r.get("link_weight"))))
+    series: dict[str, list[tuple[int, float, float]]] = {
+        cls: [(ct.cp_from[i], _num(ct.cols["fields"][i]), _num(ct.cols["link_weight"][i])) for i in idxs]
+        for cls, idxs in rows_of.items()}
     touched = {cp: {p["cls"] for p in rows} for cp, rows in by_cp.items()}
     breakups = None
     if (d / "breakups.csv").exists():
@@ -327,9 +421,10 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
     uses: dict[str, list[set]] = {}
     for (cp, k), got in sorted(bound.items()):
         uses.setdefault(k, []).append(got)
-    members = {k: int(_num(v[-1].get("methods")) + _num(v[-1].get("fields"))) for k, v in rows_of.items()}
-    god_end = {k: _bool(v[-1]["pmd_god_class"]) for k, v in rows_of.items()
-               if str(v[-1].get("pmd_god_class")) in ("True", "False")}
+    members = {k: int(_num(ct.cols["methods"][v[-1]]) + _num(ct.cols["fields"][v[-1]]))
+               for k, v in rows_of.items()}
+    god_end = {k: _PMD[ct.pmd_god[v[-1]]] == "True" for k, v in rows_of.items()
+               if _PMD[ct.pmd_god[v[-1]]] in ("True", "False")}
     return Cluster(str(d), arm, last, choices, sinew_end, sinew_at, start, added, units, split_cp=split_cp,
                    snapshot=snapshot, series=series, edits_at=edits_at, size_end=size_end, kind_end=kind_end,
                    births=births, methods=methods, touched=touched, breakups=breakups, god_end=god_end,
