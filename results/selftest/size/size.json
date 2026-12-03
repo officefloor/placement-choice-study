@@ -1,0 +1,30 @@
+{
+ "worlds": {
+  "no force": {
+   "H1": 0.07,
+   "H3 slope, first arm": 0.07,
+   "H3 slope, both arms": 0.0,
+   "H3 one law": 0.0,
+   "H4": 0.0,
+   "slope with the classes pooled, first arm": 0.23
+  },
+  "the band's edge": {
+   "H1": 0.08,
+   "H3 slope, first arm": 1.0,
+   "H3 slope, both arms": 1.0,
+   "H3 one law": 0.0,
+   "H4": 0.01,
+   "slope with the classes pooled, first arm": 1.0
+  }
+ },
+ "replications": 100,
+ "bootstrap": 200,
+ "chains": 10,
+ "seed": 20261130,
+ "band": [
+  0.8,
+  1.25
+ ],
+ "trait_sd": 1.5,
+ "all_pass": true
+}

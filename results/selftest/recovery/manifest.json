@@ -1,9 +1,9 @@
 {
  "step": "parameter recovery",
  "command": "python -m /home/daniel/placement-choice-study/placement_choice/model/recovery.py --replications 100",
- "date": "2026-11-29T16:25:00+00:00",
+ "date": "2026-12-01T01:33:30+00:00",
  "study": {
-  "commit": "847c9d4b5615c2785120b1e6df2cb5084e97b9e3",
+  "commit": "e68b0f7706b6260631f4cf73b0b7870fe148ece2",
   "dirty": true,
   "tags": []
  },
@@ -27,7 +27,7 @@
  },
  "inputs": {},
  "outputs": {
-  "RECOVERY.md": "f9a4bb51c13e5f34563dac5573ef932ec30ac743e9582f7486bc4e8186f1ce6f",
-  "recovery.json": "d34c6354dd5c6ed6155e6cd93562f55b86b81e92f71c168251a72d9155cf855e"
+  "RECOVERY.md": "7cf12f83192cb759901a4e4039b6d8c7906e8fa42ef653b8144785c5bcc12073",
+  "recovery.json": "ace4d77f7054f24ac902c881df7b6b27e9fae632f7f31f8bdc784cb4209196d1"
  }
 }

@@ -1,14 +1,15 @@
 # Brief for lab note 0: building the pipeline
 
-Generated 2026-11-30 by `python -m placement_choice.brief 0` at commit 847c9d4b5 (uncommitted changes!). Regenerated each time; quote only numbers below, and name the file each came from.
+Generated 2026-12-01 by `python -m placement_choice.brief 0` at commit e68b0f770 (uncommitted changes!). Regenerated each time; quote only numbers below, and name the file each came from.
 
 ## 1. What was run
 
 | Output | Step | Date | Commit | Clean | Seeds |
 |---|---|---|---|---|---|
-| `results/selftest/crosscheck` | R cross-check | 2026-11-29T16:25 | 847c9d4b5 | no | {"synthetic": 7} |
-| `results/selftest` | selftest | 2026-11-29T16:25 | 847c9d4b5 | no | {} |
-| `results/selftest/recovery` | parameter recovery | 2026-11-29T16:25 | 847c9d4b5 | no | {"recovery": 20261129} |
+| `results/selftest/crosscheck` | R cross-check | 2026-12-01T02:14 | e68b0f770 | no | {"synthetic": 7} |
+| `results/selftest` | selftest | 2026-12-01T02:14 | e68b0f770 | no | {} |
+| `results/selftest/recovery` | parameter recovery | 2026-12-01T01:33 | e68b0f770 | no | {"recovery": 20261129} |
+| `results/selftest/size` | the tests where there is nothing to find | 2026-12-01T02:14 | e68b0f770 | no | {"size": 20261130} |
 
 ## 2. What was found (generated tables to quote)
 
@@ -19,8 +20,19 @@ Source: `results/selftest/TESTS.md`
 #### Tests
 
 ```
-.......................                                                  [100%]
-23 passed in 10.43s
+.[09:18:46] tests (a dot per test passed): tests: still running, 1m00s elapsed, about 2m12s left (~09:20)
+................................                                        [100%]
+=============================== warnings summary ===============================
+tests/test_analyse.py::test_analysis_runs_and_reads_every_hypothesis
+  /home/daniel/placement-choice-study/placement_choice/model/fitting.py:221: RuntimeWarning: overflow encountered in exp
+    pr = 1 / (1 + np.exp(-z))
+
+tests/test_analyse.py::test_analysis_runs_and_reads_every_hypothesis
+  /home/daniel/placement-choice-study/placement_choice/model/fitting.py:228: RuntimeWarning: overflow encountered in exp
+    pr = 1 / (1 + np.exp(-(X @ beta)))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 2 warnings in 167.78s (0:02:47)
 ```
 
 ### Parameter recovery
@@ -33,24 +45,51 @@ Source: `results/selftest/recovery/RECOVERY.md`
 
 | Parameter | True | Mean estimate | Bias | SD of estimates | Mean SE | Coverage | Pass |
 |---|---|---|---|---|---|---|---|
-| birth.one | -1.0 | -0.998 | 0.002 | 0.125 | 0.124 | 0.980 | yes |
-| birth.mutative | -0.5 | -0.500 | -0.000 | 0.153 | 0.179 | 0.980 | yes |
-| birth.stage | -1.0 | -1.033 | -0.033 | 0.234 | 0.233 | 0.970 | yes |
-| choice.mass | 1.5 | 1.501 | 0.001 | 0.069 | 0.069 | 0.960 | yes |
-| choice.size | 0.5 | 0.500 | 0.000 | 0.060 | 0.056 | 0.950 | yes |
-| choice.handler | 0.8 | 0.815 | 0.015 | 0.098 | 0.089 | 0.930 | yes |
-| choice.home | 0.7 | 0.673 | -0.027 | 0.195 | 0.175 | 0.940 | yes |
-| choice.sinew | -0.3 | -0.309 | -0.009 | 0.073 | 0.064 | 0.910 | yes |
-| forcing.one | -2.0 | -2.210 | -0.210 | 0.536 | 0.525 | 0.940 | yes |
-| forcing.sinew | 1.0 | 1.007 | 0.007 | 0.127 | 0.126 | 0.950 | yes |
-| forcing.mass | -0.3 | -0.337 | -0.037 | 0.146 | 0.155 | 0.970 | yes |
-| forcing.size | 0.0 | 0.056 | 0.056 | 0.148 | 0.148 | 0.930 | yes |
-| forcing.mutative | 0.3 | 0.288 | -0.012 | 0.173 | 0.157 | 0.940 | yes |
-| forcing.stage | 0.5 | 0.518 | 0.018 | 0.315 | 0.344 | 0.950 | yes |
-| loop.gain_forced | 1.0 | 1.000 | 0.000 | 0.061 | – | – | yes |
-| loop.gain_chosen | 0.1 | 0.101 | 0.001 | 0.010 | – | – | yes |
+| birth.one | -1.0 | -0.991 | 0.009 | 0.144 | 0.132 | 0.940 | yes |
+| birth.mutative | -0.5 | -0.504 | -0.004 | 0.146 | 0.152 | 0.960 | yes |
+| birth.stage | -1.0 | -1.046 | -0.046 | 0.252 | 0.243 | 0.930 | yes |
+| choice.mass | 1.5 | 1.491 | -0.009 | 0.068 | 0.064 | 0.890 | yes |
+| choice.size | 0.5 | 0.505 | 0.005 | 0.061 | 0.055 | 0.950 | yes |
+| choice.home | 0.7 | 0.725 | 0.025 | 0.144 | 0.159 | 0.950 | yes |
+| choice.sinew | -0.3 | -0.307 | -0.007 | 0.047 | 0.041 | 0.920 | yes |
+| forcing.one | -2.0 | -2.027 | -0.027 | 0.627 | 0.561 | 0.950 | yes |
+| forcing.sinew | 0.6 | 0.592 | -0.008 | 0.095 | 0.093 | 0.950 | yes |
+| forcing.mass | -0.3 | -0.305 | -0.005 | 0.159 | 0.161 | 0.940 | yes |
+| forcing.size | 0.0 | 0.005 | 0.005 | 0.175 | 0.155 | 0.910 | yes |
+| forcing.mutative | 0.3 | 0.303 | 0.003 | 0.161 | 0.164 | 0.980 | yes |
+| forcing.stage | 0.5 | 0.497 | -0.003 | 0.356 | 0.378 | 0.960 | yes |
+| loop.forced_minus_chosen | above 0 | 0.601 | – | 0.235 | – | – | yes |
+
+The loop has no true value (sinew is read by the measurement from the members bound): it passes when the mean is above 0 and at least 80% of replications are.
 
 All pass: **yes**.
+
+### The tests where there is nothing to find
+
+Source: `results/selftest/size/SIZE.md`
+
+#### The tests, where there is nothing to find
+
+100 synthetic data sets a world, 10 chains an arm, both arms from the same forces; each test read from 200 bootstrap draws, as paper A reads it. A test fails the check when it passes in more than 10% of the data sets. Generated by `python -m placement_choice.model.size`.
+
+| World | Test | Should pass in about | Passed in | Check |
+|---|---|---|---|---|
+| no force | H1 | 2.5% | 7.0% | ok |
+| no force | H3 slope, first arm | 2.5% | 7.0% | ok |
+| no force | H3 slope, both arms | 2.5% | 0.0% | ok |
+| no force | H3 one law | – | 0.0% | shown beside |
+| no force | H4 | 2.5% | 0.0% | ok |
+| no force | slope with the classes pooled, first arm | – | 23.0% | shown beside |
+| the band's edge | H1 | – | 8.0% | shown beside |
+| the band's edge | H3 slope, first arm | – | 100.0% | shown beside |
+| the band's edge | H3 slope, both arms | – | 100.0% | shown beside |
+| the band's edge | H3 one law | 5.0% | 0.0% | ok |
+| the band's edge | H4 | – | 1.0% | shown beside |
+| the band's edge | slope with the classes pooled, first arm | – | 100.0% | shown beside |
+
+No force: sinew does not raise forcing, and each class has a lasting leaning of its own to be forced (SD 1.5 on the logit). The band's edge: the first arm's slope at 0.8 of the second's. Rows marked "shown beside" are not judged: the pooled slope is the test H3 no longer uses, and a test in a world where its hypothesis is true is not a false pass.
+
+All ok: **yes**.
 
 ### R cross-check
 
@@ -60,13 +99,12 @@ Source: `results/selftest/crosscheck/CROSSCHECK.md`
 
 | Feature | Python | survival::clogit | mclogit | SE Python | SE survival |
 |---|---|---|---|---|---|
-| mass | 1.513568 | 1.513568 | 1.513568 | 0.165158 | 0.165158 |
-| size | 0.405348 | 0.405348 | 0.405348 | 0.140079 | 0.140079 |
-| handler | 0.877242 | 0.877242 | 0.877242 | 0.206883 | 0.206883 |
-| home | 1.115013 | 1.115013 | 1.115013 | 0.532417 | 0.532417 |
-| sinew | -0.605102 | -0.605102 | -0.605102 | 0.162942 | 0.162942 |
+| mass | 1.397081 | 1.397081 | 1.397081 | 0.161326 | 0.161326 |
+| size | 0.415097 | 0.415097 | 0.415097 | 0.137825 | 0.137825 |
+| home | 1.330063 | 1.330063 | 1.330063 | 0.472059 | 0.472059 |
+| sinew | -0.369249 | -0.369249 | -0.369249 | 0.122586 | 0.122586 |
 
-Largest difference: estimates 6.68e-09 (tolerance 0.0001), errors 6.03e-13 (tolerance 0.001). Pass: **yes**.
+Largest difference: estimates 4.02e-09 (tolerance 0.0001), errors 1.95e-10 (tolerance 0.001). Pass: **yes**.
 
 ## 3. Settings of the open decisions in these runs
 
@@ -74,9 +112,9 @@ Largest difference: estimates 6.68e-09 (tolerance 0.0001), errors 6.03e-13 (tole
 unit: class
 sinew_lag: 1
 horizon_share: 0.5
-equivalence_margin: 0.5
+equivalence_band: [0.8, 1.25]
 forecast_split: 0.6
-forecast_margin: 0.01
+adds_little_share: 0.1
 metrics_every: 5
 new_lines_rule: new_lines
 alt_sample: 50
@@ -90,17 +128,17 @@ simulations: 200
 
 | Decision | Notes |
 |---|---|
-| **D1** | Size is a force (mass of code), not shape | Without the rule S2 can be won or lost by labelling |
-| **D2** | The event horizon | Half forced? At what sinew? Exploration: 3 to 9 members |
+| **D1** | Size: force, shape or symptom | **Decided (§11 row 7):** size is a **symptom**, the necessary condition for a black hole that grows with whatever lies under it. Size is **a reading, never a confirmatory test** in paper B: it is not among the forces, not among the shape metrics, and no hypothesis passes or fails by it. Size alone is reported beside every forecast, so a reader can side with size; where size does not follow the cause, that supports the forces. Whether size tracks the forces, or lags behind them, is reported (S3) |
+| **D2** | The event horizon | **Decided (§11 row 7):** the sinew at which half of the new code arriving is forced, from the forcing model fitted on both forms together: one horizon, one ruler for both |
 | **D3** | The exploratory open-source set | **Decided (§11 row 5):** a fresh draw, `open-source-explore`, seed 20261129, the confirming set's criteria. `open-source-human` stays locked and unused. Any overlap is dropped from the confirming sets when they are read |
-| **D4** | The unit of choice | Class per checkpoint (as explored), or host; the method level beside it |
+| **D4** | The unit of choice | **Decided (§11 row 7):** the class per checkpoint is the unit every hypothesis is tested on; the method level (which method receives new lines) is reported beside it, not tested. The method-level reading is still to build |
 | **D5** | Problem relevance | **Decided (§11 row 5):** an LLM judge (`claude-opus-5-5`, runs.yaml `relevance:`) reads only the problem's spec and the class names, never the code; each judgement cached by its prompt. Histories have no spec and are read without it |
-| **D6** | The lag of sinew | k checkpoints (ui) and k commits or days (histories) |
-| **D7** | H3's equivalence margin | How different the slopes can be and still be one law; power at the ui design |
-| **D8** | S2's score and margin | e.g. held-out log-likelihood and horizon AUC; "adds little" fixed in advance |
-| **D9** | Whether mass enters H2 | Size was consistent in exploration, mass was not |
-| **D10** | Whether S2 or H12 also enters paper A's family | Currently paper B's |
-| **D11** | Exploratory agent data with many endpoints | Petclinic has one endpoint and ui-primary is locked, so agent code with many handlers is first seen at confirmation. With handlers left out of the histories, the only option is a ui development chain outside the ten read, if the harness has one; otherwise the handler hypotheses (H6, H14) stay secondary and are first seen at confirmation |
+| **D6** | The lag of sinew | **Decided (§11 row 7):** one unit (a checkpoint, or a commit as merged). With sinew redefined as re-use beyond chance, a single change cannot make sinew, so a longer lag is not needed |
+| **D7** | H3's equivalence margin | **Open again (§11 row 17).** A band on the ratio of the two forms' sinew slopes (read without dividing, row 10). The band is no longer chosen by power. It is to be set from what would matter: how far the event horizon may differ between the forms before they are called different (the author leans to this), worked back to a band on the slope. The author sets the tolerance after phase 1 shows where the horizon sits; 0.8 to 1.25 is the working value until then. Power at the band is reported by step 11 as a fact about the design; if it is under 80%, the paper says H3's "one law" part is underpowered. Never from locked data |
+| **D8** | S2's score and margin | **Decided (§11 row 7):** fitted on the first 60% of each chain or history, scored on the rest with everything frozen at the cut. Where code goes: mean held-out log probability per choice; crossing the horizon: AUC over evolving classes. "Adds little": the metrics add less than 10% of the forces' own gain over blind guessing (uniform), so it means the same in small and large codebases |
+| **D9** | Whether mass enters H2 | **Decided (§11 row 7):** no. H2 is read on size alone; mass stays in the model and is reported as a secondary reading |
+| **D10** | Whether S2 or H12 also enters paper A's family | **Decided (§11 row 7):** no. Paper A is about the physics; paper B sets the forces against the literature's shape and quality measures, the ui forecast among its data sets. No result counts in both |
+| **D11** | Exploratory agent data with many endpoints | **Moot (§11 row 7):** handlers are removed from the study, and with them H6 and H14 |
 
 ## 5. The note's headings (labnotes/README.md), with prompts
 

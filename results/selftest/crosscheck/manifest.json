@@ -1,9 +1,9 @@
 {
  "step": "R cross-check",
  "command": "python -m /home/daniel/placement-choice-study/placement_choice/model/crosscheck.py",
- "date": "2026-11-29T16:25:02+00:00",
+ "date": "2026-12-01T02:14:36+00:00",
  "study": {
-  "commit": "847c9d4b5615c2785120b1e6df2cb5084e97b9e3",
+  "commit": "e68b0f7706b6260631f4cf73b0b7870fe148ece2",
   "dirty": true,
   "tags": []
  },
@@ -23,10 +23,10 @@
  "settings": {},
  "inputs": {},
  "outputs": {
-  "CROSSCHECK.md": "3e7274e3c580270b86b67f69e2b4c56950acff9b38b5ed85bdaba4582690b8ce",
-  "crosscheck.json": "46a28f3437829d607d4a63fb328c33658fe07a03c58342ab75dc68900f74d7f5",
-  "data.csv": "9a252e26d7dc885b6abbbee06f58123f1b1325535ea093ef2a87d0a8c18e5c1b",
-  "r.json": "6ff697c6292103e3880622598b8743d33e14631451b2bc5d34215ec5349e3d08"
+  "CROSSCHECK.md": "bb414ab343ed4eb170aa05a3d822cfc3588e3a68e9284c96c37c08c77d4ea82d",
+  "crosscheck.json": "f1da7a0eedc465ecd932af3bcb3fe6db323c94a707573ca502ded91fbcd964b8",
+  "data.csv": "4f100b6a23f86469a45803e659b1b3a6cc67492ce254b65a0334665ee60371a7",
+  "r.json": "894dc3f289e1218e3a84bd61baf8c98c6886a1341c9376f3f19f6c1d1ff79b24"
  },
  "R": {
   "R": "R version 4.5.2 (2025-10-31)",

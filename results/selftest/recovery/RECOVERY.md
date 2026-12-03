@@ -4,21 +4,21 @@
 
 | Parameter | True | Mean estimate | Bias | SD of estimates | Mean SE | Coverage | Pass |
 |---|---|---|---|---|---|---|---|
-| birth.one | -1.0 | -0.998 | 0.002 | 0.125 | 0.124 | 0.980 | yes |
-| birth.mutative | -0.5 | -0.500 | -0.000 | 0.153 | 0.179 | 0.980 | yes |
-| birth.stage | -1.0 | -1.033 | -0.033 | 0.234 | 0.233 | 0.970 | yes |
-| choice.mass | 1.5 | 1.501 | 0.001 | 0.069 | 0.069 | 0.960 | yes |
-| choice.size | 0.5 | 0.500 | 0.000 | 0.060 | 0.056 | 0.950 | yes |
-| choice.handler | 0.8 | 0.815 | 0.015 | 0.098 | 0.089 | 0.930 | yes |
-| choice.home | 0.7 | 0.673 | -0.027 | 0.195 | 0.175 | 0.940 | yes |
-| choice.sinew | -0.3 | -0.309 | -0.009 | 0.073 | 0.064 | 0.910 | yes |
-| forcing.one | -2.0 | -2.210 | -0.210 | 0.536 | 0.525 | 0.940 | yes |
-| forcing.sinew | 1.0 | 1.007 | 0.007 | 0.127 | 0.126 | 0.950 | yes |
-| forcing.mass | -0.3 | -0.337 | -0.037 | 0.146 | 0.155 | 0.970 | yes |
-| forcing.size | 0.0 | 0.056 | 0.056 | 0.148 | 0.148 | 0.930 | yes |
-| forcing.mutative | 0.3 | 0.288 | -0.012 | 0.173 | 0.157 | 0.940 | yes |
-| forcing.stage | 0.5 | 0.518 | 0.018 | 0.315 | 0.344 | 0.950 | yes |
-| loop.gain_forced | 1.0 | 1.000 | 0.000 | 0.061 | – | – | yes |
-| loop.gain_chosen | 0.1 | 0.101 | 0.001 | 0.010 | – | – | yes |
+| birth.one | -1.0 | -0.991 | 0.009 | 0.144 | 0.132 | 0.940 | yes |
+| birth.mutative | -0.5 | -0.504 | -0.004 | 0.146 | 0.152 | 0.960 | yes |
+| birth.stage | -1.0 | -1.046 | -0.046 | 0.252 | 0.243 | 0.930 | yes |
+| choice.mass | 1.5 | 1.491 | -0.009 | 0.068 | 0.064 | 0.890 | yes |
+| choice.size | 0.5 | 0.505 | 0.005 | 0.061 | 0.055 | 0.950 | yes |
+| choice.home | 0.7 | 0.725 | 0.025 | 0.144 | 0.159 | 0.950 | yes |
+| choice.sinew | -0.3 | -0.307 | -0.007 | 0.047 | 0.041 | 0.920 | yes |
+| forcing.one | -2.0 | -2.027 | -0.027 | 0.627 | 0.561 | 0.950 | yes |
+| forcing.sinew | 0.6 | 0.592 | -0.008 | 0.095 | 0.093 | 0.950 | yes |
+| forcing.mass | -0.3 | -0.305 | -0.005 | 0.159 | 0.161 | 0.940 | yes |
+| forcing.size | 0.0 | 0.005 | 0.005 | 0.175 | 0.155 | 0.910 | yes |
+| forcing.mutative | 0.3 | 0.303 | 0.003 | 0.161 | 0.164 | 0.980 | yes |
+| forcing.stage | 0.5 | 0.497 | -0.003 | 0.356 | 0.378 | 0.960 | yes |
+| loop.forced_minus_chosen | above 0 | 0.601 | – | 0.235 | – | – | yes |
+
+The loop has no true value (sinew is read by the measurement from the members bound): it passes when the mean is above 0 and at least 80% of replications are.
 
 All pass: **yes**.

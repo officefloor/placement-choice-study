@@ -1,0 +1,2355 @@
+{
+ "officefloor": {
+  "where": {
+   "forces": -3.261441385081967,
+   "size alone": -4.016566901684541,
+   "s1_long": -5.054267477609999,
+   "s2_stuck": -5.048045168504897,
+   "s3_junctions": -4.683428046517001,
+   "s4_outliers": -3.869402795597391,
+   "s5_gini": -4.657740780690824,
+   "ck_cbo": -4.926708172392701,
+   "ck_wmc": -3.6175876966219778,
+   "ck_rfc": -3.9348064006616963,
+   "ck_lcom_star": -3.8536718328842694,
+   "ck_tcc": -5.048996683144705,
+   "pmd_god_class": -5.048996683144705,
+   "calls_in": -3.9436342058071023,
+   "calls_out": -4.593408304252709,
+   "changes": -3.1711851091587966,
+   "metrics": -3.0467560814161487,
+   "forces + metrics": -3.3565648882688586,
+   "forces + shape": -3.411709032707868,
+   "mass alone": -3.2380677412930985,
+   "changes + sinew": -3.1711851091587966,
+   "uniform": -5.048996683144705,
+   "n_choices": 170
+  },
+  "where_per_cluster": {
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/officefloor-chain0": {
+    "forces": [
+     -74.81335823290092,
+     27
+    ],
+    "size alone": [
+     -101.63659064512034,
+     27
+    ],
+    "s1_long": [
+     -135.66891357366555,
+     27
+    ],
+    "s2_stuck": [
+     -135.82182387759573,
+     27
+    ],
+    "s3_junctions": [
+     -123.56343408203884,
+     27
+    ],
+    "s4_outliers": [
+     -96.61548377308439,
+     27
+    ],
+    "s5_gini": [
+     -111.65014772974195,
+     27
+    ],
+    "ck_cbo": [
+     -132.81849801612944,
+     27
+    ],
+    "ck_wmc": [
+     -99.94830741163558,
+     27
+    ],
+    "ck_rfc": [
+     -102.57631055327303,
+     27
+    ],
+    "ck_lcom_star": [
+     -96.54850487423063,
+     27
+    ],
+    "ck_tcc": [
+     -135.82182387759573,
+     27
+    ],
+    "pmd_god_class": [
+     -135.82182387759573,
+     27
+    ],
+    "calls_in": [
+     -103.69012184174079,
+     27
+    ],
+    "calls_out": [
+     -119.39722018535666,
+     27
+    ],
+    "changes": [
+     -74.60535298395257,
+     27
+    ],
+    "metrics": [
+     -81.99453412199695,
+     27
+    ],
+    "forces + metrics": [
+     -81.59750960527148,
+     27
+    ],
+    "forces + shape": [
+     -86.94044276790694,
+     27
+    ],
+    "mass alone": [
+     -73.67427565864342,
+     27
+    ],
+    "changes + sinew": [
+     -74.60535298395257,
+     27
+    ],
+    "uniform": [
+     -135.82182387759573,
+     27
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/officefloor-chain1": {
+    "forces": [
+     -50.26417213173602,
+     13
+    ],
+    "size alone": [
+     -54.12630233955976,
+     13
+    ],
+    "s1_long": [
+     -66.50348554182962,
+     13
+    ],
+    "s2_stuck": [
+     -66.29826356171458,
+     13
+    ],
+    "s3_junctions": [
+     -60.291514167434364,
+     13
+    ],
+    "s4_outliers": [
+     -51.895051828345636,
+     13
+    ],
+    "s5_gini": [
+     -64.04823069367481,
+     13
+    ],
+    "ck_cbo": [
+     -62.25427410427474,
+     13
+    ],
+    "ck_wmc": [
+     -45.942979875337244,
+     13
+    ],
+    "ck_rfc": [
+     -51.78272821749332,
+     13
+    ],
+    "ck_lcom_star": [
+     -59.306855628446684,
+     13
+    ],
+    "ck_tcc": [
+     -66.29826356171458,
+     13
+    ],
+    "pmd_god_class": [
+     -66.29826356171458,
+     13
+    ],
+    "calls_in": [
+     -50.31362051921196,
+     13
+    ],
+    "calls_out": [
+     -59.22424032516507,
+     13
+    ],
+    "changes": [
+     -49.496817253968906,
+     13
+    ],
+    "metrics": [
+     -43.968651541052495,
+     13
+    ],
+    "forces + metrics": [
+     -60.35317587750592,
+     13
+    ],
+    "forces + shape": [
+     -49.734465400819964,
+     13
+    ],
+    "mass alone": [
+     -52.98662143641796,
+     13
+    ],
+    "changes + sinew": [
+     -49.496817253968906,
+     13
+    ],
+    "uniform": [
+     -66.29826356171458,
+     13
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/officefloor-chain2": {
+    "forces": [
+     -54.855720088689516,
+     21
+    ],
+    "size alone": [
+     -80.70811316750977,
+     21
+    ],
+    "s1_long": [
+     -106.52733397702326,
+     21
+    ],
+    "s2_stuck": [
+     -106.18116191231451,
+     21
+    ],
+    "s3_junctions": [
+     -96.06262439923788,
+     21
+    ],
+    "s4_outliers": [
+     -75.96984936277445,
+     21
+    ],
+    "s5_gini": [
+     -89.77212477495479,
+     21
+    ],
+    "ck_cbo": [
+     -93.42075642145255,
+     21
+    ],
+    "ck_wmc": [
+     -74.00356654756152,
+     21
+    ],
+    "ck_rfc": [
+     -74.47706874063934,
+     21
+    ],
+    "ck_lcom_star": [
+     -73.45882856804516,
+     21
+    ],
+    "ck_tcc": [
+     -106.18116191231451,
+     21
+    ],
+    "pmd_god_class": [
+     -106.18116191231451,
+     21
+    ],
+    "calls_in": [
+     -83.04836610067653,
+     21
+    ],
+    "calls_out": [
+     -88.83529124579472,
+     21
+    ],
+    "changes": [
+     -51.91795538221009,
+     21
+    ],
+    "metrics": [
+     -58.03255716215156,
+     21
+    ],
+    "forces + metrics": [
+     -58.226685496027244,
+     21
+    ],
+    "forces + shape": [
+     -60.33198775058968,
+     21
+    ],
+    "mass alone": [
+     -54.29764688900095,
+     21
+    ],
+    "changes + sinew": [
+     -51.91795538221009,
+     21
+    ],
+    "uniform": [
+     -106.18116191231451,
+     21
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/officefloor-chain3": {
+    "forces": [
+     -29.606672180786703,
+     11
+    ],
+    "size alone": [
+     -45.85595129540895,
+     11
+    ],
+    "s1_long": [
+     -56.226181694373935,
+     11
+    ],
+    "s2_stuck": [
+     -55.89544802243715,
+     11
+    ],
+    "s3_junctions": [
+     -52.00051065113224,
+     11
+    ],
+    "s4_outliers": [
+     -45.791130454247025,
+     11
+    ],
+    "s5_gini": [
+     -56.10472559140361,
+     11
+    ],
+    "ck_cbo": [
+     -53.36916902935873,
+     11
+    ],
+    "ck_wmc": [
+     -40.03775701828579,
+     11
+    ],
+    "ck_rfc": [
+     -44.837281266478115,
+     11
+    ],
+    "ck_lcom_star": [
+     -41.5435576780311,
+     11
+    ],
+    "ck_tcc": [
+     -55.96355968755622,
+     11
+    ],
+    "pmd_god_class": [
+     -55.96355968755622,
+     11
+    ],
+    "calls_in": [
+     -40.98934103226012,
+     11
+    ],
+    "calls_out": [
+     -49.95709598922446,
+     11
+    ],
+    "changes": [
+     -28.23849884143293,
+     11
+    ],
+    "metrics": [
+     -30.494421855561345,
+     11
+    ],
+    "forces + metrics": [
+     -31.386745124664664,
+     11
+    ],
+    "forces + shape": [
+     -31.696235747112357,
+     11
+    ],
+    "mass alone": [
+     -29.071234663168777,
+     11
+    ],
+    "changes + sinew": [
+     -28.23849884143293,
+     11
+    ],
+    "uniform": [
+     -55.96355968755622,
+     11
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/officefloor-chain4": {
+    "forces": [
+     -52.7385961104306,
+     20
+    ],
+    "size alone": [
+     -70.48101834449508,
+     20
+    ],
+    "s1_long": [
+     -99.52158071809592,
+     20
+    ],
+    "s2_stuck": [
+     -100.34559673629846,
+     20
+    ],
+    "s3_junctions": [
+     -91.45224496250971,
+     20
+    ],
+    "s4_outliers": [
+     -59.42506408824806,
+     20
+    ],
+    "s5_gini": [
+     -84.19978284930146,
+     20
+    ],
+    "ck_cbo": [
+     -91.80990046081676,
+     20
+    ],
+    "ck_wmc": [
+     -57.819108675781926,
+     20
+    ],
+    "ck_rfc": [
+     -66.81511292505152,
+     20
+    ],
+    "ck_lcom_star": [
+     -65.85571564651741,
+     20
+    ],
+    "ck_tcc": [
+     -100.34559673629846,
+     20
+    ],
+    "pmd_god_class": [
+     -100.34559673629846,
+     20
+    ],
+    "calls_in": [
+     -81.47597447466592,
+     20
+    ],
+    "calls_out": [
+     -81.14034633537658,
+     20
+    ],
+    "changes": [
+     -51.128462310105114,
+     20
+    ],
+    "metrics": [
+     -47.54119414382603,
+     20
+    ],
+    "forces + metrics": [
+     -70.51392901277255,
+     20
+    ],
+    "forces + shape": [
+     -60.380650757850894,
+     20
+    ],
+    "mass alone": [
+     -52.70367803719737,
+     20
+    ],
+    "changes + sinew": [
+     -51.128462310105114,
+     20
+    ],
+    "uniform": [
+     -100.34559673629846,
+     20
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/officefloor-chain5": {
+    "forces": [
+     -76.60784441318079,
+     17
+    ],
+    "size alone": [
+     -75.01795922604364,
+     17
+    ],
+    "s1_long": [
+     -85.94842169857168,
+     17
+    ],
+    "s2_stuck": [
+     -85.95617869092126,
+     17
+    ],
+    "s3_junctions": [
+     -83.27362714502812,
+     17
+    ],
+    "s4_outliers": [
+     -72.22223481830869,
+     17
+    ],
+    "s5_gini": [
+     -81.7939847556378,
+     17
+    ],
+    "ck_cbo": [
+     -89.51456953378013,
+     17
+    ],
+    "ck_wmc": [
+     -66.61602182189492,
+     17
+    ],
+    "ck_rfc": [
+     -74.98815571634026,
+     17
+    ],
+    "ck_lcom_star": [
+     -78.50491889957263,
+     17
+    ],
+    "ck_tcc": [
+     -85.95617869092126,
+     17
+    ],
+    "pmd_god_class": [
+     -85.95617869092126,
+     17
+    ],
+    "calls_in": [
+     -70.45423002486196,
+     17
+    ],
+    "calls_out": [
+     -84.2513924800352,
+     17
+    ],
+    "changes": [
+     -78.83853438179135,
+     17
+    ],
+    "metrics": [
+     -65.11609809516162,
+     17
+    ],
+    "forces + metrics": [
+     -70.37440516910702,
+     17
+    ],
+    "forces + shape": [
+     -72.03383211598955,
+     17
+    ],
+    "mass alone": [
+     -76.29635819623225,
+     17
+    ],
+    "changes + sinew": [
+     -78.83853438179135,
+     17
+    ],
+    "uniform": [
+     -85.95617869092126,
+     17
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/officefloor-chain6": {
+    "forces": [
+     -40.92767769430613,
+     14
+    ],
+    "size alone": [
+     -57.37405018968841,
+     14
+    ],
+    "s1_long": [
+     -71.24526135132471,
+     14
+    ],
+    "s2_stuck": [
+     -70.78744127487633,
+     14
+    ],
+    "s3_junctions": [
+     -64.44414852745403,
+     14
+    ],
+    "s4_outliers": [
+     -58.39513992096335,
+     14
+    ],
+    "s5_gini": [
+     -70.71853325608143,
+     14
+    ],
+    "ck_cbo": [
+     -71.38334215552653,
+     14
+    ],
+    "ck_wmc": [
+     -50.70631217031876,
+     14
+    ],
+    "ck_rfc": [
+     -55.47347229776002,
+     14
+    ],
+    "ck_lcom_star": [
+     -52.33080116654789,
+     14
+    ],
+    "ck_tcc": [
+     -70.78744127487633,
+     14
+    ],
+    "pmd_god_class": [
+     -70.78744127487633,
+     14
+    ],
+    "calls_in": [
+     -53.593348627911894,
+     14
+    ],
+    "calls_out": [
+     -66.54019863623279,
+     14
+    ],
+    "changes": [
+     -39.73933268588833,
+     14
+    ],
+    "metrics": [
+     -38.11475228205567,
+     14
+    ],
+    "forces + metrics": [
+     -40.05412148398145,
+     14
+    ],
+    "forces + shape": [
+     -42.750145277237436,
+     14
+    ],
+    "mass alone": [
+     -40.61368338685558,
+     14
+    ],
+    "changes + sinew": [
+     -39.73933268588833,
+     14
+    ],
+    "uniform": [
+     -70.78744127487633,
+     14
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/officefloor-chain7": {
+    "forces": [
+     -77.5887215126823,
+     19
+    ],
+    "size alone": [
+     -82.63085656006416,
+     19
+    ],
+    "s1_long": [
+     -96.08784490305881,
+     19
+    ],
+    "s2_stuck": [
+     -96.30917984218445,
+     19
+    ],
+    "s3_junctions": [
+     -94.25331846675152,
+     19
+    ],
+    "s4_outliers": [
+     -81.56061012090666,
+     19
+    ],
+    "s5_gini": [
+     -95.01934696895279,
+     19
+    ],
+    "ck_cbo": [
+     -100.37412304299905,
+     19
+    ],
+    "ck_wmc": [
+     -76.8809537189076,
+     19
+    ],
+    "ck_rfc": [
+     -81.24420352072408,
+     19
+    ],
+    "ck_lcom_star": [
+     -76.84611442808836,
+     19
+    ],
+    "ck_tcc": [
+     -96.30917984218445,
+     19
+    ],
+    "pmd_god_class": [
+     -96.30917984218445,
+     19
+    ],
+    "calls_in": [
+     -78.25158603114062,
+     19
+    ],
+    "calls_out": [
+     -96.98751640422576,
+     19
+    ],
+    "changes": [
+     -71.92492243836324,
+     19
+    ],
+    "metrics": [
+     -66.88941487738036,
+     19
+    ],
+    "forces + metrics": [
+     -69.17669576533119,
+     19
+    ],
+    "forces + shape": [
+     -78.24980774034876,
+     19
+    ],
+    "mass alone": [
+     -75.83067223953633,
+     19
+    ],
+    "changes + sinew": [
+     -71.92492243836324,
+     19
+    ],
+    "uniform": [
+     -96.30917984218445,
+     19
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/officefloor-chain8": {
+    "forces": [
+     -45.86044501706318,
+     14
+    ],
+    "size alone": [
+     -56.699201561488906,
+     14
+    ],
+    "s1_long": [
+     -70.86872992344925,
+     14
+    ],
+    "s2_stuck": [
+     -70.5173364337908,
+     14
+    ],
+    "s3_junctions": [
+     -65.81663723274436,
+     14
+    ],
+    "s4_outliers": [
+     -57.59187451158456,
+     14
+    ],
+    "s5_gini": [
+     -67.50553906968783,
+     14
+    ],
+    "ck_cbo": [
+     -72.33410725351122,
+     14
+    ],
+    "ck_wmc": [
+     -51.08518928360937,
+     14
+    ],
+    "ck_rfc": [
+     -60.564439633134015,
+     14
+    ],
+    "ck_lcom_star": [
+     -55.375608215923236,
+     14
+    ],
+    "ck_tcc": [
+     -70.5173364337908,
+     14
+    ],
+    "pmd_god_class": [
+     -70.5173364337908,
+     14
+    ],
+    "calls_in": [
+     -51.66468913041687,
+     14
+    ],
+    "calls_out": [
+     -67.55579399026061,
+     14
+    ],
+    "changes": [
+     -45.123696259495034,
+     14
+    ],
+    "metrics": [
+     -40.13783450402093,
+     14
+    ],
+    "forces + metrics": [
+     -41.58006249670872,
+     14
+    ],
+    "forces + shape": [
+     -44.611309833783956,
+     14
+    ],
+    "mass alone": [
+     -44.90986203196941,
+     14
+    ],
+    "changes + sinew": [
+     -45.123696259495034,
+     14
+    ],
+    "uniform": [
+     -70.5173364337908,
+     14
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/officefloor-chain9": {
+    "forces": [
+     -51.181828082158184,
+     14
+    ],
+    "size alone": [
+     -58.28632995699296,
+     14
+    ],
+    "s1_long": [
+     -70.62771781230715,
+     14
+    ],
+    "s2_stuck": [
+     -70.05524829369924,
+     14
+    ],
+    "s3_junctions": [
+     -65.02470827355904,
+     14
+    ],
+    "s4_outliers": [
+     -58.332036373093636,
+     14
+    ],
+    "s5_gini": [
+     -71.00351702800376,
+     14
+    ],
+    "ck_cbo": [
+     -70.26164928890992,
+     14
+    ],
+    "ck_wmc": [
+     -51.9497119024035,
+     14
+    ],
+    "ck_rfc": [
+     -56.15831524159472,
+     14
+    ],
+    "ck_lcom_star": [
+     -55.35330648492266,
+     14
+    ],
+    "ck_tcc": [
+     -70.14889411734757,
+     14
+    ],
+    "pmd_god_class": [
+     -70.14889411734757,
+     14
+    ],
+    "calls_in": [
+     -56.93653720432077,
+     14
+    ],
+    "calls_out": [
+     -66.99031613128881,
+     14
+    ],
+    "changes": [
+     -48.08789601978792,
+     14
+    ],
+    "metrics": [
+     -45.65907525753836,
+     14
+    ],
+    "forces + metrics": [
+     -47.35270097433572,
+     14
+    ],
+    "forces + shape": [
+     -53.26165816869805,
+     14
+    ],
+    "mass alone": [
+     -50.08748348080464,
+     14
+    ],
+    "changes + sinew": [
+     -48.08789601978792,
+     14
+    ],
+    "uniform": [
+     -70.14889411734757,
+     14
+    ]
+   }
+  },
+  "crossing": {
+   "note": "no finite horizon: sinew does not raise forcing in the training part"
+  },
+  "s3": {
+   "classes": 1544,
+   "forces_to_shape": 0.13801488146026886,
+   "shape_to_forces": 0.029575875891711227,
+   "difference": 0.10843900556855762,
+   "forces_to_size": 0.0628991332721566,
+   "size_to_forces": 0.027664338917833264,
+   "size difference": 0.035234794354323334
+  },
+  "best metric (where)": "metrics",
+  "best metric (crossing)": null,
+  "forces minus best metric": -0.21468530366581806,
+  "metrics' gain share": -0.053214299602357365,
+  "adds_little_share": 0.1
+ },
+ "spring": {
+  "where": {
+   "forces": -2.0086331118475105,
+   "size alone": -2.3765492026358936,
+   "s1_long": -3.883532603730884,
+   "s2_stuck": -4.07092352842773,
+   "s3_junctions": -3.1436544098935473,
+   "s4_outliers": -2.168745730707682,
+   "s5_gini": -3.4182308564581114,
+   "ck_cbo": -3.5999235478826965,
+   "ck_wmc": -2.2095132817931966,
+   "ck_rfc": -2.911329149092018,
+   "ck_lcom_star": -2.8621089378928692,
+   "ck_tcc": -4.169869868175643,
+   "pmd_god_class": -3.158402103191058,
+   "calls_in": -3.811544241695749,
+   "calls_out": -3.3322675165187117,
+   "changes": -2.240763621230109,
+   "metrics": -1.9969176704380727,
+   "forces + metrics": -1.9065423835547486,
+   "forces + shape": -1.9956422327696852,
+   "mass alone": -2.2071412099793575,
+   "changes + sinew": -2.009914374352468,
+   "uniform": -4.169869868175643,
+   "n_choices": 234
+  },
+  "where_per_cluster": {
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain0": {
+    "forces": [
+     -18.464600600322225,
+     26
+    ],
+    "size alone": [
+     -34.8413526942619,
+     26
+    ],
+    "s1_long": [
+     -95.01157578406179,
+     26
+    ],
+    "s2_stuck": [
+     -83.62197238417326,
+     26
+    ],
+    "s3_junctions": [
+     -63.62560274375469,
+     26
+    ],
+    "s4_outliers": [
+     -31.556142606114978,
+     26
+    ],
+    "s5_gini": [
+     -65.05722583880906,
+     26
+    ],
+    "ck_cbo": [
+     -73.98247731280016,
+     26
+    ],
+    "ck_wmc": [
+     -23.097571976550945,
+     26
+    ],
+    "ck_rfc": [
+     -51.71920919670463,
+     26
+    ],
+    "ck_lcom_star": [
+     -48.369671230580366,
+     26
+    ],
+    "ck_tcc": [
+     -105.57151827420694,
+     26
+    ],
+    "pmd_god_class": [
+     -57.758756591410446,
+     26
+    ],
+    "calls_in": [
+     -89.27275806561903,
+     26
+    ],
+    "calls_out": [
+     -86.40944193847183,
+     26
+    ],
+    "changes": [
+     -19.827154379898644,
+     26
+    ],
+    "metrics": [
+     -21.87283845009483,
+     26
+    ],
+    "forces + metrics": [
+     -19.08599606209572,
+     26
+    ],
+    "forces + shape": [
+     -17.99127043954019,
+     26
+    ],
+    "mass alone": [
+     -19.281096692054334,
+     26
+    ],
+    "changes + sinew": [
+     -18.88816709920846,
+     26
+    ],
+    "uniform": [
+     -105.57151827420694,
+     26
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain1": {
+    "forces": [
+     -82.51396955422447,
+     21
+    ],
+    "size alone": [
+     -79.25605103484038,
+     21
+    ],
+    "s1_long": [
+     -84.46260262351898,
+     21
+    ],
+    "s2_stuck": [
+     -90.0996482641162,
+     21
+    ],
+    "s3_junctions": [
+     -84.34439619059893,
+     21
+    ],
+    "s4_outliers": [
+     -72.06587541556335,
+     21
+    ],
+    "s5_gini": [
+     -89.832415153602,
+     21
+    ],
+    "ck_cbo": [
+     -87.90263488420943,
+     21
+    ],
+    "ck_wmc": [
+     -66.16354967778202,
+     21
+    ],
+    "ck_rfc": [
+     -73.83482365368445,
+     21
+    ],
+    "ck_lcom_star": [
+     -82.69939736126312,
+     21
+    ],
+    "ck_tcc": [
+     -90.0996482641162,
+     21
+    ],
+    "pmd_god_class": [
+     -90.0996482641162,
+     21
+    ],
+    "calls_in": [
+     -84.60315979702557,
+     21
+    ],
+    "calls_out": [
+     -83.04256956000441,
+     21
+    ],
+    "changes": [
+     -83.6223139177701,
+     21
+    ],
+    "metrics": [
+     -74.60104181680273,
+     21
+    ],
+    "forces + metrics": [
+     -70.47557830325567,
+     21
+    ],
+    "forces + shape": [
+     -77.85147186029559,
+     21
+    ],
+    "mass alone": [
+     -88.26711508852074,
+     21
+    ],
+    "changes + sinew": [
+     -78.41013803892474,
+     21
+    ],
+    "uniform": [
+     -90.0996482641162,
+     21
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain2": {
+    "forces": [
+     -37.513571620102596,
+     21
+    ],
+    "size alone": [
+     -60.22565145429168,
+     21
+    ],
+    "s1_long": [
+     -84.79149621689591,
+     21
+    ],
+    "s2_stuck": [
+     -85.8019316432441,
+     21
+    ],
+    "s3_junctions": [
+     -85.91040254471133,
+     21
+    ],
+    "s4_outliers": [
+     -44.82536792256966,
+     21
+    ],
+    "s5_gini": [
+     -69.01888533909403,
+     21
+    ],
+    "ck_cbo": [
+     -82.03200752264542,
+     21
+    ],
+    "ck_wmc": [
+     -43.4650957087035,
+     21
+    ],
+    "ck_rfc": [
+     -67.96987102142,
+     21
+    ],
+    "ck_lcom_star": [
+     -45.323046786305945,
+     21
+    ],
+    "ck_tcc": [
+     -87.00582925422219,
+     21
+    ],
+    "pmd_god_class": [
+     -87.00582925422219,
+     21
+    ],
+    "calls_in": [
+     -76.72582549645534,
+     21
+    ],
+    "calls_out": [
+     -73.63845252781091,
+     21
+    ],
+    "changes": [
+     -53.05982580356045,
+     21
+    ],
+    "metrics": [
+     -34.03239161115135,
+     21
+    ],
+    "forces + metrics": [
+     -33.52857442050912,
+     21
+    ],
+    "forces + shape": [
+     -32.888569026653336,
+     21
+    ],
+    "mass alone": [
+     -48.09887636948825,
+     21
+    ],
+    "changes + sinew": [
+     -37.73792324436669,
+     21
+    ],
+    "uniform": [
+     -87.00582925422219,
+     21
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain3": {
+    "forces": [
+     -24.35373588189421,
+     20
+    ],
+    "size alone": [
+     -28.435696500563513,
+     20
+    ],
+    "s1_long": [
+     -64.11647665594182,
+     20
+    ],
+    "s2_stuck": [
+     -80.86102535669103,
+     20
+    ],
+    "s3_junctions": [
+     -44.37170656939524,
+     20
+    ],
+    "s4_outliers": [
+     -21.836047972965716,
+     20
+    ],
+    "s5_gini": [
+     -54.68085255050549,
+     20
+    ],
+    "ck_cbo": [
+     -49.962954859958344,
+     20
+    ],
+    "ck_wmc": [
+     -22.630200984734053,
+     20
+    ],
+    "ck_rfc": [
+     -35.702878420692606,
+     20
+    ],
+    "ck_lcom_star": [
+     -39.49407124563207,
+     20
+    ],
+    "ck_tcc": [
+     -80.86102535669103,
+     20
+    ],
+    "pmd_god_class": [
+     -23.503000653441227,
+     20
+    ],
+    "calls_in": [
+     -73.41946780383391,
+     20
+    ],
+    "calls_out": [
+     -56.231865020766385,
+     20
+    ],
+    "changes": [
+     -24.34900048158271,
+     20
+    ],
+    "metrics": [
+     -28.622573217461326,
+     20
+    ],
+    "forces + metrics": [
+     -23.063643378416067,
+     20
+    ],
+    "forces + shape": [
+     -24.524839696865033,
+     20
+    ],
+    "mass alone": [
+     -22.531982213927428,
+     20
+    ],
+    "changes + sinew": [
+     -23.68628580916622,
+     20
+    ],
+    "uniform": [
+     -80.86102535669103,
+     20
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain4": {
+    "forces": [
+     -39.188852047604826,
+     28
+    ],
+    "size alone": [
+     -57.451858955215,
+     28
+    ],
+    "s1_long": [
+     -96.1522643719729,
+     28
+    ],
+    "s2_stuck": [
+     -117.73139334294709,
+     28
+    ],
+    "s3_junctions": [
+     -81.53387075304131,
+     28
+    ],
+    "s4_outliers": [
+     -54.48710062481604,
+     28
+    ],
+    "s5_gini": [
+     -89.88312842418381,
+     28
+    ],
+    "ck_cbo": [
+     -77.00888680858137,
+     28
+    ],
+    "ck_wmc": [
+     -47.42779670113451,
+     28
+    ],
+    "ck_rfc": [
+     -62.48504640457105,
+     28
+    ],
+    "ck_lcom_star": [
+     -97.94488731770291,
+     28
+    ],
+    "ck_tcc": [
+     -117.73139334294709,
+     28
+    ],
+    "pmd_god_class": [
+     -78.52396457756227,
+     28
+    ],
+    "calls_in": [
+     -114.29154705670109,
+     28
+    ],
+    "calls_out": [
+     -72.91049030227379,
+     28
+    ],
+    "changes": [
+     -46.889116851931036,
+     28
+    ],
+    "metrics": [
+     -37.82685425991281,
+     28
+    ],
+    "forces + metrics": [
+     -36.95307483145672,
+     28
+    ],
+    "forces + shape": [
+     -39.30132503540669,
+     28
+    ],
+    "mass alone": [
+     -49.48562928097425,
+     28
+    ],
+    "changes + sinew": [
+     -37.36678931788609,
+     28
+    ],
+    "uniform": [
+     -117.73139334294709,
+     28
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain5": {
+    "forces": [
+     -39.458538617212305,
+     18
+    ],
+    "size alone": [
+     -50.88630026574547,
+     18
+    ],
+    "s1_long": [
+     -62.54931858654494,
+     18
+    ],
+    "s2_stuck": [
+     -76.72823778674369,
+     18
+    ],
+    "s3_junctions": [
+     -66.00953654184153,
+     18
+    ],
+    "s4_outliers": [
+     -43.67094858957845,
+     18
+    ],
+    "s5_gini": [
+     -62.44480983021482,
+     18
+    ],
+    "ck_cbo": [
+     -70.57011200513027,
+     18
+    ],
+    "ck_wmc": [
+     -40.20177753247479,
+     18
+    ],
+    "ck_rfc": [
+     -53.17816478406814,
+     18
+    ],
+    "ck_lcom_star": [
+     -48.08553691024418,
+     18
+    ],
+    "ck_tcc": [
+     -76.72823778674369,
+     18
+    ],
+    "pmd_god_class": [
+     -76.72823778674369,
+     18
+    ],
+    "calls_in": [
+     -73.74066680001462,
+     18
+    ],
+    "calls_out": [
+     -58.698491796987774,
+     18
+    ],
+    "changes": [
+     -45.93740274457489,
+     18
+    ],
+    "metrics": [
+     -44.976606356261925,
+     18
+    ],
+    "forces + metrics": [
+     -42.0732334706873,
+     18
+    ],
+    "forces + shape": [
+     -39.22306386097331,
+     18
+    ],
+    "mass alone": [
+     -44.129350629770705,
+     18
+    ],
+    "changes + sinew": [
+     -40.836733391792464,
+     18
+    ],
+    "uniform": [
+     -76.72823778674369,
+     18
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain6": {
+    "forces": [
+     -85.33169886376437,
+     32
+    ],
+    "size alone": [
+     -64.06460295137288,
+     32
+    ],
+    "s1_long": [
+     -119.02261298412385,
+     32
+    ],
+    "s2_stuck": [
+     -129.93417633748547,
+     32
+    ],
+    "s3_junctions": [
+     -89.9926423006935,
+     32
+    ],
+    "s4_outliers": [
+     -67.71868585594848,
+     32
+    ],
+    "s5_gini": [
+     -105.45104564745904,
+     32
+    ],
+    "ck_cbo": [
+     -173.10686223131492,
+     32
+    ],
+    "ck_wmc": [
+     -129.0474973830303,
+     32
+    ],
+    "ck_rfc": [
+     -144.23847556367534,
+     32
+    ],
+    "ck_lcom_star": [
+     -107.73847366920452,
+     32
+    ],
+    "ck_tcc": [
+     -129.93417633748547,
+     32
+    ],
+    "pmd_god_class": [
+     -101.56077488653973,
+     32
+    ],
+    "calls_in": [
+     -111.83651704218256,
+     32
+    ],
+    "calls_out": [
+     -117.32768292876264,
+     32
+    ],
+    "changes": [
+     -86.54964551920403,
+     32
+    ],
+    "metrics": [
+     -42.91294251906106,
+     32
+    ],
+    "forces + metrics": [
+     -44.306849999628945,
+     32
+    ],
+    "forces + shape": [
+     -78.56322062534952,
+     32
+    ],
+    "mass alone": [
+     -86.45537812619514,
+     32
+    ],
+    "changes + sinew": [
+     -86.0356001291971,
+     32
+    ],
+    "uniform": [
+     -129.93417633748547,
+     32
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain7": {
+    "forces": [
+     -27.2123767101482,
+     26
+    ],
+    "size alone": [
+     -45.35878431033881,
+     26
+    ],
+    "s1_long": [
+     -112.76568801842191,
+     26
+    ],
+    "s2_stuck": [
+     -107.30549401117241,
+     26
+    ],
+    "s3_junctions": [
+     -71.17462010149302,
+     26
+    ],
+    "s4_outliers": [
+     -50.65134328150958,
+     26
+    ],
+    "s5_gini": [
+     -86.17625041505151,
+     26
+    ],
+    "ck_cbo": [
+     -67.24288544800652,
+     26
+    ],
+    "ck_wmc": [
+     -35.01815910103655,
+     26
+    ],
+    "ck_rfc": [
+     -54.789403787012304,
+     26
+    ],
+    "ck_lcom_star": [
+     -68.37189860311298,
+     26
+    ],
+    "ck_tcc": [
+     -107.30549401117241,
+     26
+    ],
+    "pmd_god_class": [
+     -43.373653607156406,
+     26
+    ],
+    "calls_in": [
+     -98.51272602895048,
+     26
+    ],
+    "calls_out": [
+     -74.28135608114604,
+     26
+    ],
+    "changes": [
+     -36.26080792007714,
+     26
+    ],
+    "metrics": [
+     -48.28128453325888,
+     26
+    ],
+    "forces + metrics": [
+     -51.860187864665605,
+     26
+    ],
+    "forces + shape": [
+     -39.85304571672995,
+     26
+    ],
+    "mass alone": [
+     -34.367593130326426,
+     26
+    ],
+    "changes + sinew": [
+     -28.711606673847793,
+     26
+    ],
+    "uniform": [
+     -107.30549401117241,
+     26
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain8": {
+    "forces": [
+     -39.558643846066104,
+     19
+    ],
+    "size alone": [
+     -56.138478453387705,
+     19
+    ],
+    "s1_long": [
+     -84.95866375550764,
+     19
+    ],
+    "s2_stuck": [
+     -81.51872938181943,
+     19
+    ],
+    "s3_junctions": [
+     -61.71438909632704,
+     19
+    ],
+    "s4_outliers": [
+     -52.788069791577215,
+     19
+    ],
+    "s5_gini": [
+     -78.47502622991581,
+     19
+    ],
+    "ck_cbo": [
+     -77.92654399888627,
+     19
+    ],
+    "ck_wmc": [
+     -45.46296592030899,
+     19
+    ],
+    "ck_rfc": [
+     -62.628219030780116,
+     19
+    ],
+    "ck_lcom_star": [
+     -51.502640789233226,
+     19
+    ],
+    "ck_tcc": [
+     -81.51872938181943,
+     19
+    ],
+    "pmd_god_class": [
+     -81.51872938181943,
+     19
+    ],
+    "calls_in": [
+     -78.79725917249884,
+     19
+    ],
+    "calls_out": [
+     -65.39367164462898,
+     19
+    ],
+    "changes": [
+     -46.635411720487646,
+     19
+    ],
+    "metrics": [
+     -56.89214308249578,
+     19
+    ],
+    "forces + metrics": [
+     -51.50285453822908,
+     19
+    ],
+    "forces + shape": [
+     -40.27207722191398,
+     19
+    ],
+    "mass alone": [
+     -43.869457047473816,
+     19
+    ],
+    "changes + sinew": [
+     -40.992710179162266,
+     19
+    ],
+    "uniform": [
+     -81.51872938181943,
+     19
+    ]
+   },
+   "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain9": {
+    "forces": [
+     -76.42416043097812,
+     23
+    ],
+    "size alone": [
+     -79.45373679678168,
+     23
+    ],
+    "s1_long": [
+     -104.91593027603713,
+     23
+    ],
+    "s2_stuck": [
+     -98.99349714369595,
+     23
+    ],
+    "s3_junctions": [
+     -86.93796507323346,
+     23
+    ],
+    "s4_outliers": [
+     -67.886918924954,
+     23
+    ],
+    "s5_gini": [
+     -98.84638098236249,
+     23
+    ],
+    "ck_cbo": [
+     -82.6467451330182,
+     23
+    ],
+    "ck_wmc": [
+     -64.51149295385235,
+     23
+    ],
+    "ck_rfc": [
+     -74.70492902492366,
+     23
+    ],
+    "ck_lcom_star": [
+     -80.20386755365197,
+     23
+    ],
+    "ck_tcc": [
+     -98.99349714369595,
+     23
+    ],
+    "pmd_god_class": [
+     -98.99349714369595,
+     23
+    ],
+    "calls_in": [
+     -90.70142529352381,
+     23
+    ],
+    "calls_out": [
+     -91.81657706452572,
+     23
+    ],
+    "changes": [
+     -81.20800802875883,
+     23
+    ],
+    "metrics": [
+     -77.26005903600833,
+     23
+    ],
+    "forces + metrics": [
+     -73.28092488286694,
+     23
+    ],
+    "forces + shape": [
+     -76.51139898437872,
+     23
+    ],
+    "mass alone": [
+     -79.98456455643858,
+     23
+    ],
+    "changes + sinew": [
+     -77.6540097149256,
+     23
+    ],
+    "uniform": [
+     -98.99349714369595,
+     23
+    ]
+   }
+  },
+  "crossing": {
+   "horizon": 2.44942281321399,
+   "classes": 21,
+   "crossing": 3,
+   "forces": 0.8518518518518519,
+   "scores": [
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain1",
+     "class": "src/main/java/org/springframework/samples/petclinic/model/Owner",
+     "crossed": false,
+     "forces": 0.2,
+     "size alone": 49.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 1.0,
+     "s4_outliers": 1.0,
+     "s5_gini": 0.2284,
+     "ck_cbo": 13.0,
+     "ck_wmc": 42.0,
+     "ck_rfc": 21.0,
+     "ck_lcom_star": 0.93873864,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 51.0,
+     "calls_out": 4.0,
+     "changes": 10.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain1",
+     "class": "src/main/java/org/springframework/samples/petclinic/rest/advice/DuplicateOwnerHouseholdException",
+     "crossed": false,
+     "forces": 0.0,
+     "size alone": 3.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 0.0,
+     "s4_outliers": 0.0,
+     "s5_gini": 0.1667,
+     "ck_cbo": 1.0,
+     "ck_wmc": 2.0,
+     "ck_rfc": 1.0,
+     "ck_lcom_star": 0.25,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 0.0,
+     "calls_out": 0.0,
+     "changes": 2.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain1",
+     "class": "src/main/java/org/springframework/samples/petclinic/util/LocalityResolver",
+     "crossed": false,
+     "forces": 0.0,
+     "size alone": 13.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 0.0,
+     "s4_outliers": 1.0,
+     "s5_gini": 0.4038,
+     "ck_cbo": 2.0,
+     "ck_wmc": 11.0,
+     "ck_rfc": 12.0,
+     "ck_lcom_star": 0.625,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 2.0,
+     "calls_out": 0.0,
+     "changes": 3.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain2",
+     "class": "src/main/java/org/springframework/samples/petclinic/mapper/OwnerMapper",
+     "crossed": true,
+     "forces": 0.22,
+     "size alone": 54.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 1.0,
+     "s4_outliers": 3.0,
+     "s5_gini": 0.3745,
+     "ck_cbo": 15.0,
+     "ck_wmc": 36.0,
+     "ck_rfc": 33.0,
+     "ck_lcom_star": 0.96428573,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 9.0,
+     "calls_out": 21.0,
+     "changes": 11.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain2",
+     "class": "src/main/java/org/springframework/samples/petclinic/model/Owner",
+     "crossed": false,
+     "forces": 0.26,
+     "size alone": 49.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 1.0,
+     "s4_outliers": 1.0,
+     "s5_gini": 0.2284,
+     "ck_cbo": 13.0,
+     "ck_wmc": 42.0,
+     "ck_rfc": 21.0,
+     "ck_lcom_star": 0.9369368,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 77.0,
+     "calls_out": 4.0,
+     "changes": 10.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain2",
+     "class": "src/main/java/org/springframework/samples/petclinic/rest/controller/CityRegionResolver",
+     "crossed": false,
+     "forces": 0.02,
+     "size alone": 19.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 0.0,
+     "s4_outliers": 1.0,
+     "s5_gini": 0.4342,
+     "ck_cbo": 3.0,
+     "ck_wmc": 14.0,
+     "ck_rfc": 12.0,
+     "ck_lcom_star": 0.5833333,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 3.0,
+     "calls_out": 0.0,
+     "changes": 2.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain3",
+     "class": "src/main/java/org/springframework/samples/petclinic/model/Owner",
+     "crossed": false,
+     "forces": 0.42,
+     "size alone": 105.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 3.0,
+     "s4_outliers": 6.0,
+     "s5_gini": 0.4681,
+     "ck_cbo": 14.0,
+     "ck_wmc": 80.0,
+     "ck_rfc": 39.0,
+     "ck_lcom_star": 0.93995094,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 1.0,
+     "calls_in": 65.0,
+     "calls_out": 4.0,
+     "changes": 16.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain4",
+     "class": "src/main/java/org/springframework/samples/petclinic/mapper/OwnerMapper",
+     "crossed": false,
+     "forces": 0.12,
+     "size alone": 52.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 1.0,
+     "s4_outliers": 3.0,
+     "s5_gini": 0.3407,
+     "ck_cbo": 13.0,
+     "ck_wmc": 33.0,
+     "ck_rfc": 30.0,
+     "ck_lcom_star": 0.0,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 6.0,
+     "calls_out": 18.0,
+     "changes": 9.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain4",
+     "class": "src/main/java/org/springframework/samples/petclinic/model/Owner",
+     "crossed": false,
+     "forces": 0.24,
+     "size alone": 43.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 1.0,
+     "s4_outliers": 1.0,
+     "s5_gini": 0.2566,
+     "ck_cbo": 13.0,
+     "ck_wmc": 36.0,
+     "ck_rfc": 21.0,
+     "ck_lcom_star": 0.9247312,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 56.0,
+     "calls_out": 4.0,
+     "changes": 8.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain4",
+     "class": "src/main/java/org/springframework/samples/petclinic/model/Region",
+     "crossed": false,
+     "forces": 0.0,
+     "size alone": 15.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 0.0,
+     "s4_outliers": 1.0,
+     "s5_gini": 0.5067,
+     "ck_cbo": 1.0,
+     "ck_wmc": 12.0,
+     "ck_rfc": 14.0,
+     "ck_lcom_star": 0.6,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 3.0,
+     "calls_out": 0.0,
+     "changes": 2.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain5",
+     "class": "src/main/java/org/springframework/samples/petclinic/mapper/OwnerLocality",
+     "crossed": false,
+     "forces": 0.0,
+     "size alone": 28.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 0.0,
+     "s4_outliers": 2.0,
+     "s5_gini": 0.4,
+     "ck_cbo": 2.0,
+     "ck_wmc": 20.0,
+     "ck_rfc": 13.0,
+     "ck_lcom_star": 0.75,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 2.0,
+     "calls_out": 0.0,
+     "changes": 3.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain5",
+     "class": "src/main/java/org/springframework/samples/petclinic/model/Owner",
+     "crossed": false,
+     "forces": 0.2,
+     "size alone": 49.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 1.0,
+     "s4_outliers": 1.0,
+     "s5_gini": 0.2284,
+     "ck_cbo": 12.0,
+     "ck_wmc": 42.0,
+     "ck_rfc": 21.0,
+     "ck_lcom_star": 0.93873864,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 67.0,
+     "calls_out": 4.0,
+     "changes": 10.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain6",
+     "class": "src/main/java/org/springframework/samples/petclinic/model/Owner",
+     "crossed": true,
+     "forces": 0.62,
+     "size alone": 77.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 11.0,
+     "s4_outliers": 2.0,
+     "s5_gini": 0.3647,
+     "ck_cbo": 15.0,
+     "ck_wmc": 73.0,
+     "ck_rfc": 42.0,
+     "ck_lcom_star": 0.9333334,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 1.0,
+     "calls_in": 56.0,
+     "calls_out": 12.0,
+     "changes": 18.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain7",
+     "class": "src/main/java/org/springframework/samples/petclinic/mapper/OwnerMapper",
+     "crossed": false,
+     "forces": 0.1,
+     "size alone": 30.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 0.0,
+     "s4_outliers": 0.0,
+     "s5_gini": 0.181,
+     "ck_cbo": 12.0,
+     "ck_wmc": 28.0,
+     "ck_rfc": 24.0,
+     "ck_lcom_star": 0.0,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 6.0,
+     "calls_out": 9.0,
+     "changes": 11.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain7",
+     "class": "src/main/java/org/springframework/samples/petclinic/model/Owner",
+     "crossed": true,
+     "forces": 0.22,
+     "size alone": 93.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 3.0,
+     "s4_outliers": 6.0,
+     "s5_gini": 0.481,
+     "ck_cbo": 14.0,
+     "ck_wmc": 50.0,
+     "ck_rfc": 33.0,
+     "ck_lcom_star": 0.9076923,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 1.0,
+     "calls_in": 52.0,
+     "calls_out": 4.0,
+     "changes": 10.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain8",
+     "class": "src/main/java/org/springframework/samples/petclinic/mapper/IdentityKeyResolver",
+     "crossed": false,
+     "forces": 0.0,
+     "size alone": 24.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 3.0,
+     "s4_outliers": 1.0,
+     "s5_gini": 0.2222,
+     "ck_cbo": 7.0,
+     "ck_wmc": 10.0,
+     "ck_rfc": 16.0,
+     "ck_lcom_star": 0.5,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 7.0,
+     "calls_out": 12.0,
+     "changes": 2.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain8",
+     "class": "src/main/java/org/springframework/samples/petclinic/mapper/Region",
+     "crossed": false,
+     "forces": 0.04,
+     "size alone": 20.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 0.0,
+     "s4_outliers": 2.0,
+     "s5_gini": 0.375,
+     "ck_cbo": 1.0,
+     "ck_wmc": 13.0,
+     "ck_rfc": 5.0,
+     "ck_lcom_star": 0.5,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 5.0,
+     "calls_out": 0.0,
+     "changes": 2.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain8",
+     "class": "src/main/java/org/springframework/samples/petclinic/model/Owner",
+     "crossed": false,
+     "forces": 0.2,
+     "size alone": 45.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 1.0,
+     "s4_outliers": 1.0,
+     "s5_gini": 0.2465,
+     "ck_cbo": 14.0,
+     "ck_wmc": 36.0,
+     "ck_rfc": 21.0,
+     "ck_lcom_star": 0.922043,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 41.0,
+     "calls_out": 4.0,
+     "changes": 9.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain8",
+     "class": "src/main/java/org/springframework/samples/petclinic/rest/validation/TelephoneNormalizer",
+     "crossed": false,
+     "forces": 0.0,
+     "size alone": 30.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 1.0,
+     "s4_outliers": 2.0,
+     "s5_gini": 0.3667,
+     "ck_cbo": 3.0,
+     "ck_wmc": 15.0,
+     "ck_rfc": 13.0,
+     "ck_lcom_star": 0.8333333,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 3.0,
+     "calls_out": 0.0,
+     "changes": 2.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain9",
+     "class": "src/main/java/org/springframework/samples/petclinic/model/Owner",
+     "crossed": false,
+     "forces": 0.24,
+     "size alone": 48.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 1.0,
+     "s4_outliers": 2.0,
+     "s5_gini": 0.2326,
+     "ck_cbo": 12.0,
+     "ck_wmc": 42.0,
+     "ck_rfc": 21.0,
+     "ck_lcom_star": 0.9230769,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 58.0,
+     "calls_out": 4.0,
+     "changes": 11.0
+    },
+    {
+     "cluster": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609031757/spring-chain9",
+     "class": "src/main/java/org/springframework/samples/petclinic/util/LocalityResolver",
+     "crossed": false,
+     "forces": 0.0,
+     "size alone": 14.0,
+     "s1_long": 0.0,
+     "s2_stuck": 0.0,
+     "s3_junctions": 0.0,
+     "s4_outliers": 1.0,
+     "s5_gini": 0.4762,
+     "ck_cbo": 2.0,
+     "ck_wmc": 11.0,
+     "ck_rfc": 10.0,
+     "ck_lcom_star": 0.75,
+     "ck_tcc": 0.0,
+     "pmd_god_class": 0.0,
+     "calls_in": 2.0,
+     "calls_out": 0.0,
+     "changes": 2.0
+    }
+   ],
+   "size alone": 0.9444444444444444,
+   "s1_long": 0.5,
+   "s2_stuck": 0.5,
+   "s3_junctions": 0.8703703703703703,
+   "s4_outliers": 0.8888888888888888,
+   "s5_gini": 0.7037037037037037,
+   "ck_cbo": 0.9814814814814815,
+   "ck_wmc": 0.8518518518518519,
+   "ck_rfc": 0.9629629629629629,
+   "ck_lcom_star": 0.7962962962962963,
+   "ck_tcc": 0.5,
+   "pmd_god_class": 0.8055555555555556,
+   "calls_in": 0.6944444444444444,
+   "calls_out": 0.8518518518518519,
+   "changes": 0.8796296296296297
+  },
+  "s3": {
+   "classes": 653,
+   "forces_to_shape": 0.08943589554661464,
+   "shape_to_forces": 0.03298802933255169,
+   "difference": 0.056447866214062954,
+   "forces_to_size": 0.03707742382449325,
+   "size_to_forces": 0.02418146942730513,
+   "size difference": 0.01289595439718812
+  },
+  "best metric (where)": "metrics",
+  "best metric (crossing)": "ck_cbo",
+  "forces minus best metric": -0.01171544140943781,
+  "metrics' gain share": 0.04723717935753164,
+  "adds_little_share": 0.1
+ }
+}
