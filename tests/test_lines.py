@@ -1,6 +1,6 @@
 """§3's finer rule: a line inserted between an earlier problem's lines is an edit."""
 
-from placement_choice.lines import intrusions
+from placement_choice.lines import Intrusions, intrusions
 
 
 def host(unit, sig, new, pre, kinds, pair, hashes, before_hash):
@@ -21,3 +21,9 @@ def test_insertion_between_an_earlier_problems_lines_intrudes():
     assert out[(1, key)] is False
     assert out[(2, key)] is True
     assert out[(3, key)] is False
+
+    tracker = Intrusions()
+    streamed = {}
+    for r in (r1, r2, r3):
+        streamed.update(tracker.add(r["unit"], [r]))
+    assert streamed == out                                  # one unit at a time, the same reading

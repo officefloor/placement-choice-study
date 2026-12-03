@@ -8,9 +8,12 @@ commit). The lock applies to every route: a confirmation sample is not drawn, co
 the registration.
 
 Measuring: the sampler's ``run`` clones each usable repository whole at its pinned commit, calls
-``measure repo`` on it, and deletes the clone. ``workers`` repositories are read at once, each
-worker's Java held to its share of the memory (the machine has 14 GB: keep this small). A repository
-that fails is read again alone; what still fails is listed in failed.txt.
+``measure repo`` on it, and deletes the clone. The largest repositories (``SOLO_NLOC`` source lines
+and above) are read one at a time first, so one measurement has the machine; then ``workers``
+repositories are read at once, each worker's Java held to its share of the memory (the machine has
+14 GB: keep this small). A repository that fails the parallel phase is read again alone; what still
+fails is listed in failed.txt. A finished repository whose manifest predates the measurement version
+is read again, so a change in the measurement cannot leave old rows in place.
 
 A confirmation sample drops any repository also in a sample named in its ``drop_overlap_with`` when it
 is read: so the exploration draw never needs to list the locked samples to avoid them.
@@ -34,6 +37,10 @@ from . import gitio, manifest, paths, registry
 SAMPLER = paths.LIB / "sampler" / "bin" / "open-source-repository-sampler"
 CSV_NAME = "open-source-repository-sample.csv"
 MEMORY_SHARE = 0.6
+#: Repositories at or above this many source lines are read on their own, largest first: two huge
+#: readings at once exhausted the 14 GB machine and the kernel killed one (camel, then soot, 3 December
+#: 2026). The rest are read ``workers`` at a time. Tune this if the sample's sizes change.
+SOLO_NLOC = 250_000
 
 
 def sample_csv(name: str) -> Path:
@@ -111,6 +118,24 @@ def heap_mb(workers: int) -> int:
     return max(768, int(total * MEMORY_SHARE / max(workers, 1)))
 
 
+def _nloc(row: dict) -> int:
+    try:
+        return int(row.get("nloc") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def schedule(rows: list[dict], workers: int, solo_nloc: int = SOLO_NLOC) -> tuple[list[dict], list[list[dict]]]:
+    """Largest first: repositories at or above ``solo_nloc`` are read one at a time, in descending
+    size; the rest are shared round-robin between ``workers`` so each gets a mix of the largest left."""
+    ordered = sorted(rows, key=lambda r: (-_nloc(r), r["full_name"]))
+    solo = [r for r in ordered if _nloc(r) >= solo_nloc]
+    rest = [r for r in ordered if _nloc(r) < solo_nloc]
+    workers = max(1, int(workers))
+    parts = [p for p in (rest[i::workers] for i in range(min(workers, len(rest)))) if p]
+    return solo, parts
+
+
 def _run(dataset: str, rows_csv: Path, tag: str, heap: int | None) -> subprocess.Popen:
     logs = paths.RESULTS / "measure" / dataset / "logs"
     logs.mkdir(parents=True, exist_ok=True)
@@ -133,9 +158,46 @@ def _write(path: Path, rows: list[dict]) -> None:
         w.writerows(rows)
 
 
-def _wait(procs: list, dataset: str, total: int, todo, note: str, every: float = 30.0) -> None:
+def _last_lines(logs: Path, tags: list[str], width: int = 160) -> str:
+    """The last line each worker wrote: what it is reading now."""
+    out = []
+    for tag in tags:
+        try:
+            with (logs / f"{tag}.out").open("rb") as f:
+                f.seek(0, os.SEEK_END)
+                f.seek(max(0, f.tell() - 4096))
+                text = f.read().decode("utf-8", "replace")
+        except OSError:
+            continue
+        line = next((l.strip() for l in reversed(text.splitlines()) if l.strip()), "")
+        if line:
+            out.append(line[:width])
+    return " | ".join(out)
+
+
+def _failed(logs: Path, tags: list[str]) -> int:
+    """Repositories the sampler recorded as failed (they leave no manifest, so ``todo`` does not count
+    them)."""
+    n = 0
+    for tag in tags:
+        try:
+            lines = (logs / f"{tag}.jsonl").read_text().splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            try:
+                if json.loads(line).get("status") == "failed":
+                    n += 1
+            except ValueError:
+                pass
+    return n
+
+
+def _wait(procs: list, dataset: str, total: int, todo, note: str, tags: list[str],
+          every: float = 30.0) -> None:
     """Wait for the sampler's workers, with a progress line every ``every`` seconds: repositories with a
-    manifest (measured, or found empty) out of the sample."""
+    manifest (measured, or found empty) out of the sample, and each worker's latest line."""
+    logs = paths.RESULTS / "measure" / dataset / "logs"
     prog = Progress(f"measure {dataset}", total=total, unit="repositories", every=0)
     prog.n = total - len(todo())
     start = prog.n
@@ -143,12 +205,17 @@ def _wait(procs: list, dataset: str, total: int, todo, note: str, every: float =
         time.sleep(every)
         done = total - len(todo())
         prog.n = done
-        prog.step(0, note=f"{note}; {done - start} this run; logs in results/measure/{dataset}/logs")
+        failed = _failed(logs, tags)
+        latest = _last_lines(logs, tags)
+        prog.step(0, note=f"{note}; {done - start} this run"
+                          + (f", {failed} failed" if failed else "")
+                          + (f" · {latest}" if latest else ""))
     prog.n = total - len(todo())
     prog.done(note)
 
 
-def measure_dataset(reg: dict, dataset: str, force: bool = False, workers: int = 2) -> dict:
+def measure_dataset(reg: dict, dataset: str, force: bool = False, workers: int = 2,
+                    version: int | None = None) -> dict:
     ds = registry.dataset(reg, dataset)
     rows = chosen(reg, ds["sample"])
     if not rows:
@@ -156,28 +223,48 @@ def measure_dataset(reg: dict, dataset: str, force: bool = False, workers: int =
     if force:
         for r in rows:
             shutil.rmtree(repo_dir(dataset, r["full_name"]), ignore_errors=True)
-    todo = lambda: [r for r in rows if manifest.read(repo_dir(dataset, r["full_name"])) is None]
+
+    def current(r: dict) -> bool:
+        m = manifest.read(repo_dir(dataset, r["full_name"]))
+        return m is not None and (version is None or (m.get("settings") or {}).get("measure_version") == version)
+
+    todo = lambda: [r for r in rows if not current(r)]
     left = todo()
-    counts = {"repositories": len(rows), "to_read": len(left), "workers": 0, "retried_alone": 0, "failed": 0}
+    counts = {"repositories": len(rows), "to_read": len(left), "solo": 0, "solo_nloc": SOLO_NLOC,
+              "workers": 0, "retried_alone": 0, "failed": 0}
     logs = paths.RESULTS / "measure" / dataset / "logs"
     for old in logs.glob("*.jsonl") if logs.exists() else []:
         old.unlink()
     if left:
-        ordered = sorted(left, key=lambda r: (-int(r.get("nloc") or 0), r["full_name"]))
-        parts = [p for p in (ordered[i::workers] for i in range(max(1, min(workers, len(left))))) if p]
-        counts["workers"] = len(parts)
-        procs = []
-        for k, part in enumerate(parts):
-            _write(logs / f"part{k:02d}.csv", part)
-            procs.append(_run(dataset, logs / f"part{k:02d}.csv", f"part{k:02d}", heap_mb(len(parts)) if len(parts) > 1 else None))
-        _wait(procs, dataset, len(rows), todo, f"{len(parts)} workers")
-        left = todo()
-        if left and len(parts) > 1:
-            counts["retried_alone"] = len(left)
-            _write(logs / "alone.csv", left)
-            _wait([_run(dataset, logs / "alone.csv", "alone", None)], dataset, len(rows), todo,
-                  f"retrying {len(left)} alone")
+        solo, parts = schedule(left, workers)
+        counts["solo"], counts["workers"] = len(solo), len(parts)
+        solo_left: set[str] = set()
+        if solo:
+            # Alone: the JVM gets the full share -- the shape pass over a very large tree can need
+            # more than the two-worker heap (LearningJDK needed over 4.4 GB) -- and the Python has
+            # the rest, with no second measurement competing for it.
+            _write(logs / "solo.csv", solo)
+            _wait([_run(dataset, logs / "solo.csv", "solo", heap_mb(1))], dataset, len(rows), todo,
+                  f"{len(solo)} at or above {SOLO_NLOC:,} lines, one at a time", ["solo"])
             left = todo()
+            solo_left = {r["full_name"] for r in left}      # already had the machine to themselves
+        if parts:
+            procs = []
+            tags = [f"part{k:02d}" for k in range(len(parts))]
+            for k, part in enumerate(parts):
+                _write(logs / f"part{k:02d}.csv", part)
+                procs.append(_run(dataset, logs / f"part{k:02d}.csv", f"part{k:02d}",
+                                  heap_mb(len(parts))))
+            _wait(procs, dataset, len(rows), todo,
+                  f"{len(parts)} worker{'s' if len(parts) > 1 else ''}", tags)
+            left = todo()
+            retry = [r for r in left if r["full_name"] not in solo_left]
+            if retry and len(parts) > 1:
+                counts["retried_alone"] = len(retry)
+                _write(logs / "alone.csv", retry)
+                _wait([_run(dataset, logs / "alone.csv", "alone", heap_mb(1))], dataset, len(rows), todo,
+                      f"retrying {len(retry)} alone", ["alone"])
+                left = todo()
     counts["failed"] = len(left)
     out = paths.RESULTS / "measure" / dataset
     (out / "failed.txt").write_text("".join(r["full_name"] + "\n" for r in left))

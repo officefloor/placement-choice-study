@@ -1,0 +1,43 @@
+from placement_choice.histories import schedule
+
+
+def _row(name: str, nloc) -> dict:
+    return {"full_name": name, "nloc": str(nloc)}
+
+
+def test_largest_read_alone_then_the_rest_by_workers():
+    """3 December 2026: camel and soot were each killed while another huge repository shared the 14 GB
+    machine. The largest go one at a time, then the rest share the machine."""
+    rows = [_row("small-a", 10), _row("large-a", 500), _row("small-b", 30),
+            _row("large-b", 200), _row("small-c", 20)]
+    solo, parts = schedule(rows, workers=2, solo_nloc=100)
+    assert [r["full_name"] for r in solo] == ["large-a", "large-b"]
+    assert [[r["full_name"] for r in part] for part in parts] == [["small-b", "small-a"], ["small-c"]]
+    assert sorted(r["full_name"] for r in solo + [x for p in parts for x in p]) == \
+        sorted(r["full_name"] for r in rows)
+
+
+def test_threshold_is_inclusive_and_rest_splits_round_robin():
+    rows = [_row("at", 100), _row("below", 99), _row("also", 100)]
+    solo, parts = schedule(rows, workers=3, solo_nloc=100)
+    assert [r["full_name"] for r in solo] == ["also", "at"]       # equal size: by name
+    assert [[r["full_name"] for r in part] for part in parts] == [["below"]]
+
+
+def test_all_small_or_all_large():
+    small = [_row("a", 1), _row("b", 2)]
+    solo, parts = schedule(small, workers=2, solo_nloc=100)
+    assert solo == []
+    assert [[r["full_name"] for r in part] for part in parts] == [["b"], ["a"]]
+
+    large = [_row("a", 200), _row("b", 300)]
+    solo, parts = schedule(large, workers=2, solo_nloc=100)
+    assert [r["full_name"] for r in solo] == ["b", "a"]
+    assert parts == []
+
+
+def test_missing_nloc_is_small_and_workers_at_least_one():
+    rows = [{"full_name": "unknown"}]
+    solo, parts = schedule(rows, workers=0, solo_nloc=1)
+    assert solo == []
+    assert [[r["full_name"] for r in part] for part in parts] == [["unknown"]]

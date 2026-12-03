@@ -1,5 +1,6 @@
 """The pinned Java tools, by subprocess: the instrument (``instrument/Pull.java``), RefactoringMiner
-(``refactor/``), CK and PMD. Each returns parsed records; none decides anything about the study."""
+(``refactor/``), CK and PMD. The tools write JSONL in unit order; ``grouped_jsonl`` reads it one unit
+at a time, so a long history is never held whole. None decides anything about the study."""
 
 from __future__ import annotations
 
@@ -47,37 +48,73 @@ def jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
 
 
+def grouped_jsonl(path: Path):
+    """(unit, records) per unit, in the order the Java tool wrote them. Every tool walks the listing in
+    order and writes one unit's records before the next, so no sort is needed; a unit that appears
+    again after another is an error (a broken listing), not something to merge."""
+    unit, records, seen = None, [], set()
+    with Path(path).open(encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError as e:
+                raise ValueError(f"{path}:{n}: {e}") from e
+            u = r.get("unit")
+            if not u:
+                raise ValueError(f"{path}:{n}: record without a unit")
+            if unit is not None and u != unit:
+                if u in seen:
+                    raise ValueError(f"{path}:{n}: unit {u} after {unit}")
+                seen.add(unit)
+                yield unit, records
+                records = []
+            unit = u
+            records.append(r)
+    if unit is not None:
+        yield unit, records
+
+
 # ---- the instrument ----
 
-def pull(manifest: Path, hints: Path, out: Path) -> list[dict]:
+def _touch(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        path.write_text("")
+
+
+def pull(manifest: Path, hints: Path, out: Path) -> None:
     """Per unit and host: added, removed and moved positions, the line facts, and the bindings of the
-    added code (the members of its class it uses)."""
+    added code (the members of its class it uses). Written to ``out``; read with grouped_jsonl."""
     java("-cp", paths.INSTRUMENT_CP, "Pull", str(manifest), str(hints), str(out))
-    return jsonl(out)
+    _touch(out)
 
 
-def places(listing: Path, out: Path) -> list[dict]:
+def places(listing: Path, out: Path) -> None:
     """Per unit and file of a tree: its classes (fields, injected types, supers) and methods (calls,
-    types, access)."""
+    types, access). Written to ``out``; read with grouped_jsonl."""
     java("-cp", paths.INSTRUMENT_CP, "Pull", "--places", str(listing), str(out))
-    return jsonl(out)
+    _touch(out)
 
 
-def shape(listing: Path, out: Path) -> list[dict]:
-    """Per unit and method of a tree: positions, SinewSlim's length and assessment, junction counts."""
+def shape(listing: Path, out: Path) -> None:
+    """Per unit and method of a tree: positions, SinewSlim's length and assessment, junction counts.
+    Written to ``out``; read with grouped_jsonl."""
     java("-cp", paths.INSTRUMENT_CP, "Pull", "--shape", str(listing), str(out))
-    return jsonl(out)
+    _touch(out)
 
 
 # ---- RefactoringMiner ----
 
-def refactorings(repo: Path, units: list[tuple[str, str]], out: Path) -> list[dict]:
+def refactorings(repo: Path, units: list[tuple[str, str]], out: Path) -> None:
     if not units:
-        return []
+        _touch(out)
+        return
     listing = out.with_suffix(".tsv")
     listing.write_text("".join(f"{u}\t{c}\n" for u, c in units))
     java("-cp", paths.REFACTOR_CP, "Refactorings", str(repo), str(listing), str(out))
-    return jsonl(out)
+    _touch(out)
 
 
 def hints(found: dict) -> list[str]:

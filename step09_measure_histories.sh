@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Step 09, phase 2: measure each repository's history (commits that change at most 200 lines of
 # production Java) -> results/measure/<dataset>/<owner>__<repo>/. The sampler clones each repository,
-# it is measured, the clone is deleted. Run it again to resume. Heavy and long: run nothing beside it.
+# it is measured, the clone is deleted. The largest (SOLO_NLOC in placement_choice/histories.py) are
+# read one at a time first; the rest --workers at a time. Run it again to resume. Heavy and long: run
+# nothing beside it.
 #   ./step09_measure_histories.sh [DATASET] [--workers N] [--force]
 source "$(dirname "$0")/scripts/common.sh"
 heavy_guard

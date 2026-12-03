@@ -40,7 +40,10 @@ from pathlib import Path
 from . import chains, cores, gitio, lines, manifest, paths, registry, stream, tools
 from .progress import Progress, phase
 
-MEASURE_VERSION = 4          # 2: the encapsulation and link weight of each class (H10), bystanders;
+MEASURE_VERSION = 5          # 5: the per-unit streams (places, shape, pull, refactorings) are read one
+                             #    unit at a time, so a long history is never held whole; and
+                             #    choice_class reads the tree before the unit (histories), not the final tree
+                             # 2: the encapsulation and link weight of each class (H10), bystanders;
                              # 3: sinew from re-use against chance (cores.py), handlers no longer read
                              # 4: forced read ignoring injection (a field is a field), what held the code
                              #    and the injected parameters it used set beside it (PLAN.md §11 row 11);
@@ -111,8 +114,11 @@ def changed(repo: Path, a: str, b: str, root: str, keep) -> list[tuple[str | Non
     return pairs
 
 
-def instrument_changes(repo: Path, units: list[Unit], root: str, keep, work: Path, wiring_root: str | None) -> list[dict]:
-    """The instrument over every unit's change, with RefactoringMiner's hints."""
+def instrument_changes(repo: Path, units: list[Unit], root: str, keep, work: Path,
+                       wiring_root: str | None) -> tuple[Path, list[dict]]:
+    """The instrument over every unit's change, with RefactoringMiner's hints. The refactorings are
+    streamed once to write the hints and keep only the breakups (small); the pull is left in its
+    JSONL for the per-unit pass. Returns ``pull.jsonl`` and the breakup rows."""
     rows = []
     for u in units:
         if u.noop:
@@ -125,14 +131,21 @@ def instrument_changes(repo: Path, units: list[Unit], root: str, keep, work: Pat
             after = str(work / u.tag / "after" / new) if new else "-"
             rows.append(f"{u.tag}\t{new or old}\t{before}\t{after}\t{old or '-'}")
     (work / "manifest.tsv").write_text("\n".join(rows) + "\n")
-    found = tools.refactorings(repo, [(u.tag, u.commit) for u in units if not u.noop], work / "refactorings.jsonl")
-    hint_lines = [h for f in found for h in tools.hints(f)]
+    ref_path = work / "refactorings.jsonl"
+    tools.refactorings(repo, [(u.tag, u.commit) for u in units if not u.noop], ref_path)
+    hint_lines, breakups = [], []
+    for _, found in tools.grouped_jsonl(ref_path):
+        for f in found:
+            hint_lines.extend(tools.hints(f))
+            breakups.extend(breakup_rows([f]))
     if wiring_root:
         for u in units:
             if not u.noop:
                 hint_lines += [f"{u.tag}\tinjected\t{t}" for t in sorted(chains.wired_types(repo, u.commit, wiring_root))]
     (work / "hints.tsv").write_text("\n".join(hint_lines) + "\n")
-    return tools.pull(work / "manifest.tsv", work / "hints.tsv", work / "pull.jsonl"), found
+    pull_path = work / "pull.jsonl"
+    tools.pull(work / "manifest.tsv", work / "hints.tsv", pull_path)
+    return pull_path, breakups
 
 
 # ---------------------------------------------------------------- outside measures of a black hole
@@ -161,6 +174,29 @@ def breakup_rows(found: list[dict]) -> list[dict]:
 
 
 # ---------------------------------------------------------------- the tree before each unit
+
+class _Groups:
+    """One JSONL file's records, one unit at a time. The Java tools write a unit's records before the
+    next; a unit that comes before the one asked for means the files and the unit list disagree."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self._it = tools.grouped_jsonl(path)
+        self._cur = next(self._it, None)
+
+    def take(self, tag: str) -> list[dict]:
+        records = []
+        while self._cur is not None and self._cur[0] == tag:
+            records.extend(self._cur[1])
+            self._cur = next(self._it, None)
+        if self._cur is not None and int(self._cur[0][2:]) < int(tag[2:]):
+            raise ValueError(f"{self.path}: unit {self._cur[0]} before {tag}")
+        return records
+
+    def done(self) -> None:
+        if self._cur is not None:
+            raise ValueError(f"{self.path}: unit {self._cur[0]} was not read")
+
 
 class Trees:
     """The tree before each unit: its files' classes and methods (``Pull --places``) and their shape
@@ -201,13 +237,10 @@ class Trees:
             prev = u.parent
         (work / "places.tsv").write_text("\n".join(listing) + "\n")
         (work / "shape.tsv").write_text("\n".join(shapes) + "\n")
-        self.places = {}
-        for r in tools.places(work / "places.tsv", work / "places.jsonl"):
-            self.places.setdefault(r["unit"], {})[r["path"]] = r
-        self.shapes = {}
-        for r in tools.shape(work / "shape.tsv", work / "shape.jsonl"):
-            if r["kind"] == "shape":
-                self.shapes.setdefault(r["unit"], {}).setdefault(r["path"], []).append(r)
+        self.places_path = work / "places.jsonl"
+        self.shape_path = work / "shape.jsonl"
+        tools.places(work / "places.tsv", self.places_path)
+        tools.shape(work / "shape.tsv", self.shape_path)
 
     def _prune(self, d: Path) -> None:
         for p in list(d.rglob("*.java")):
@@ -215,23 +248,33 @@ class Trees:
                 p.unlink()
 
     def walk(self):
-        """(unit, places by path, shape records by path, directory of the delta or tree) per unit."""
+        """(unit, places by path, shape records by path) per unit. For histories the same running dicts
+        are yielded each unit and updated in place: the consumer must use them before asking for the
+        next unit (``measure`` does, and keeps no reference). For chains each unit's whole tree is its
+        own."""
+        places_in = _Groups(self.places_path)
+        shapes_in = _Groups(self.shape_path)
         places: dict[str, dict] = {}
         shapes: dict[str, list[dict]] = {}
         for u in self.units:
+            delta = {r["path"]: r for r in places_in.take(u.tag) if "path" in r}
+            delta_shapes: dict[str, list[dict]] = {}
+            for r in shapes_in.take(u.tag):
+                if r.get("kind") == "shape":
+                    delta_shapes.setdefault(r["path"], []).append(r)
             if self.full:
-                places = dict(self.places.get(u.tag, {}))
-                shapes = dict(self.shapes.get(u.tag, {}))
+                places, shapes = delta, delta_shapes
             else:
                 for p in self.removed[u.tag]:
                     places.pop(p, None)
                     shapes.pop(p, None)
-                delta = self.places.get(u.tag, {})
                 for p in delta:
                     shapes.pop(p, None)          # a file that changed is replaced whole
                 places.update(delta)
-                shapes.update(self.shapes.get(u.tag, {}))
+                shapes.update(delta_shapes)
             yield u, places, shapes
+        places_in.done()
+        shapes_in.done()
 
 
 # ---------------------------------------------------------------- shape S1 to S5, per class
@@ -365,7 +408,7 @@ def choice_class(r: dict, members_field: list[str], injected: list[str], members
                if simple(c["name"]) != here and need <= set(c.get("injected_types", [])))
 
 
-def placement_rows(records: list[dict], places_at: dict[str, dict], intruded: dict) -> list[dict]:
+def placement_rows(records: list[dict], places_by_unit: dict[str, dict], intruded: dict) -> list[dict]:
     rows = []
     for r in records:
         if r["kind"] != "host":
@@ -384,7 +427,7 @@ def placement_rows(records: list[dict], places_at: dict[str, dict], intruded: di
         placed = r["added"] > 0 and not replacement
         simple_new = placed and edits == 0 and r["removed"] == 0
         intrudes = bool(intruded.get((int(r["unit"][2:]), (r["path"], r["type"], r["signature"]))))
-        cc = choice_class(r, tf, ti, tc, places_at.get(r["unit"], {}))
+        cc = choice_class(r, tf, ti, tc, places_by_unit.get(r["unit"], {}))
         own = bool(set(tf) - set(ti) or tc)
         # the parameters the framework fills that the code used: read by the instrument only when
         # injected parameters are kept (binding_method_all), so they are the difference
@@ -425,7 +468,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
     label = f"measure {out.parent.name}/{out.name}"
     live = sum(1 for u in units if not u.noop)
     with phase(label, f"the instrument and RefactoringMiner over {live} changes", items=live, kind="instrument"):
-        records, found = instrument_changes(repo, units, root, keep, work, wiring_root)
+        pull_path, breakups = instrument_changes(repo, units, root, keep, work, wiring_root)
     with phase(label, f"the trees before {live} units (classes and shape)", items=live, kind="trees"):
         trees = Trees(repo, units, root, keep, work, full, wiring_root)
     texts: dict[tuple[str, str], list[str]] = {}
@@ -449,13 +492,39 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
         ck_at = tools.ck_many(read_at)
         pmd_at = tools.pmd_many(read_at)
     tables = Progress(label, total=len(trees.units), unit="units tabled", every=30)
-    places_at: dict[str, dict] = {}
-    class_rows: list[dict] = []
+    pull_in = _Groups(pull_path)
+    intrusion = lines.Intrusions()
+    placements: list[dict] = []
+    n_records = problem_count = 0
+    problem_examples: list[dict] = []
     open_rows: dict[str, dict] = {}
+    members_spans: dict[str, list[tuple[int, int, int]]] = {}
+    class_count = 0
+    out.mkdir(parents=True, exist_ok=True)
+    classes_file = (out / "classes.csv").open("w", newline="")
+    classes = csv.DictWriter(classes_file, fieldnames=CLASS_FIELDS, lineterminator="\n", extrasaction="ignore")
+    classes.writeheader()
+
+    def close_class(row: dict) -> None:
+        nonlocal class_count
+        classes.writerow(row)
+        members_spans.setdefault(row["cls"], []).append(
+            (int(row["cp_from"]), int(row["cp_to"]),
+             int(row.get("methods") or 0) + int(row.get("fields") or 0)))
+        class_count += 1
+
     prev_n = None
     units_out = []
     for u, places, shapes in trees.walk():
-        places_at[u.tag] = places
+        unit_records = pull_in.take(u.tag)
+        n_records += len(unit_records)
+        intruded_unit = intrusion.add(u.tag, unit_records)
+        placements.extend(placement_rows(unit_records, {u.tag: places}, intruded_unit))
+        for r in unit_records:
+            if r["kind"] == "problem":
+                problem_count += 1
+                if len(problem_examples) < 20:
+                    problem_examples.append(r)
         shaped = class_shape(shapes, text_of)
         coup = coupling(places)
         enc = encapsulation(places)
@@ -481,31 +550,32 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
             if o is not None and o["_values"] == values and o["cp_to"] == prev_n:
                 o["cp_to"] = u.n
             else:
+                if o is not None:
+                    close_class(o)               # the class's values changed: its interval is closed
                 o = {"cp_from": u.n, "cp_to": u.n, **row, "_values": values}
                 open_rows[k] = o
-                class_rows.append(o)
         prev_n = u.n
         tables.step()
+        texts.clear()                    # one unit's source is not needed after its shapes are read
     tables.done()
-    intruded = lines.intrusions(records)
-    placements = placement_rows(records, places_at, intruded)
+    pull_in.done()
+    for o in open_rows.values():                 # classes still in the last tree (or gone since)
+        close_class(o)
+    classes_file.close()
     with phase(label, f"sinew over {len(placements)} placements", items=len(placements), kind="sinew"):
-        sinew = sinew_rows(placements, members_lookup(class_rows))
+        sinew = sinew_rows(placements, members_lookup(members_spans))
     for u in units:
         units_out.append({"cp": u.n, "commit": u.commit, "parent": u.parent, "label": u.label, "noop": u.noop,
                           "date": u.date, **u.extra})
-    for o in class_rows:
-        o.pop("_values")
     write_csv(out / "placements.csv", placements, PLACEMENT_FIELDS)
-    write_csv(out / "classes.csv", class_rows, CLASS_FIELDS)
     write_csv(out / "sinew.csv", sinew, SINEW_FIELDS)
     write_csv(out / "units.csv", units_out)
-    write_csv(out / "breakups.csv", breakup_rows(found), BREAKUP_FIELDS)
-    problems = [r for r in records if r["kind"] == "problem"]
+    write_csv(out / "breakups.csv", breakups, BREAKUP_FIELDS)
     (out / "instrument.json").write_text(json.dumps({
-        "records": len(records), "hosts": len(placements), "problems": len(problems),
-        "problem_examples": problems[:20]}, indent=1) + "\n")
-    return {"units": len(units), "placements": len(placements), "class_rows": len(class_rows)}
+        "measure_version": MEASURE_VERSION,
+        "records": n_records, "hosts": len(placements), "problems": problem_count,
+        "problem_examples": problem_examples}, indent=1) + "\n")
+    return {"units": len(units), "placements": len(placements), "class_rows": class_count}
 
 
 ENCAPSULATION = ("fields", "state_fields", "private_members", "state_links")
@@ -557,13 +627,9 @@ def sinew_rows(placements: list[dict], members_of=None) -> list[dict]:
     return rows
 
 
-def members_lookup(class_rows: list[dict]):
-    """``members_of(cls, cp)`` from the class rows: methods and fields in the tree before the unit, or,
-    for a class born at it, in the first tree after."""
-    spans: dict[str, list[tuple[int, int, int]]] = {}
-    for r in class_rows:
-        spans.setdefault(r["cls"], []).append((int(r["cp_from"]), int(r["cp_to"]),
-                                               int(r.get("methods") or 0) + int(r.get("fields") or 0)))
+def members_lookup(spans: dict[str, list[tuple[int, int, int]]]):
+    """``members_of(cls, cp)`` from the class intervals written: methods and fields in the tree before
+    the unit, or, for a class born at it, in the first tree after."""
     for v in spans.values():
         v.sort()
 
@@ -723,14 +789,15 @@ def main() -> None:
         ds = registry.dataset(reg, a.dataset)
         spec = registry.sample(reg, ds["sample"])
         out = OUT / a.dataset / a.name.replace("/", "__")
-        if manifest.read(out) is None:
+        old = manifest.read(out)
+        if old is None or (old.get("settings") or {}).get("measure_version") != MEASURE_VERSION:
             counts = measure_repo(Path(a.path), out, spec, float(registry.model(reg)["forecast_split"]))
-            manifest.write(out, "measure history repository", extra={"repository": a.name, "counts": counts,
-                                                                    "head": gitio.head(Path(a.path))})
+            manifest.write(out, "measure history repository", settings={"measure_version": MEASURE_VERSION},
+                           extra={"repository": a.name, "counts": counts, "head": gitio.head(Path(a.path))})
     else:
         from . import histories
         for name in a.dataset:
-            histories.measure_dataset(reg, name, a.force, a.workers)
+            histories.measure_dataset(reg, name, a.force, a.workers, version=MEASURE_VERSION)
 
 
 if __name__ == "__main__":

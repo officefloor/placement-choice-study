@@ -24,19 +24,20 @@ Key = tuple[str, str, str]          # (path, type, signature)
 NONE: frozenset = frozenset()
 
 
-def intrusions(records: list[dict]) -> dict[tuple[int, Key], bool]:
-    """(unit number, host key after the unit) -> whether the unit's code in that host was inserted
-    between the lines of an earlier unit's code still there. Only hosts that existed before the unit
-    can be intruded on; a new host maps to False."""
-    arrays: dict[Key, list[frozenset]] = {}
-    out: dict[tuple[int, Key], bool] = {}
-    units: dict[str, list[dict]] = {}
-    for r in records:
-        if r["kind"] in ("host", "removed", "carried"):
-            units.setdefault(r["unit"], []).append(r)
-    for unit in sorted(units, key=lambda u: int(u[2:])):
+class Intrusions:
+    """The line ownership across units, one unit at a time. ``add`` takes a unit's records in order and
+    returns (unit number, host key) -> whether the unit's code was inserted between earlier lines. The
+    state carries from unit to unit, so units must be fed in order."""
+
+    def __init__(self):
+        self.arrays: dict[Key, list[frozenset]] = {}
+
+    def add(self, unit: str, recs: list[dict]) -> dict[tuple[int, Key], bool]:
+        recs = [r for r in recs if r["kind"] in ("host", "removed", "carried")]
+        if not recs:
+            return {}
         j = int(unit[2:])
-        recs = units[unit]
+        out: dict[tuple[int, Key], bool] = {}
         olds: list[list[frozenset] | None] = []
         for r in recs:
             if r["kind"] == "host" and r["host_new"]:
@@ -45,7 +46,7 @@ def intrusions(records: list[dict]) -> dict[tuple[int, Key], bool]:
             key = ((r["before_path"], r["before_type"], r["before_signature"])
                    if r["kind"] != "removed" else (r["path"], r["type"], r["signature"]))
             n = r["positions"] if r["kind"] == "carried" else r["pre_positions"]
-            old = arrays.pop(key, None)
+            old = self.arrays.pop(key, None)
             olds.append(old if old is not None and len(old) == n else [NONE] * n)
         wanted = Counter(h for r in recs if r["kind"] == "host"
                          for h, k in zip(r["hash"], r["kinds"]) if k in (1, 2))
@@ -69,7 +70,7 @@ def intrusions(records: list[dict]) -> dict[tuple[int, Key], bool]:
                 continue
             key = (r["path"], r["type"], r["signature"])
             if r["kind"] == "carried":
-                arrays[key] = old
+                self.arrays[key] = old
                 continue
             pair, kinds = r["pair"], r["kinds"]
             new: list[frozenset] = [NONE] * len(kinds)
@@ -103,5 +104,20 @@ def intrusions(records: list[dict]) -> dict[tuple[int, Key], bool]:
                         s = span.setdefault(o, [a, a])
                         s[1] = a
             out[(j, key)] = any(lo < a < hi for a in inserted for lo, hi in span.values())
-            arrays[key] = new
+            self.arrays[key] = new
+        return out
+
+
+def intrusions(records: list[dict]) -> dict[tuple[int, Key], bool]:
+    """(unit number, host key after the unit) -> whether the unit's code in that host was inserted
+    between the lines of an earlier unit's code still there. Only hosts that existed before the unit
+    can be intruded on; a new host maps to False. The all-at-once wrapper over ``Intrusions``."""
+    units: dict[str, list[dict]] = {}
+    for r in records:
+        if r["kind"] in ("host", "removed", "carried"):
+            units.setdefault(r["unit"], []).append(r)
+    tracker = Intrusions()
+    out: dict[tuple[int, Key], bool] = {}
+    for unit in sorted(units, key=lambda u: int(u[2:])):
+        out.update(tracker.add(unit, units[unit]))
     return out
