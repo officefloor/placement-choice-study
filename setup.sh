@@ -94,5 +94,11 @@ stage "R packages (survival, mclogit, jsonlite)" "15 min" env R_LIBS_USER="$PWD/
   for (p in c("survival", "mclogit", "jsonlite"))
     if (!requireNamespace(p, quietly = TRUE))
       install.packages(p, lib = lib, repos = "https://cloud.r-project.org", quiet = TRUE)
+  # a failed package is tried once more with its output shown (quiet hides why it failed)
+  for (p in c("survival", "mclogit", "jsonlite"))
+    if (!requireNamespace(p, quietly = TRUE)) {
+      message("retrying ", p, " with output shown")
+      install.packages(p, lib = lib, repos = "https://cloud.r-project.org")
+    }
   for (p in c("survival", "mclogit", "jsonlite"))
     if (!requireNamespace(p, quietly = TRUE)) stop("R package did not install: ", p)'
