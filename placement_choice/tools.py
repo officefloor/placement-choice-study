@@ -38,8 +38,15 @@ def production(path: str) -> bool:
 
 
 def java(*args: str, heap_mb: int | None = None) -> None:
-    cmd = ["java"] + ([f"-Xmx{heap_mb}m"] if heap_mb else []) + list(args)
+    # A JVM that dies by a signal (a crash in its own JIT compiler: SIGSEGV reported as SIGABRT, -6)
+    # is retried once: the tools are deterministic, so a second run writes the same output. Its crash
+    # report goes to the scratch folder rather than the working directory.
+    err = Path(tempfile.gettempdir()) / "hs_err_pid%p.log"
+    cmd = ["java", f"-XX:ErrorFile={err}"] + ([f"-Xmx{heap_mb}m"] if heap_mb else []) + list(args)
     p = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+    if p.returncode < 0 or p.returncode in (134, 139):
+        print(f"  the JVM crashed ({p.returncode}, report in {err.parent}); running it once more", flush=True)
+        p = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
     if p.returncode != 0:
         raise RuntimeError(f"{' '.join(cmd[:4])} ... failed ({p.returncode}):\n{p.stderr[-3000:]}")
 
