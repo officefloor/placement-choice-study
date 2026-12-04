@@ -19,7 +19,9 @@ code-quality metrics as forecasts.
 ## Running it
 
 Every result comes from a numbered step script; each prints the next command when it finishes, and
-the steps that end a phase write the brief for its lab note in `labnotes/briefs/`.
+the steps that end a phase write the brief for its lab note in `labnotes/briefs/`. On a machine
+shared with other work, run a step through `./low.sh` (e.g. `./low.sh ./step04_measure_chains.sh`):
+lowest CPU and disk priority, same output.
 
     ./step01_setup.sh            # environment and pinned tools
     ./step02_selftest.sh         # phase 0: tests, the lock, parameter recovery, R cross-check
