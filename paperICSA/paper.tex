@@ -79,14 +79,20 @@ go into some class: an existing one, or a new one. We model that placement as a 
 classes in the tree, in the way econometrics models a traveller choosing a route~\cite{mcfadden1974},
 and we read the forces behind the choice. We give the forces physical names on purpose, because the
 picture is gravitational and each name is a measured quantity: a class gains \emph{mass} as code
-arrives, mass draws more code, a class's internals harden into \emph{sinew}, sinew \emph{forces}
-new code to come to it, and past an \emph{event horizon} a class becomes a \emph{black hole} that new
-code has no way to avoid.
+arrives, and mass draws more code. The deeper conjecture is a loop: a class's internals harden into
+\emph{sinew}, sinew \emph{forces} new code to come to it, and past an \emph{event horizon} the class
+becomes a \emph{black hole} that new code has no way to avoid. The early evidence supports the first
+part; the loop is what the confirmatory plan tests.
 
-The lead finding is architectural. The same agent, given the same problems in two framework forms,
-writes about the same amount of code in each~\cite{conserved2026} but puts it in very different
-places, and the difference is driven by \emph{births}: how often new code opens a new class. The form
-of the framework, a decision made before the first line is written, sets the birth rate.
+The lead finding is architectural. The form a codebase is built in (how its frameworks ask code to
+be divided into units and how those units get what they need) is an architectural style decision:
+taken once, early, and costly to reverse~\cite{perry1992}. The same agent, given the same problems in
+two such forms, writes about the same amount of code in each~\cite{conserved2026} but puts it in
+very different places, and the difference is driven by \emph{births}: how often new code opens a new
+class. The form tilts the birth rate, and the birth rate decides how concentrated the code becomes.
+This is not true by construction: in both forms the agent can, and often does, add to an existing
+class instead, and when told the cost of doing so it changes its birth rate within the same form
+(Section~\ref{sec:evidence}).
 
 This paper contributes (1) the physics of placement as measured quantities with a discrete-choice
 model (Section~\ref{sec:physics}); (2) early, exploratory evidence, including what it does not show
@@ -177,24 +183,15 @@ preferential attachment~\cite{barabasi1999}, which network science has already r
 choice~\cite{overgoor2019}. \emph{Size}, the class's volume of code, is treated as a symptom: it
 grows with whatever concentrates code, so it is reported beside every result but is never the test.
 
-\textbf{Sinew.} Mass counts arrivals; sinew asks what they hold on to. From the changes into a class
-(never from the code itself) we record which members, fields and methods, each change bound to. A
-\emph{core member} is one re-used by more changes than chance allows, were each change to draw its
-members at random from the class (binomial, Holm-corrected). \emph{Sinew} is that re-use summed over
-the core members. A class with no core is a \emph{gas cloud}; one with groups of core members that
-avoid each other holds several cores, two masses in one space.
-
-\textbf{Forcing and the loop.} A placement is \emph{forced} when its code binds a member of its
-class: a field or a method. A parameter is never a member, so code handed what it needs is free,
-however the framework fills it. A forcing logit on the class's sinew, read one change earlier, gives
-the chance that new code arriving is forced. Forced code binds to members, so it adds sinew; sinew
-raises the chance that the next code is forced (Fig.~\ref{fig:loop}).
-
-\textbf{The event horizon and the black hole.} The \emph{event horizon} is the sinew at which half of
-the new code arriving at a class is forced, fitted once for both forms so the ruler is the same.
-A \emph{black hole} is a class past it: most of what reaches it has nowhere else to go. The measure of
-a codebase's state is the share of its evolving code (code changed at least twice) held in black
-holes.
+\textbf{The conjectured loop.} The rest of the physics is a hypothesis the plan tests
+(Fig.~\ref{fig:loop}). A placement is \emph{forced} when its code binds a member of its class, a
+field or a method; a parameter is never a member, so code handed what it needs is free. \emph{Sinew}
+is read from the changes into a class, never from its code: the members that more changes bind to
+than chance allows (binomial, Holm-corrected), their re-use summed. Forced code binds members, so it
+adds sinew; if sinew in turn raises the chance that the next code arriving is forced (a forcing
+logit on sinew one change earlier), the two feed each other. The \emph{event horizon} is the sinew at
+which half of the arriving code is forced, one ruler for both forms; a \emph{black hole} is a class
+past it, and a codebase's state is the share of its evolving code held in black holes.
 
 The physical vocabulary has a precedent in Pescio's physics of software~\cite{pescio2024}; here
 each term is defined by a measurement, so each claim made with it can fail.
@@ -216,9 +213,10 @@ each term is defined by a measurement, so each claim made with it can fail.
   \draw[->] (sinew.north west) to[bend left=20] node[left, pos=0.4] {\scriptsize forces} (forced.south west);
   \draw[->, dashed] (sinew) -- (bh);
 \end{tikzpicture}
-\caption{The loop. The form sets how often new lines open a new class (births). Code placed in an
-existing class is forced when it binds the class's members; forced code adds sinew, and sinew forces
-more of the code that arrives. Past the event horizon the class is a black hole.}
+\caption{The physics. The form tilts how often new lines open a new class (births; supported by the
+early evidence). The conjectured loop, which the plan tests: code placed in an existing class is
+forced when it binds the class's members; forced code adds sinew, and sinew forces more of the code
+that arrives. Past the event horizon the class is a black hole.}
 \label{fig:loop}
 \end{figure}
 
@@ -251,10 +249,18 @@ Fig.~\ref{fig:births}a shows the two together: the fewer the births, the higher 
 When the fitted model replays each chain with the other form's birth rate swapped in, the
 concentration moves with it (Fig.~\ref{fig:births}b).
 
-The lever is births, not the framework's name. In the one analysis where the prompt told the agent
-the structural cost of growing a class, Spring's agent opened a new class in about half its class choices,
-and Spring's top-three share fell to 0.37, OfficeFloor's range.
+\textbf{Not true by construction.} An obvious objection is that a form putting each function in its
+own class must have more classes, so of course its code is less concentrated by class. Two things
+say otherwise. First, neither form forces a birth: OfficeFloor's agent added to an existing class in
+roughly a third to a half of its class choices (births 0.48 to 0.66), and Spring's opened new
+classes at rates from 0.04 to 0.49 depending on what it was told.
+% source: results/paperICSA/table4_summary.md (births)
+Second, the instruction moves the birth rate within one form, and concentration moves with it. In
+the one analysis where the prompt told the agent the structural cost of growing a class, Spring's
+agent opened a new class in about half its class choices, and Spring's top-three share fell to
+0.37, inside OfficeFloor's range.
 % source: results/paperICSA/table2_holds.md (impact_gated 09-01 00:45: births 0.49, top-3 0.37)
+The lever is births, an agent's behaviour the form tilts, not the framework's name.
 Nor is OfficeFloor free of black holes: up to 0.15 of its evolving code sat in them, against up to
 0.67 in Spring; Spring held more in 5 of 8 analyses.
 % source: results/paperICSA/table4_summary.md (black-hole volume share)
