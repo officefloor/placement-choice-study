@@ -1,0 +1,363 @@
+% ICSA 2027, New and Emerging Ideas track. Limit: 5 pages, references included. Double-anonymous:
+% no author names, no affiliations, no links that name the author, OfficeFloor in the third person.
+% Built by paperICSA/build.sh into results/paperICSA/paper.pdf; the tables and figures it reads are
+% generated there from results/model/ and the pinned chains (never typed in).
+%
+% Decided 6 December 2026:
+% - Title option 1; the lead finding is the architectural lever (option 3).
+% - Spring and OfficeFloor named plainly, in the third person, as the instances of the two forms;
+%   OfficeFloor's public material cited like any other source; never "our framework". Results
+%   against OfficeFloor as prominent as results for it. The camera-ready version, after acceptance,
+%   adds a statement that the author created OfficeFloor.
+% - Evidence: Fig. 2 and one small table of ranges (table4_summary); the per-analysis tables go in
+%   an anonymised online copy of the generated results.
+%
+% FIRST DRAFT, 7 December 2026. Every number in the text names its generated source in a comment
+% beside it (results/paperICSA/<file>). Rebuild, then check each quoted number against its source.
+% [ASK] marks what only the author can settle. Voice: to be made the author's own.
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{cite}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+
+\lstset{basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true, frame=none,
+  aboveskip=2pt, belowskip=2pt, showstringspaces=false, language=Java,
+  breaklines=true, breakindent=12pt, postbreak=\mbox{$\hookrightarrow$\space}}
+\newcommand{\ask}[1]{\textbf{[ASK: #1]}}
+
+\begin{document}
+
+\title{Code Has Gravity: Measuring the Forces That Decide Where an AI Agent Places New Code}
+
+\author{\IEEEauthorblockN{Anonymous Author(s)}
+\IEEEauthorblockA{Anonymous for review}}
+
+\maketitle
+
+\begin{abstract}
+Give an AI coding agent a long stream of change requests and each one is solved well, yet the code
+piles into a few classes. Architecture erosion is usually read from the shape of the code after it
+has happened: long methods, God classes, change hotspots. We propose to measure instead the forces
+that place the code, before it piles up. Each placement of new lines is modelled as a choice among
+the classes of the codebase, and the forces behind the choice are given physical names that are
+each a measured quantity: \emph{births} (new code opening a new class), \emph{mass}, \emph{sinew}
+(the members a class's changes keep returning to), \emph{forcing}, an \emph{event horizon}, and the
+\emph{black hole} beyond it. Early, exploratory evidence from an agent solving the same 60 problems
+in two framework forms points to an architectural lever: the form sets the birth rate, and the birth
+rate decides how concentrated the same amount of code becomes. Whether sinew forces code, and whether
+the forces forecast better than shape, is not yet shown. We set out a confirmatory plan, fixed before
+its data are read.
+\end{abstract}
+
+\begin{IEEEkeywords}
+architecture erosion, AI coding agents, discrete choice, code placement, software evolution
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------------------------------------
+\section{Introduction}
+
+An AI coding agent is handed a REST application and a stream of plain-English change requests:
+reject an owner without a telephone, normalise the address, cap sign-ups at 100 a day. It solves each
+one, the tests pass, and the next request arrives. Sixty requests later most of the new code sits in
+a few classes. Nobody decided this. Each request was placed somewhere reasonable, and the reasonable
+places were the same few classes each time.
+
+This is architecture erosion~\cite{perry1992,desilva2012}, the slow drift of a system from its
+intended structure, now arriving at the speed an agent writes code~\cite{ogenrwot2026}. The tools we
+have read it from the code's shape once it is there: long methods and God
+classes~\cite{lanza2006}, change hotspots~\cite{tornhill2015}, architecture smells~\cite{mo2015}.
+They say where the pile is. They do not say why the code went there, or which class will be next.
+
+The new idea is to measure the forces that place the code. Every time new lines are written, they
+go into some class: an existing one, or a new one. We model that placement as a choice among all the
+classes in the tree, in the way econometrics models a traveller choosing a route~\cite{mcfadden1974},
+and we read the forces behind the choice. We give the forces physical names on purpose, because the
+picture is gravitational and each name is a measured quantity: a class gains \emph{mass} as code
+arrives, mass draws more code, a class's internals harden into \emph{sinew}, sinew \emph{forces}
+new code to come to it, and past an \emph{event horizon} a class becomes a \emph{black hole} that new
+code has no way to avoid.
+
+The lead finding is architectural. The same agent, given the same problems in two framework forms,
+writes about the same amount of code in each~\cite{conserved2026} but puts it in very different
+places, and the difference is driven by \emph{births}: how often new code opens a new class. The form
+of the framework, a decision made before the first line is written, sets the birth rate.
+
+This paper contributes (1) the physics of placement as measured quantities with a discrete-choice
+model (Section~\ref{sec:physics}); (2) early, exploratory evidence, including what it does not show
+(Section~\ref{sec:evidence}); and (3) a confirmatory plan whose design is fixed before its data are
+read (Section~\ref{sec:plan}).
+
+% ---------------------------------------------------------------------------------------------
+\section{Two Forms, One Problem}
+\label{sec:forms}
+
+The two forms compared are the two ways Java web code is commonly given structure.
+\emph{Handler and methods} (Spring's \texttt{@RestController}): a request is handled by a method of
+a controller class; what the code needs (repositories, services) is held in the class's fields; a
+new rule is naturally more lines in the handler, or a private method beside it.
+\emph{Function injection} (OfficeFloor~\cite{officefloor}): a request is handled by a pipeline of
+small functions, each in its own class and composed by configuration; each function is handed what
+it needs as parameters on every call; a new rule is naturally a new function, wired in as a step.
+\ask{two or three sentences on function injection in your words; this paragraph is a stand-in}
+
+Fig.~\ref{fig:example} shows one problem from the stream, \emph{cap sign-ups at 100 a day}, as
+the agent solved it in each form. The core logic is about ten lines in both. In Spring it went into
+the owner controller, which was already the largest class in that codebase \ask{confirm, or drop}:
+% source: results/paperICSA/example_daily_limit.md (OwnerRestControllerV1.java, lines before)
+421 lines before this change. In OfficeFloor it went into a new class.
+
+The example also shows the second force. Spring's helper reaches the controller's own
+\texttt{clinicService} field: the new code is bound to its class, and could not easily live
+anywhere else. OfficeFloor's function is handed the repository as a parameter: the code is free.
+Neither version is wrong. What differs is where the code lands and what it binds to, and over sixty
+problems that difference compounds.
+
+\begin{figure}[t]
+\centering
+\footnotesize\textbf{Spring} (lines added to \texttt{OwnerRestControllerV1}):
+\begin{lstlisting}
+  // inside createOwner(...)
+  if (countOwnersRegisteredToday() >= 100) {
+    return new ResponseEntity<>(HttpStatus.TOO_MANY_REQUESTS);
+  }
+  ...
+  private int countOwnersRegisteredToday() {
+    LocalDate today = LocalDate.now();
+    return (int) this.clinicService.findAllOwners().stream()
+      .filter(o -> today.equals(o.getRegistrationDate())).count();
+  }
+\end{lstlisting}
+\textbf{OfficeFloor} (a new class, and a step in \texttt{owners.POST.yml}):
+\begin{lstlisting}
+public class EnsureBelowDailyLimit {
+  public void service(OwnerRepository ownerRepository)
+      throws DailyOwnerLimitException {
+    LocalDate today = LocalDate.now();
+    int count = 0;
+    for (Owner o : ownerRepository.findAll())
+      if (today.equals(o.getRegistrationDate())) count++;
+    if (count >= 100) throw new DailyOwnerLimitException(count);
+  }
+}
+\end{lstlisting}
+\begin{lstlisting}[language={}]
+ensureBelowDailyLimit:
+  class: ...rest.function.owner.EnsureBelowDailyLimit
+  next: build
+\end{lstlisting}
+\caption{One change request, ``reject a new owner once 100 have registered today'', as the agent
+solved it in each form (comments and imports trimmed; OfficeFloor's exception and its handler, two
+further new classes, not shown). Spring adds to an existing class and binds to its field;
+OfficeFloor opens a new class and is handed its dependency.}
+% source: results/paperICSA/example_daily_limit.md (commits f10f3cf00 and 5655e8710, chain 1 of
+% petclinic-just-solve-202608100006, at the pinned heads)
+\label{fig:example}
+\end{figure}
+
+% ---------------------------------------------------------------------------------------------
+\section{The Physics of Placement}
+\label{sec:physics}
+
+\textbf{The choice.} The unit is a \emph{class choice}: one class receiving new lines in one
+change. Lines that edit existing code are not choices (that code was already placed). A \emph{birth}
+is a class choice into a class that did not exist before. For a choice among existing classes we fit
+McFadden's conditional logit~\cite{mcfadden1974},
+\begin{equation}
+P(i) = \frac{\exp(\beta^\top x_i)}{\sum_j \exp(\beta^\top x_j)},
+\end{equation}
+over every class $j$ in the tree, with $x$ the forces of each class on a log scale. \emph{Mass} is
+the number of earlier class choices into the class. With mass $k$ alone the model is $k^\gamma$:
+preferential attachment~\cite{barabasi1999}, which network science has already recast as discrete
+choice~\cite{overgoor2019}. \emph{Size}, the class's volume of code, is treated as a symptom: it
+grows with whatever concentrates code, so it is reported beside every result but is never the test.
+
+\textbf{Sinew.} Mass counts arrivals; sinew asks what they hold on to. From the changes into a class
+(never from the code itself) we record which members, fields and methods, each change bound to. A
+\emph{core member} is one re-used by more changes than chance allows, were each change to draw its
+members at random from the class (binomial, Holm-corrected). \emph{Sinew} is that re-use summed over
+the core members. A class with no core is a \emph{gas cloud}; one with groups of core members that
+avoid each other holds several cores, two masses in one space.
+
+\textbf{Forcing and the loop.} A placement is \emph{forced} when its code binds a member of its
+class: a field or a method. A parameter is never a member, so code handed what it needs is free,
+however the framework fills it. A forcing logit on the class's sinew, read one change earlier, gives
+the chance that new code arriving is forced. Forced code binds to members, so it adds sinew; sinew
+raises the chance that the next code is forced (Fig.~\ref{fig:loop}).
+
+\textbf{The event horizon and the black hole.} The \emph{event horizon} is the sinew at which half of
+the new code arriving at a class is forced, fitted once for both forms so the ruler is the same.
+A \emph{black hole} is a class past it: most of what reaches it has nowhere else to go. The measure of
+a codebase's state is the share of its evolving code (code changed at least twice) held in black
+holes.
+
+The physical vocabulary has a precedent in Pescio's physics of software~\cite{pescio2024}; here
+each term is defined by a measurement, so each claim made with it can fail.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=5mm and 9mm, >={Stealth[length=2mm]}, font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, minimum height=6mm}]
+  \node[box] (code) {new lines};
+  \node[box, right=of code] (birth) {birth\\(new class)};
+  \node[box, below=of birth] (existing) {existing class\\(mass, size)};
+  \node[box, right=of existing] (forced) {forced};
+  \node[box, below=of forced] (sinew) {sinew};
+  \node[box, left=of sinew] (bh) {black hole\\(past the horizon)};
+  \draw[->] (code) -- node[above] {\scriptsize form} (birth);
+  \draw[->] (code) |- node[pos=0.25, left] {\scriptsize choice} (existing);
+  \draw[->] (existing) -- (forced);
+  \draw[->] (forced.east) to[bend left=40] node[right] {\scriptsize adds} (sinew.east);
+  \draw[->] (sinew.north west) to[bend left=20] node[left, pos=0.4] {\scriptsize forces} (forced.south west);
+  \draw[->, dashed] (sinew) -- (bh);
+\end{tikzpicture}
+\caption{The loop. The form sets how often new lines open a new class (births). Code placed in an
+existing class is forced when it binds the class's members; forced code adds sinew, and sinew forces
+more of the code that arrives. Past the event horizon the class is a black hole.}
+\label{fig:loop}
+\end{figure}
+
+% ---------------------------------------------------------------------------------------------
+\section{Early Evidence}
+\label{sec:evidence}
+
+\textbf{Data.} The application is a REST version of Spring's petclinic sample, built once in each
+form. A stream of 60 change requests, all reaching one endpoint (create an owner), some changing
+earlier rules, is solved in order by Claude Code \ask{model and version as the paper should state
+it}, starting each chain from the same empty base, in each form. Eight analyses each give the agent
+one condition: the plain request (four runs), the request with a structural cost formula in the
+prompt, a cost gate measured after the agent, a prompt to keep code cohesive, and an AI reviewer
+\ask{one line on each condition, from the runs' records}. Each analysis has between 2 and 10 chains
+per form.
+% source: results/paperICSA/table1_data.md (chains per form: 2 to 10)
+The data come from an earlier study of this harness~\cite{conserved2026}, which found the amount of
+code conserved across forms and the placement not; the model here was built by looking at these
+data. The evidence is therefore \emph{exploratory and post hoc}: it is where the hypotheses came
+from, not support for them. Every number is regenerated by scripts from the pinned chains
+\ask{anonymised link to the generated results}.
+
+\textbf{What holds: the lever.} In every one of the eight analyses Spring's agent opened a new class
+less often than OfficeFloor's (Table~\ref{tab:evidence}; odds ratios 0.03 to 0.52), while writing
+about the same amount of code per problem (Spring over OfficeFloor, 0.73 to 1.02). The share of class
+choices going into the three most-chosen classes was 0.37 to 0.92 in Spring against 0.24 to 0.39 in
+OfficeFloor.
+% source: results/paperICSA/table4_summary.md (births, new code per problem, top-3 share)
+Fig.~\ref{fig:births}a shows the two together: the fewer the births, the higher the concentration.
+When the fitted model replays each chain with the other form's birth rate swapped in, the
+concentration moves with it (Fig.~\ref{fig:births}b).
+
+The lever is births, not the framework's name. In the one analysis where the prompt told the agent
+the structural cost of growing a class, Spring's agent opened a new class in about half its class choices,
+and Spring's top-three share fell to 0.37, OfficeFloor's range.
+% source: results/paperICSA/table2_holds.md (impact_gated 09-01 00:45: births 0.49, top-3 0.37)
+Nor is OfficeFloor free of black holes: up to 0.15 of its evolving code sat in them, against up to
+0.67 in Spring; Spring held more in 5 of 8 analyses.
+% source: results/paperICSA/table4_summary.md (black-hole volume share)
+
+\textbf{What is not shown.} Sinew is the weak link. Between 0.14 and 0.55 of Spring's evolving
+classes showed a core, but almost none of OfficeFloor's (0 to 0.04), so OfficeFloor's sinew can
+barely be read. Forcing rose with a class's own sinew in only 1 of 8 Spring analyses. Forced code
+added more sinew than chosen code in 7 of 8 Spring analyses but in none of OfficeFloor's. And the
+forces did not forecast where the next code would go better than the best shape metric in any
+analysis, in either form.
+% source: results/paperICSA/table4_summary.md (sinew rows, H3, H7, S2)
+So the loop is plausible in one form and unshown in the other, and the claim that forces forecast
+where shape does not is, on these data, unsupported. Petclinic is small and short: one endpoint,
+60 changes. These are exactly the questions the plan puts to longer, larger data.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/figure1_births_concentration.pdf}
+\caption{Births and concentration, one point per analysis and form (exploratory). (a) As observed:
+the share of class choices opening a new class against the share going into the three most-chosen
+classes. (b) The fitted model's replay (arrow tail) and the same replay with the other form's birth
+rate (arrow head).}
+\label{fig:births}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{The early evidence over the eight petclinic analyses (exploratory, post hoc): ranges of
+each analysis's value, and the number of analyses whose 95\% cluster-bootstrap interval lies on the
+side named.}
+\label{tab:evidence}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{table4_summary.tex}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------
+\section{The Plan}
+\label{sec:plan}
+
+The confirmatory study is written down, with its tests, thresholds and the decisions to be taken
+after each phase, and time-stamped in a public repository before any of its data are read; the
+study's scripts refuse those data until then \ask{anonymised link to the plan}. It has two parts.
+
+\textbf{The physics, on a larger application.} A web application with many endpoints
+\ask{one sentence on the application} is grown by the same agent through a stream of 250 change
+requests, ten chains in each of four stacks: two front ends by the two back-end forms. Three
+hypotheses are tested, Holm-corrected: (H1) the handler-and-methods form opens new classes less
+often; (H3) sinew forces code, by the same law in both forms, read within a class as its own sinew
+grows; (H4) more of the handler-and-methods form's evolving code ends past the horizon. Two further
+forms are built by hand to turn the lever into an experiment: one without injection, predicted to
+force most and hold the most black holes, and one without encapsulation, predicted to have the most
+births.
+
+\textbf{Forces against shape, on ordinary code.} A random sample of 300 open-source Java histories
+written by people, and 100 written with coding agents. Each history is fitted on its first 60\% and
+scored on the rest: (S2) the forces forecast where new code goes, and which classes cross the
+horizon, better than shape and quality metrics~\cite{chidamber1994,lanza2006}; (H12) the forces
+forecast which classes become black holes better than change-frequency
+hotspots~\cite{tornhill2015}. Black holes are also checked by measures that do not read sinew:
+whether they become God classes, are later broken up, attract fixes, or drag other classes into
+their changes.
+
+\textbf{A gate before the tag.} Because the petclinic evidence on sinew is weak, the plan writes down
+in advance what follows if sinew barely appears, if its slope is flat, or if no sensible horizon
+exists: sinew is redefined on exploratory data only, or H3 becomes an open question, before any
+confirmatory data are read.
+
+\textbf{Where it leads.} If the forces forecast, they become a tool that reads changes, not code:
+it warns when a class nears its horizon, while splitting it is still cheap, and names the members
+its changes keep returning to, so a person (or an agent) can ask whether they belong in one
+encapsulation.
+
+% ---------------------------------------------------------------------------------------------
+\section{Related Work}
+
+Erosion and decay are long studied~\cite{perry1992,desilva2012,lehman1980,footeyoder1997}. Smells are
+mostly present when a unit is born~\cite{tufano2015}, and systems grow mainly by adding
+methods~\cite{steidl2015}; both suggest that much is decided at placement. Concentration has been
+measured with the Gini coefficient~\cite{vasa2009} and power laws in class
+graphs~\cite{concas2007}; preferential attachment has been estimated on dependency
+networks~\cite{lee2025} and recast as discrete choice for networks~\cite{overgoor2019}. Shape and
+quality metrics~\cite{chidamber1994,lanza2006}, hotspots~\cite{tornhill2015} and architecture
+smells~\cite{mo2015} read the result. Studies of agents' code measure what they change or how it
+degrades~\cite{ogenrwot2026,slopcodebench}. We found no work that models each placement of code as a
+choice among the classes of a codebase, or that compares architectural forms by the forces behind
+that choice.
+
+% ---------------------------------------------------------------------------------------------
+\section{Conclusion}
+
+Where an agent puts new code is a choice, and the choice has forces that can be measured. The early
+evidence points to one lever an architect controls: the form that decides how often new code opens a
+new class. Whether the deeper loop, sinew forcing code into black holes, is real, and whether its
+forces see erosion coming before shape does, is what the confirmatory study will tell, on data not
+yet read.
+
+\section*{Acknowledgment}
+\ask{AI disclosure under IEEE's guidelines for AI-generated text, e.g.: ``An AI assistant (Claude,
+Anthropic) helped draft the text and the analysis scripts; the author checked every statement and
+number against the generated results.''}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
