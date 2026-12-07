@@ -254,13 +254,14 @@ that arrives. Past the event horizon the class is a black hole.}
 \section{Early Evidence}
 \label{sec:evidence}
 
-\textbf{Data.} The application is a REST version of Spring's petclinic sample, built once in each
-form. A stream of 60 change requests, all reaching one endpoint (create an owner), some changing
+\textbf{Data.} The application is Spring's REST petclinic reference application, and a conversion of
+it to OfficeFloor that an AI agent made, told OfficeFloor's form, before the runs. A stream of 60 change requests, all reaching one endpoint (create an owner), some changing
 earlier rules, is solved in order by Claude Code (versions 2.1.220 to 2.1.284) with one model throughout, Claude
 Opus 4.8 (\texttt{claude-opus-4-8}),
 % source: each run's evolve-results/provenance.json (model, tool_versions.claude); to be carried
 % into results/paperICSA/table1_data by tables.py before submission
-starting each chain from the same empty base, in each form. Each codebase carries a short guide
+each chain starting from that existing application in its form, not from an empty one: there is
+code already there, and the two starting codebases differ in size. Each codebase carries a short guide
 the agent reads: Spring's says to follow ordinary Spring conventions; OfficeFloor's is the project's
 published guide for agents, which asks for one small function class per step. Eight analyses each give the agent
 one condition: the plain request (four runs: one on an earlier stream of 20 requests, one with 2
@@ -351,7 +352,8 @@ small application, with one endpoint and 60 changes; other agents, applications 
 differ. The hypotheses were drawn from these same data, so the evidence is where they came from,
 not a test of them. The two forms are two frameworks, so form and framework idiom are not
 separated: the agent has likely seen far more Spring code than OfficeFloor code, and the plan's two
-hand-built forms (Section~\ref{sec:plan}) are there to separate them. Births are counted by class, which is the unit of one form more than the other; concentration is
+hand-built forms (Section~\ref{sec:plan}) are there to separate them. The two codebases also started at different sizes, one written by people and one
+converted by an agent, which the plan's empty base removes. Births are counted by class, which is the unit of one form more than the other; concentration is
 therefore also shown in lines by file, and how the code is divided into methods within a class is
 reported beside it in the plan.
 % Camera-ready only: the disclosure sentence in paperICSA/CAMERA_READY.md goes here.
@@ -387,7 +389,7 @@ study's scripts refuse those data until then (\texttt{PLAN.md} in the repository
 
 \textbf{The physics, on a larger application.} A web application with many endpoints,
 its domain invented and deliberately without meaning so that the agent cannot lean on what it knows
-of a domain, is grown by the same agent through a stream of 250 change
+of a domain, is grown from an empty base by the same agent through a stream of 250 change
 requests, ten chains in each of four stacks: two front ends by the two back-end forms. Three
 hypotheses are tested, Holm-corrected: (H1) the handler-and-methods form opens new classes less
 often; (H3) sinew forces code, by the same law in both forms, read within a class as its own sinew
