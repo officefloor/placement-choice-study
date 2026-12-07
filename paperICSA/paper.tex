@@ -139,9 +139,9 @@ OfficeFloor's convention is one small class per step.
 
 Fig.~\ref{fig:example} shows one problem from the stream, \emph{cap sign-ups at 100 a day}, as
 the agent solved it in each form. The core logic is about ten lines in both. In Spring it went into
-the owner controller, which was already the largest class in that codebase \ask{confirm, or drop}:
+the owner controller,
 % source: results/paperICSA/example_daily_limit.md (OwnerRestControllerV1.java, lines before)
-421 lines before this change. In OfficeFloor it went into a new class.
+421 lines long before this change. In OfficeFloor it went into a new class.
 
 The example also shows the second force. Spring's helper reaches the controller's own
 \texttt{clinicService} field: the new code is bound to its class, and could not easily live
@@ -383,8 +383,9 @@ The confirmatory study is written down, with its tests, thresholds and the decis
 after each phase, and time-stamped in a public repository before any of its data are read; the
 study's scripts refuse those data until then (\texttt{PLAN.md} in the repository above). It has two parts.
 
-\textbf{The physics, on a larger application.} A web application with many endpoints
-\ask{one sentence on the application} is grown by the same agent through a stream of 250 change
+\textbf{The physics, on a larger application.} A web application with many endpoints,
+its domain invented and deliberately without meaning so that the agent cannot lean on what it knows
+of a domain, is grown by the same agent through a stream of 250 change
 requests, ten chains in each of four stacks: two front ends by the two back-end forms. Three
 hypotheses are tested, Holm-corrected: (H1) the handler-and-methods form opens new classes less
 often; (H3) sinew forces code, by the same law in both forms, read within a class as its own sinew
@@ -441,9 +442,11 @@ forces see erosion coming before shape does, is what the confirmatory study will
 yet read.
 
 \section*{Acknowledgment}
-\ask{AI disclosure under IEEE's guidelines for AI-generated text, e.g.: ``An AI assistant (Claude,
-Anthropic) helped draft the text and the analysis scripts; the author checked every statement and
-number against the generated results.''}
+The idea, the hypotheses, the study design and every decision in it are the author's. An AI
+assistant (Claude, Anthropic) drafted the text of every section, and the scripts that produce the
+tables and figures, under the author's direction and revision; separate sessions of it reviewed the
+scripts and checked the text against the generated results. The author is responsible for the
+content.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
