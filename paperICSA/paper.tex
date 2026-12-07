@@ -204,6 +204,10 @@ the number of earlier class choices into the class. With mass $k$ alone the mode
 preferential attachment~\cite{barabasi1999}, which network science has already recast as discrete
 choice~\cite{overgoor2019}. \emph{Size}, the class's volume of code, is treated as a symptom: it
 grows with whatever concentrates code, so it is reported beside every result but is never the test.
+A class may also draw code simply because the request is about it, so the model holds that fixed:
+whether the change edits the class (\emph{home}), and whether the request names or implies it
+(\emph{relevance}, judged by a language model from the request and the class names alone, never
+the code).
 
 \textbf{The conjectured loop.} The rest of the physics is a hypothesis the plan tests
 (Fig.~\ref{fig:loop}). A placement is \emph{forced} when its code binds a member of its class, a
@@ -283,6 +287,17 @@ Spring in 8 of 8 analyses on both.
 % source: results/paperICSA/table4_summary.md (top-3 files' share), from results/freedom/REPORT.md
 When the fitted model replays each chain with the other form's birth rate swapped in, the
 concentration moves with it (Fig.~\ref{fig:births}b).
+
+\textbf{Mass pulls, alike in both forms.} Among existing classes, with size, home, relevance and
+sinew in the model, the weight on mass was 1.30 to 2.37 in Spring and 1.04 to 2.22 in OfficeFloor,
+its interval above zero in 7 of 8 analyses in each form (the eighth has two chains a form, too few
+to tell). The more often a class has been chosen, the more likely it is chosen again, about as
+strongly in one form as in the other. The forms differ in how often new code escapes to a new
+class, not in how hard an existing class pulls. A caution: every request here reaches one endpoint,
+and a class that suits these problems for a reason the model does not hold fixed would show the
+same weight, so this is accumulation measured, not yet gravity shown as a cause.
+% source: results/paperICSA/table4_summary.md (pull of mass), per analysis in table2_holds.md, from
+% results/model/<name>/fits.json (choice, extended)
 
 \textbf{By convention, not by compulsion.} An obvious objection is that a form whose convention is
 one class per step must have more classes, so of course its code is less concentrated by class. The

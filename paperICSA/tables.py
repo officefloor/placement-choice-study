@@ -98,6 +98,14 @@ def row(p: Paper, n: str, hypothesis: str, what_starts: str) -> dict:
     return found[0] if found else {}
 
 
+def mass(p: Paper, n: str, form: str) -> dict:
+    """The weight on (log) mass in the choice among existing classes, with size, home, sinew and what
+    the problem is about (labelled home, problem relevance) in the model: fits.json, "choice,
+    extended", with its cluster-robust interval."""
+    fits = (p.json(n, "fits.json") or {}).get(form) or {}
+    return next((t for t in fits.get("choice, extended") or [] if t["term"] == "mass"), {})
+
+
 def with_interval(r: dict) -> str:
     if not r or r.get("estimate") is None:
         return "–"
@@ -123,7 +131,7 @@ def build(p: ExplorationPaper) -> None:
 
     # 2. what holds
     header = ["Analysis", "Births S", "Births OF", "Top-3 S", "Top-3 OF", "Code S/OF",
-              "Birth odds S/OF", "Black-hole vol. S−OF"]
+              "Birth odds S/OF", "Black-hole vol. S−OF", "Mass weight S", "Mass weight OF"]
     rows = []
     for n in ds:
         pt = p.json(n, "point.json") or {}
@@ -132,13 +140,16 @@ def build(p: ExplorationPaper) -> None:
                     + [pt.get(f"top-3 share [{a}]") for a, _ in FORMS]
                     + [pt.get("S1 amount ratio"),
                        with_interval(row(p, n, "H1", "birth")),
-                       with_interval(row(p, n, "H4", "past the horizon"))])
+                       with_interval(row(p, n, "H4", "past the horizon"))]
+                    + [with_interval(mass(p, n, a)) for a, _ in FORMS])
     p.table("table2_holds", "Table 2. What holds: births, concentration, black holes (exploration)", header, rows,
             "S: Spring; OF: OfficeFloor. Births: share of class choices of new lines that open a new class. Top-3: share "
             "of class choices into the form's three most-chosen classes. Code S/OF: new code per problem, Spring over "
             "OfficeFloor (S1). Birth odds: H1's odds ratio; black-hole volume: H4's difference; each with its 95% "
-            "cluster-bootstrap interval. Source: results/model/<name>/point.json and hypotheses.json.")
-    p.tex("table2_holds", header, rows, "lrrrrrll")
+            "cluster-bootstrap interval. Mass weight: the weight on log mass in the choice among existing classes, "
+            "with size, home, sinew, labelled home and problem relevance in the model, and its 95% cluster-robust "
+            "interval. Source: results/model/<name>/point.json, hypotheses.json and fits.json (choice, extended).")
+    p.tex("table2_holds", header, rows, "lrrrrrllll")
 
     # 3. what is not settled
     header = ["Analysis", "Sinew slope S", "Sinew slope OF", "Horizon", "Sinew shows S", "Sinew shows OF",
@@ -213,7 +224,11 @@ def summary(p: ExplorationPaper) -> None:
     above = lambda r: r["lo"] > 0  # noqa: E731
     h1, h4 = hrow("H1", "birth"), hrow("H4", "past the horizon")
     header = ["Measure", "Spring", "OfficeFloor", "Spring against OfficeFloor"]
+    pull = {a: [mass(p, n, a) for n in ds] for a, _ in FORMS}
     rows = [
+        ["Pull of mass (weight in the choice among existing classes)",
+         *[span([r.get("estimate") for r in pull[a]]) for a, _ in FORMS],
+         "above 0 in " + ", ".join(count(pull[a], above) for a, _ in FORMS)],
         ["Births (share opening a new class)", *per_form("birth rate"),
          f"odds ratio {span([r.get('estimate') for r in h1])}; below 1 in {count(h1, lambda r: r['hi'] < 1)}"],
         ["Top-3 share of class choices", *per_form("top-3 share"), ""],
@@ -239,7 +254,9 @@ def summary(p: ExplorationPaper) -> None:
             f"Over {len(ds)} analyses ({', '.join(ds)}). Ranges are the lowest to the highest of each analysis's own "
             "value, as listed per analysis in table2_holds and table3_open; counts are the analyses whose whole 95% "
             "cluster-bootstrap interval lies on the side named, of those where it could be read. Source: "
-            "results/model/<name>/point.json and hypotheses.json; the rows counted in lines (by file, the wiring "
+            "results/model/<name>/point.json and hypotheses.json; the pull of mass is the weight on log mass with "
+            "size, home, sinew and what the problem is about in the model, with its cluster-robust interval "
+            "(fits.json; per analysis in table2_holds); the rows counted in lines (by file, the wiring "
             "files counted with the Java; old lines are lines of files already there that a problem removed or "
             "rewrote) are from results/freedom/summary.csv, with each analysis in results/freedom/REPORT.md.")
     p.tex("table4_summary", header, rows, ">{\\raggedright\\arraybackslash}p{0.30\\columnwidth}ll>{\\raggedright\\arraybackslash}p{0.30\\columnwidth}")
