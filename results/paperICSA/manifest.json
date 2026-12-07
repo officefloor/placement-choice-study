@@ -1,9 +1,9 @@
 {
  "step": "python -m paperICSA.tables",
  "command": "python -m /home/daniel/placement-choice-study/paperICSA/tables.py",
- "date": "2026-12-07T15:23:57+00:00",
+ "date": "2026-12-07T15:32:16+00:00",
  "study": {
-  "commit": "1334af404ff0507dea6112ba113f16e9cf40e5f8",
+  "commit": "7fb92749667572658dbb2488900cd11a08805088",
   "dirty": false,
   "tags": []
  },
@@ -34,15 +34,15 @@
   "INDEX.md": "b07d8bea45314f6fcf1d5fd41edff06b0c9b2a2be05828d50fcbe8e9a951e1ed",
   "example_daily_limit.csv": "4a2e11750eb4f1a04c1eea3f72b3b005d1d700550db54f531b004fcac19162e0",
   "example_daily_limit.md": "b6f405e3aebe81bf9f8487a770633640642a1abd379e6ae1da672b9ddb6bdf31",
-  "figures/figure1_births_concentration.pdf": "7eec76bb4fdf63b40a78f94150e2c2784e9b3fc3fcd4ee54b2daffcbd623c221",
+  "figures/figure1_births_concentration.pdf": "844dbe25b3a1ce6e69576cba7f0728f88797665d5de67930dd4f05f83c1b1409",
   "figures/figure1_births_concentration.png": "2dc74757ac0976223b28ea0bde98f2758c7ff677ce232530485aa9fad705b8ce",
-  "paper.aux": "1a189fe463f4279909fe01937a820a81cef8e5c42bd22fcaae805f6abea2dc99",
+  "paper.aux": "81ee7b5fc3b27882d585d1b10511b3f4123eef1ff775bd033cc9d8e9a1ce8d5f",
   "paper.bbl": "6312cfc216ea3cc378511189573c9b0089f86d24eb6827cc403c327c6e699f13",
   "paper.blg": "0294f2b7df13c0cace17c838a5412d3ac12f49c76b1fe7bcfca128d494769068",
-  "paper.build.log": "551c52c5f29a0af6cd13fcb5b53ac96f5e9a15006ad9cc7edc37588a533fd720",
-  "paper.log": "eb01286b0c6e846794741a80944277d4f0638b1da03200b08b8eaa1bc41a38c3",
+  "paper.build.log": "0d762ef68e24f6ae534c85e162dd4edb52f36ed8ceee7b8e5a1811be1363c1a6",
+  "paper.log": "9b0f3acba30083fcf2e65792132475f6dd30085eefbff2e00c32ea3b410a4661",
   "paper.out": "e0c916d1439b73f9617dd9efacde61e9cf2556396a15401b67542b771351ee77",
-  "paper.pdf": "ab4043bd053bc243e1ce3bdcd831bb95c3d55699df273562a11cf368389d3d64",
+  "paper.pdf": "3d87cf7f6a1cb0489579e0ede4f7d9a06867901a1690a3e3ee5e056383c69e2a",
   "table1_data.csv": "090bb4737e954b17bbbadf77e2e9e658a5449bdc2b945053bcef9ad3d604e4ad",
   "table1_data.md": "0cd4b99d7053d7492c4656e95162c6a529d6d5ab5981b7a2f607f9544a5a5ea9",
   "table1_data.tex": "3f07cec14d85a5456cbf54e0a8adf91105b1d0698c2cc25b02bc0e7e5242b367",
@@ -52,9 +52,9 @@
   "table3_open.csv": "60fc4db35a19c08c71ee29f943cf8cdcb289002f72cfbcd69ca24f4a63ead838",
   "table3_open.md": "419aca0add60e3126a84b18a46fb642a22d8aefeee40167e6e2bb60899511151",
   "table3_open.tex": "2a9eee49d35166cafdf96f716d753b1d3bc3f3e7f32f04ffe90a9a228fbd431f",
-  "table4_summary.csv": "4b6e344147b39a53f3c51a320db5bbc1543bac85dd525a2e24eb1b80a7f10568",
-  "table4_summary.md": "eec8142dbd432984cc068edff8984144e2fcc0c0a5330c95edca7040cc48372b",
-  "table4_summary.tex": "fd20622c450508931c3bf08b1b86e20d0720e8ee6e59914069db66c21d139819"
+  "table4_summary.csv": "6ca0569e0df8dcd809b0af0044e16d1a20e9773c68493950668325bae9b8c494",
+  "table4_summary.md": "a5f9a0aaf6c8e7d524a131f1d1063afaa453383d397ff3c1a96c3f40dad4d6da",
+  "table4_summary.tex": "89b3c798e4204d31a86449c968d5246b1aaff86d3f5b33bfcaca3c02d10c8b1c"
  },
  "datasets": [
   "petclinic-just-solve-202608100006",

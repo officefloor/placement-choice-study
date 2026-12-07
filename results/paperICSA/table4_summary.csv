@@ -10,6 +10,6 @@ Old lines removed or rewritten per problem,1.08–13.27,1.51–17.11,lower in 6 
 ... of them in files that stayed,1.08–10.74,1.51–10.18,lower in 2 of 7
 Black-hole volume share,0.00–0.67,0.00–0.15,higher in 5 of 7
 Evolving classes showing sinew,0.14–0.55,0.00–0.04,
-Sinew slope above 0 (H3),1 of 7,1 of 5,
-Loop: forced adds more sinew (H7),6 of 7,0 of 7,
-Forces forecast placement better than shape (S2),0 of 7,0 of 7,
+Forcing rises with a class's own sinew,1 of 7,1 of 5,
+Forced code adds more sinew than chosen,6 of 7,0 of 7,
+Forces forecast placement better than shape,0 of 7,0 of 7,
