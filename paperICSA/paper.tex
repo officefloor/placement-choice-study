@@ -115,8 +115,9 @@ read (Section~\ref{sec:plan}).
 \section{Two Forms, One Problem}
 \label{sec:forms}
 
-The two forms compared are the two ways Java web code is commonly given structure.
-\emph{Handler and methods} (Spring's \texttt{@RestController}): a request is handled by a method of
+The two forms compared give Java web code its structure in different ways: one is the mainstream,
+the other a little-used alternative chosen for the contrast.
+\emph{Handler and methods} (Spring's \texttt{@RestController}), the mainstream form: a request is handled by a method of
 a controller class, and that method calls other methods; the calling structure co-ordinates the
 work. What the code needs (repositories, services) is held in the class's fields.
 \emph{Function injection} (OfficeFloor~\cite{officefloor}): the unit is the method, not the class.
