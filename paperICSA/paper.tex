@@ -105,12 +105,22 @@ read (Section~\ref{sec:plan}).
 
 The two forms compared are the two ways Java web code is commonly given structure.
 \emph{Handler and methods} (Spring's \texttt{@RestController}): a request is handled by a method of
-a controller class; what the code needs (repositories, services) is held in the class's fields; a
-new rule is naturally more lines in the handler, or a private method beside it.
-\emph{Function injection} (OfficeFloor~\cite{officefloor}): a request is handled by a pipeline of
-small functions, each in its own class and composed by configuration; each function is handed what
-it needs as parameters on every call; a new rule is naturally a new function, wired in as a step.
-\ask{two or three sentences on function injection in your words; this paragraph is a stand-in}
+a controller class, and that method calls other methods; the calling structure co-ordinates the
+work. What the code needs (repositories, services) is held in the class's fields.
+\emph{Function injection} (OfficeFloor~\cite{officefloor}): the unit is the method, not the class.
+Methods do not call one another directly: they call through an indirection, so the flow between
+them is configured and can be rewired without changing the methods (the project's term is inversion
+of coupling control). The framework injects into each method what it needs: flow control, state and
+dependencies. A method is therefore coupled neither to what runs before it nor to what runs after,
+and the class it sits in is incidental: the framework never requires a new class, and one class may
+hold several such methods.
+
+
+Each form carries its conventions, and we take them as part of the form. A call chain must be
+returned through, so the caller co-ordinates, and a new rule naturally lands in or beside the
+caller; Spring's convention gathers such code in controllers and services, and a class per method
+would break it. A pipeline has no caller to return to, so a new rule is naturally a new step, and
+OfficeFloor's convention is one small class per step.
 
 Fig.~\ref{fig:example} shows one problem from the stream, \emph{cap sign-ups at 100 a day}, as
 the agent solved it in each form. The core logic is about ten lines in both. In Spring it went into
@@ -226,8 +236,13 @@ that arrives. Past the event horizon the class is a black hole.}
 
 \textbf{Data.} The application is a REST version of Spring's petclinic sample, built once in each
 form. A stream of 60 change requests, all reaching one endpoint (create an owner), some changing
-earlier rules, is solved in order by Claude Code \ask{model and version as the paper should state
-it}, starting each chain from the same empty base, in each form. Eight analyses each give the agent
+earlier rules, is solved in order by Claude Code (versions 2.1.220 to 2.1.284) with one model throughout, Claude
+Opus 4.8 (\texttt{claude-opus-4-8}),
+% source: each run's evolve-results/provenance.json (model, tool_versions.claude); to be carried
+% into results/paperICSA/table1_data by tables.py before submission
+starting each chain from the same empty base, in each form. Each codebase carries a short guide
+the agent reads: Spring's says to follow ordinary Spring conventions; OfficeFloor's is the project's
+published guide for agents, which asks for one small function class per step. Eight analyses each give the agent
 one condition: the plain request (four runs), the request with a structural cost formula in the
 prompt, a cost gate measured after the agent, a prompt to keep code cohesive, and an AI reviewer
 \ask{one line on each condition, from the runs' records}. Each analysis has between 2 and 10 chains
@@ -249,9 +264,9 @@ Fig.~\ref{fig:births}a shows the two together: the fewer the births, the higher 
 When the fitted model replays each chain with the other form's birth rate swapped in, the
 concentration moves with it (Fig.~\ref{fig:births}b).
 
-\textbf{Not true by construction.} An obvious objection is that a form putting each function in its
-own class must have more classes, so of course its code is less concentrated by class. Two things
-say otherwise. First, neither form forces a birth: OfficeFloor's agent added to an existing class in
+\textbf{By convention, not by compulsion.} An obvious objection is that a form whose convention is
+one class per step must have more classes, so of course its code is less concentrated by class. The
+convention is part of the form, and births are how it acts; but it does not settle the outcome. First, neither form forces a birth: OfficeFloor's agent added to an existing class in
 roughly a third to a half of its class choices (births 0.48 to 0.66), and Spring's opened new
 classes at rates from 0.04 to 0.49 depending on what it was told.
 % source: results/paperICSA/table4_summary.md (births)
@@ -273,8 +288,21 @@ forces did not forecast where the next code would go better than the best shape 
 analysis, in either form.
 % source: results/paperICSA/table4_summary.md (sinew rows, H3, H7, S2)
 So the loop is plausible in one form and unshown in the other, and the claim that forces forecast
-where shape does not is, on these data, unsupported. Petclinic is small and short: one endpoint,
-60 changes. These are exactly the questions the plan puts to longer, larger data.
+where shape does not is, on these data, unsupported. These are exactly the questions the plan puts
+to longer, larger data.
+
+\textbf{Threats.} The evidence is narrow. One agent with one model solved one stream on one
+small application, with one endpoint and 60 changes; other agents, applications and streams may
+differ. The hypotheses were drawn from these same data, so the evidence is where they came from,
+not a test of them. The two forms are two frameworks, so form and framework idiom are not
+separated: the agent has likely seen far more Spring code than OfficeFloor code, and the plan's two
+hand-built forms (Section~\ref{sec:plan}) are there to separate them. Births and concentration are
+counted by class, the unit the claim is about; how the code is divided into methods within a class
+is not part of the claim, and is reported beside it in the plan.
+% Camera-ready only (after acceptance; decided 6 December 2026): add "The author created
+% OfficeFloor. To guard against that bias, the confirmatory design, its tests and thresholds are
+% fixed and public before its data are read, and results against OfficeFloor are reported as
+% prominently as results for it."
 
 \begin{figure}[t]
 \centering
