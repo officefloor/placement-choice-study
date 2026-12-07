@@ -16,7 +16,9 @@ Two sources, per chain:
    contract, the database schema; both forms have them, and they are reported apart). For each: the
    lines added in new files, the lines added to files that were already there, and the lines of
    files already there that are gone after the change (deleted or rewritten: a rewritten line is one
-   line removed and one added). A renamed file is the same file.
+   line removed and one added). A renamed file is the same file. The lines gone are also split into
+   those of whole files deleted and those removed or rewritten in files that stayed, and set against
+   the lines added (a form that writes more may disturb more).
 2. **Methods and bindings, from the measured ``placements.csv``**: where the added code went (a new
    class, a new method of an existing class, an existing method), the existing methods opened, and
    forced. Forced is read four ways side by side, over placements into classes that already existed:
@@ -118,7 +120,7 @@ def _read(path: Path) -> list[dict]:
 
 UNIT_FIELDS = (["dataset", "arm", "chain", "cp", "problem", "type"]
                + [f"{k}_{v}" for k in KINDS for v in ("files_new", "files_existing", "added_new", "added_existing",
-                                                      "removed_existing")]
+                                                      "removed_existing", "removed_deleted")]
                + ["pos_new_class", "pos_new_method", "pos_existing_method", "methods_opened", "methods_edited",
                   "intrusions", "placements_existing_class", "forced", "forced_necessity", "handed", "forced_or_handed"])
 
@@ -145,6 +147,8 @@ def chain_units(d: Path, repo: Path, java_src: str, wiring_root: str) -> tuple[l
                 row[f"{k}_files_existing"] += 1
                 row[f"{k}_added_existing"] += r["added"]
                 row[f"{k}_removed_existing"] += r["removed"]
+                if r["status"] == "D":
+                    row[f"{k}_removed_deleted"] += r["removed"]
             if k in PLACED:
                 if r["before"] != r["path"]:                     # a renamed file keeps what it received
                     for c in files.values():
@@ -182,6 +186,10 @@ MEASURES = [  # key, group, what (as the report prints it)
     ("removed", "old code disturbed", "old lines removed or rewritten per problem (Java and wiring)"),
     ("removed_java", "old code disturbed", "... in Java alone"),
     ("removed_wiring", "old code disturbed", "... in wiring alone"),
+    ("removed_deleted", "old code disturbed", "... in whole files deleted"),
+    ("removed_in_place", "old code disturbed", "... in files that stayed (removed or rewritten in place)"),
+    ("removed_per_added", "old code disturbed", "old lines removed or rewritten per line added"),
+    ("removed_in_place_per_added", "old code disturbed", "... in files that stayed, per line added"),
     ("removed_additive", "old code disturbed", "... per additive problem (one that changes no earlier rule)"),
     ("removed_mutative", "old code disturbed", "... per mutative problem (one that changes earlier rules)"),
     ("additive_disturbing", "old code disturbed", "share of additive problems that removed or rewrote any old line"),
@@ -231,6 +239,10 @@ def chain_measures(units: list[dict], files: dict[str, Counter]) -> dict[str, fl
         "removed": placed("removed_existing") / n,
         "removed_java": tot("java_removed_existing") / n,
         "removed_wiring": tot("wiring_removed_existing") / n,
+        "removed_deleted": placed("removed_deleted") / n,
+        "removed_in_place": (placed("removed_existing") - placed("removed_deleted")) / n,
+        "removed_per_added": _ratio(placed("removed_existing"), added),
+        "removed_in_place_per_added": _ratio(placed("removed_existing") - placed("removed_deleted"), added),
         "removed_additive": _ratio(placed("removed_existing", additive), len(additive)),
         "removed_mutative": _ratio(placed("removed_existing", mutative), len(mutative)),
         "additive_disturbing": _ratio(sum(1 for r in additive if sum(r[f"{k}_removed_existing"] for k in PLACED)),

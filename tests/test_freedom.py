@@ -27,6 +27,7 @@ def test_unit_lines_reads_new_existing_renamed_and_leaves_tests_out(tmp_path):
     _write(tmp_path, JAVA + "a/Moved.java", [f"moved {i}" for i in range(20)])
     _write(tmp_path, WIRING + "owners.POST.yml", ["step: one"])
     _write(tmp_path, "src/main/resources/openapi.yml", ["x: 1"])
+    _write(tmp_path, JAVA + "a/Gone.java", ["class Gone {", "}", ""])
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "base")
     parent = _git(tmp_path, "rev-parse", "HEAD")
@@ -39,12 +40,15 @@ def test_unit_lines_reads_new_existing_renamed_and_leaves_tests_out(tmp_path):
     _write(tmp_path, "src/main/resources/openapi.yml", ["x: 1", "y: 2"])
     _write(tmp_path, "src/test/java/a/OldTest.java", ["class OldTest {}"])
     _write(tmp_path, "README.md", ["notes"])
+    (tmp_path / JAVA / "a/Gone.java").unlink()
     _git(tmp_path, "add", "-A")
     _git(tmp_path, "commit", "-qm", "cp01 agent rule")
 
     rows = {r["path"]: r for r in freedom.unit_lines(tmp_path, parent, "HEAD", JAVA, WIRING)}
     assert set(rows) == {JAVA + "a/Old.java", JAVA + "a/New.java", JAVA + "b/Moved.java",
-                         WIRING + "owners.POST.yml", "src/main/resources/openapi.yml"}
+                         JAVA + "a/Gone.java", WIRING + "owners.POST.yml", "src/main/resources/openapi.yml"}
+    gone = rows[JAVA + "a/Gone.java"]
+    assert (gone["status"], gone["added"], gone["removed"]) == ("D", 0, 3)
     old, new, moved = rows[JAVA + "a/Old.java"], rows[JAVA + "a/New.java"], rows[JAVA + "b/Moved.java"]
     assert (old["status"], old["added"], old["removed"], old["kind"]) == ("M", 2, 1, "java")
     assert (new["status"], new["added"], new["removed"]) == ("A", 2, 0)
@@ -63,13 +67,16 @@ def test_chain_measures_count_wiring_with_java():
     units = [
         _unit(java_added_new=10, java_files_new=1, wiring_added_existing=2, wiring_removed_existing=1,
               wiring_files_existing=1, pos_new_class=8),
-        _unit(type="mutative", java_added_existing=6, java_removed_existing=3, java_files_existing=1,
+        _unit(type="mutative", java_added_existing=6, java_removed_existing=3, java_removed_deleted=2,
+              java_files_existing=1,
               pos_existing_method=6, methods_opened=1, methods_edited=1, placements_existing_class=2, forced=1,
               handed=1, forced_or_handed=2),
     ]
     files = {"born": Counter({"A.java": 10}), "later": Counter({"owners.POST.yml": 2, "B.java": 6})}
     m = freedom.chain_measures(units, files)
     assert m["added"] == 9 and m["removed"] == 2 and m["removed_java"] == 1.5 and m["removed_wiring"] == 0.5
+    assert m["removed_deleted"] == 1 and m["removed_in_place"] == 1
+    assert m["removed_per_added"] == 4 / 18 and m["removed_in_place_per_added"] == 2 / 18
     assert m["removed_additive"] == 1 and m["removed_mutative"] == 3 and m["additive_disturbing"] == 1
     assert m["into_existing"] == 8 / 18 and m["wiring_touched"] == 0.5 and m["files_opened"] == 1
     assert m["pos_new_class"] == 8 / 14 and m["pos_existing_method"] == 6 / 14
