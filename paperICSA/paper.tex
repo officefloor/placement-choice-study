@@ -125,7 +125,10 @@ them is configured and can be rewired without changing the methods (the project'
 of coupling control). The framework injects into each method what it needs: flow control, state and
 dependencies. A method is therefore coupled neither to what runs before it nor to what runs after,
 and the class it sits in is incidental: the framework never requires a new class, and one class may
-hold several such methods.
+hold several such methods. OfficeFloor was chosen as the contrast for that reason: by design it
+prefers injecting into a method's parameters over a class's fields, so a method has few members to
+be bound to and the form should grow little sinew. That is a property of the
+design, not a finding; what the data can show is whether placement follows it.
 
 
 Each form carries its conventions, and we take them as part of the form. A call chain must be
@@ -259,10 +262,11 @@ Opus 4.8 (\texttt{claude-opus-4-8}),
 starting each chain from the same empty base, in each form. Each codebase carries a short guide
 the agent reads: Spring's says to follow ordinary Spring conventions; OfficeFloor's is the project's
 published guide for agents, which asks for one small function class per step. Eight analyses each give the agent
-one condition: the plain request (four runs), the request with a structural cost formula in the
-prompt, a cost gate measured after the agent, a prompt to keep code cohesive, and an AI reviewer
-\ask{one line on each condition, from the runs' records}. Each analysis has between 2 and 10 chains
-per form.
+one condition: the plain request (four runs: one on an earlier stream of 20 requests, one with 2
+chains a form, and one with every earlier request's tests to run, not only the current one's), the request with a structural cost formula in the prompt, the plain request with
+that cost measured after the agent (advisory), a prompt to keep code cohesive, and the plain request
+followed by an AI reviewer of structure (one advisory round). The other analyses have 9 or 10 chains
+a form.
 % source: results/paperICSA/table1_data.md (chains per form: 2 to 10)
 The data are re-used from another study, which published them~\cite{conserved2026}; it found the
 amount of code conserved across forms and the placement not. The model here was built by looking at
