@@ -49,7 +49,7 @@ the classes of the codebase, and the forces behind the choice are given physical
 each a measured quantity: \emph{births} (new code opening a new class), \emph{mass}, \emph{sinew}
 (the members a class's changes keep returning to), \emph{forcing}, an \emph{event horizon}, and the
 \emph{black hole} beyond it. Early, exploratory evidence from an agent solving the same 60 problems
-in two framework forms shows the form setting the default: left to itself the agent piles its code
+in two framework forms shows the form setting the default: told only to follow each form's conventions, the agent piles its code
 into a few files in one form and spreads it in the other, by class and by line, and a prompt can
 move that default. Spreading the code did not leave old code less disturbed. Whether sinew forces
 code, and whether the forces forecast better than shape, is not yet shown. We set out a confirmatory plan, fixed before
@@ -98,7 +98,7 @@ The lead finding is architectural. The form a codebase is built in (how its fram
 be divided into units and how those units get what they need) is an architectural style decision:
 taken once, early, and costly to reverse~\cite{perry1992}. The same agent, given the same problems in
 two such forms, writes a similar amount of code in each~\cite{conserved2026} but puts it in very
-different places. The form sets the default: left to itself, the agent piles code into a few files
+different places. The form, with its conventions, sets the default: told only to follow them, the agent piles code into a few files
 in one form and spreads it in the other, and the difference shows in \emph{births}, how often new
 code opens a new class. This is not true by construction: in both forms the agent can, and often
 does, add to an existing class instead; the difference holds when births are left out of the count;
@@ -299,7 +299,7 @@ By lines the same two prompts tell it: where the prompt spoke of structure (the 
 the request to keep code cohesive), the gap in the top-three files' share nearly closed (a
 difference of 0.04 and of 0.06).
 % source: results/freedom/REPORT.md (top3: impact_gated-202609010045, cohesion-prompt-202609160027)
-The form sets the default the agent follows when nothing else is said; it is not the only lever.
+The form sets the default the agent follows when nothing more is said; it is not the only lever.
 Nor is OfficeFloor free of black holes: up to 0.15 of its evolving code sat in them, against up to
 0.67 in Spring; Spring held more in 5 of 8 analyses.
 % source: results/paperICSA/table4_summary.md (black-hole volume share)

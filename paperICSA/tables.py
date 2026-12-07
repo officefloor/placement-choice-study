@@ -199,8 +199,10 @@ def summary(p: ExplorationPaper) -> None:
     def lines(measure: str) -> list:
         """A row of results/freedom: each form's range, and where the difference's interval lies."""
         rows = free.get(measure) or []
-        return [*[span([r.get(a) for r in rows]) for a, _ in FORMS],
-                f"higher in {count(rows, lambda r: r['lo'] > 0)}; lower in {count(rows, lambda r: r['hi'] < 0)}"]
+        sides = [(word, count(rows, test)) for word, test in (("higher", lambda r: r["lo"] > 0),
+                                                              ("lower", lambda r: r["hi"] < 0))]
+        told = [f"{word} in {c}" for word, c in sides if not c.startswith(("0 of", "–"))]
+        return [*[span([r.get(a) for r in rows]) for a, _ in FORMS], "; ".join(told) or "no difference"]
 
     def per_form(key: str) -> list[str]:
         return [span([pts[n].get(f"{key} [{a}]") for n in ds]) for a, _ in FORMS]
