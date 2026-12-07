@@ -264,7 +264,8 @@ the agent reads: Spring's says to follow ordinary Spring conventions; OfficeFloo
 published guide for agents, which asks for one small function class per step. Eight analyses each give the agent
 one condition: the plain request (four runs: one on an earlier stream of 20 requests, one with 2
 chains a form, and one with every earlier request's tests to run, not only the current one's), the request with a structural cost formula in the prompt, the plain request with
-that cost measured after the agent (advisory), a prompt to keep code cohesive, and the plain request
+that cost measured after the agent (advisory, in both forms against the 95th percentile of
+OfficeFloor's changes in a plain run), a prompt to keep code cohesive, and the plain request
 followed by an AI reviewer of structure (one advisory round). The other analyses have 9 or 10 chains
 a form.
 % source: results/paperICSA/table1_data.md (chains per form: 2 to 10)
@@ -312,7 +313,8 @@ classes at rates from 0.04 to 0.49 depending on what it was told.
 Second, the instruction moves the birth rate within one form, and concentration moves with it. In
 the one analysis where the prompt told the agent the structural cost of growing a class, Spring's
 agent opened a new class in about half its class choices, and Spring's top-three share fell to
-0.37, inside OfficeFloor's range.
+0.37, inside OfficeFloor's range; whether that is better structure or only a lower score is not
+measured here.
 % source: results/paperICSA/table2_holds.md (impact_gated 09-01 00:45: births 0.49, top-3 0.37)
 By lines the same two prompts tell it: where the prompt spoke of structure (the cost formula, and
 the request to keep code cohesive), the gap in the top-three files' share nearly closed (a
