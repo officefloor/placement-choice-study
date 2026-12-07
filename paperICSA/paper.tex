@@ -421,15 +421,19 @@ encapsulation.
 % ---------------------------------------------------------------------------------------------
 \section{Related Work}
 
-Erosion and decay are long studied~\cite{perry1992,desilva2012,lehman1980,footeyoder1997}. Smells are
+Erosion and decay are long studied~\cite{perry1992,desilva2012,lehman1980,footeyoder1997}, and
+decay has been measured over open-source histories~\cite{le2018}. Smells are
 mostly present when a unit is born~\cite{tufano2015}, and systems grow mainly by adding
 methods~\cite{steidl2015}; both suggest that much is decided at placement. Concentration has been
 measured with the Gini coefficient~\cite{vasa2009} and power laws in class
-graphs~\cite{concas2007}; preferential attachment has been estimated on dependency
-networks~\cite{lee2025} and recast as discrete choice for networks~\cite{overgoor2019}. Shape and
+graphs~\cite{concas2007}, and how scattered changes are, as entropy, predicts
+faults~\cite{hassan2009}. Preferential attachment has been fitted to how classes grow, as a Yule
+process~\cite{turnu2011}, estimated on dependency networks~\cite{lee2025} and recast as discrete
+choice for networks~\cite{overgoor2019}. Where a method belongs is asked after the fact by
+move-method refactoring~\cite{tsantalis2009}. Shape and
 quality metrics~\cite{chidamber1994,lanza2006}, hotspots~\cite{tornhill2015} and architecture
 smells~\cite{mo2015} read the result. Studies of agents' code measure what they change or how it
-degrades~\cite{ogenrwot2026,slopcodebench}. We found no work that models each placement of code as a
+degrades~\cite{ogenrwot2026,slopcodebench}. We found no work that models each placement of code, as it is made, as a
 choice among the classes of a codebase, or that compares architectural forms by the forces behind
 that choice.
 
