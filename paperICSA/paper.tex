@@ -62,7 +62,16 @@ architecture erosion, AI coding agents, discrete choice, code placement, softwar
 % ---------------------------------------------------------------------------------------------
 \section{Introduction}
 
-An AI coding agent is handed a REST application and a stream of plain-English change requests:
+The styles software is built in were shaped by a human reader. Human reviewers call a method too
+long at about 25 lines, whatever it holds: a limit of the reader, not of the
+code~\cite{longmethod2026}. So mainstream frameworks keep what the reader needs within reach:
+annotations put the wiring beside the code it wires, and a class gathers the methods that call one
+another. An AI coding agent is not held to those 25 lines. It can follow a flow that lives in a configuration file and code spread over
+many small units. Our conjecture is that the architecture that suits an agent need not be the one
+that suits a person; the first question it raises is where an agent puts code when the style
+leaves it the choice.
+
+Consider an agent handed a REST application and a stream of plain-English change requests:
 reject an owner without a telephone, normalise the address, cap sign-ups at 100 a day. It solves each
 one, the tests pass, and the next request arrives. Sixty requests later most of the new code sits in
 a few classes. Nobody decided this. Each request was placed somewhere reasonable, and the reasonable
