@@ -295,7 +295,8 @@ def main() -> None:
     build(p)
     from paperICSA import example, figures
     example.build(p)
-    figures.build(p)
+    later = dict(zip(p.datasets, freedom(p).get("top3_later") or []))  # panel (b): results/freedom
+    figures.build(p, later)
     p.finish("python -m paperICSA.tables" + (" " + " ".join(a.datasets) if a.datasets else ""))
 
 
