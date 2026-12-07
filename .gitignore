@@ -12,3 +12,6 @@ refactor/target/
 results/measure/
 results/selftest/crosscheck/data.csv
 samples/*/clones/
+# the paper's typesetting by-products and the PDF itself (rebuilt by paperICSA/build.sh; the review
+# copy of the repository carries the tables and figures, not the paper)
+results/paperICSA/paper.*

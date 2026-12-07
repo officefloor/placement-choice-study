@@ -1,0 +1,55 @@
+{
+ "step": "freedom",
+ "command": "python -m /home/daniel/placement-choice-study/placement_choice/freedom.py",
+ "date": "2026-12-07T06:52:25+00:00",
+ "study": {
+  "commit": "fb7581fc8784d5beb705b640187b3a4cb43eeb70",
+  "dirty": false,
+  "tags": []
+ },
+ "tools": {
+  "python": "3.14.4",
+  "officefloorslim.jar": "34df911cc689e002008eb2046d1e78fd97c1544c25557d20bdad5b6c62e434bf",
+  "ck.jar": "2ddfdc275b6b59c2033e03253c4fec511c338fe494a10b70f651bc039a72c74d",
+  "Pull.java": "9484e39db59572a9d0d960e728f6e90e6e79e9d808ce863e0e46f4756e43ab75",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pandas": "3.1.1",
+  "statsmodels": "0.15.0"
+ },
+ "seeds": {
+  "bootstrap": 0
+ },
+ "settings": {
+  "draws": 2000,
+  "top": 3,
+  "datasets": [
+   "petclinic-just-solve-202608100006",
+   "petclinic-impact_gated-202609010045",
+   "petclinic-impact_gated-202609031757",
+   "petclinic-cohesion-prompt-202609160027",
+   "petclinic-reviewed-202609290948",
+   "petclinic-just-solve-202608011310",
+   "petclinic-just-solve-full-202608102319",
+   "petclinic-just-solve-202608081920"
+  ]
+ },
+ "inputs": {
+  "measure/petclinic-just-solve-202608100006": "8ceea820190ff67d26efa33d92af194868122c8c24a5e54738cbc7d0be0a0859",
+  "measure/petclinic-impact_gated-202609010045": "d6a79a650aa740a8708907c90ba995aa654eaf6f51d4ec3149efd08c4bff07e6",
+  "measure/petclinic-impact_gated-202609031757": "03602a6f2246663dabd90fd80d6b6a6161e75a8cab3211fe1fccacd24f1289d2",
+  "measure/petclinic-cohesion-prompt-202609160027": "e0685b46e09a469f89984df1b2702302bf36c27a98323737a2335705891943e2",
+  "measure/petclinic-reviewed-202609290948": "c35b23f9352e41ef7adf2de1004ea2c7aa154b078c3760a7d5da7aeb2e0f1986",
+  "measure/petclinic-just-solve-202608011310": "2daa30b33924ad6b3934e5a8c9c628685ca65b26246f1ed38019809697cd8980",
+  "measure/petclinic-just-solve-full-202608102319": "953e020d900993d55ea6723671d78a489b02a0ab7b1205e0913da760dc21b7bc",
+  "measure/petclinic-just-solve-202608081920": "a5e2b8213b58519047d2091a9a849aeb61d3b977c3334109ce1d3c0b4302e33e",
+  "heads": "ae545ffd27072dc649344253edcbf3ee1a4f612a55b61f3fcf6ed1e94cbffd3d"
+ },
+ "outputs": {
+  "REPORT.md": "a685776e5c2a0d805cb6bd92421da3106bfc2ad3ddb9b09a1077b11c0c53ae2c",
+  "chains.csv": "bfe5539501a58f1b1bff4d1e8fb618af3a7a6a627781d9bdb3143a308a2b0347",
+  "summary.csv": "2420991fc6c2f5b6337a3fc4e41f49f22a47d31605713e664ca2b8c0accf6b5a",
+  "units.csv": "e993c9e637401ad73e5030e1111d860bb065bd3d7187589f0f4a3eb0dc2e758a"
+ },
+ "skipped": []
+}

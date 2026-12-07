@@ -1,0 +1,505 @@
+{
+ "officefloor": {
+  "birth": [
+   {
+    "term": "one",
+    "estimate": 1.0544055216956159,
+    "se": 0.1636784973321565,
+    "lo": 0.6841390365596312,
+    "hi": 1.4246720068316006
+   },
+   {
+    "term": "mutative",
+    "estimate": -0.8481610475006537,
+    "se": 0.1809494717303732,
+    "lo": -1.2574971910800687,
+    "hi": -0.43882490392123863
+   },
+   {
+    "term": "stage",
+    "estimate": -0.5144920507294436,
+    "se": 0.31973191325056066,
+    "lo": -1.2377758884643737,
+    "hi": 0.2087917870054865
+   }
+  ],
+  "choice": [
+   {
+    "term": "mass",
+    "estimate": 2.5078909247372767,
+    "se": 0.08564195056484132,
+    "lo": 2.314155372831011,
+    "hi": 2.7016264766435425
+   },
+   {
+    "term": "size",
+    "estimate": 0.3623901399196223,
+    "se": 0.08589482410063096,
+    "lo": 0.16808254833308814,
+    "hi": 0.5566977315061565
+   },
+   {
+    "term": "home",
+    "estimate": 5.471606666284004,
+    "se": 0.515513710978233,
+    "lo": 4.305433632473911,
+    "hi": 6.6377797000940975
+   }
+  ],
+  "choice, extended": [
+   {
+    "term": "mass",
+    "estimate": 1.7124095123435803,
+    "se": 0.11852082357223816,
+    "lo": 1.4442967823588995,
+    "hi": 1.9805222423282611
+   },
+   {
+    "term": "size",
+    "estimate": -0.08953462802046484,
+    "se": 0.1079589164835357,
+    "lo": -0.3337546642316283,
+    "hi": 0.15468540819069865
+   },
+   {
+    "term": "home",
+    "estimate": 3.1041316915494255,
+    "se": 0.6413439222741493,
+    "lo": 1.6533109439598634,
+    "hi": 4.5549524391389875
+   },
+   {
+    "term": "home_label",
+    "estimate": 0.7912636165708471,
+    "se": 0.46156494814947163,
+    "lo": -0.2528688369820622,
+    "hi": 1.8353960701237564
+   },
+   {
+    "term": "relevance",
+    "estimate": 2.8638763754220093,
+    "se": 0.26843085226586644,
+    "lo": 2.256643600252753,
+    "hi": 3.471109150591266
+   }
+  ],
+  "forcing": [
+   {
+    "term": "one",
+    "estimate": -3.322597830830393,
+    "se": 0.7027607661264794,
+    "lo": -4.912353131656962,
+    "hi": -1.7328425300038235
+   },
+   {
+    "term": "mass",
+    "estimate": -1.268826863564913,
+    "se": 0.49757613633561826,
+    "lo": -2.394422284413988,
+    "hi": -0.14323144271583788
+   },
+   {
+    "term": "size",
+    "estimate": 0.15421085056139985,
+    "se": 0.11707562227935642,
+    "lo": -0.11063260696690339,
+    "hi": 0.4190543080897031
+   },
+   {
+    "term": "mutative",
+    "estimate": 0.7163763190071086,
+    "se": 0.28454661043172,
+    "lo": 0.0726871660690428,
+    "hi": 1.3600654719451746
+   },
+   {
+    "term": "stage",
+    "estimate": 0.9602273510425549,
+    "se": 1.3655968006240147,
+    "lo": -2.128967232983372,
+    "hi": 4.049421935068482
+   }
+  ],
+  "birth_rate": {
+   "additive": 0.6950354609929078,
+   "mutative": 0.4697986577181208,
+   "all": 0.6557377049180327
+  },
+  "horizon": Infinity,
+  "loop": {
+   "gain_forced": 0.0,
+   "gain_chosen": 0.0,
+   "n_forced": 10,
+   "n_chosen": 284
+  },
+  "forcing_means": {
+   "one": 1.0,
+   "sinew": 0.0,
+   "mass": 1.0758976033442829,
+   "size": 2.5025051256371773,
+   "mutative": 0.2687074829931973,
+   "stage": 0.5173469387755102
+  },
+  "per_chain": [
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/officefloor-chain0",
+    "receiving": 65,
+    "evolving": 9,
+    "past": 0,
+    "volume evolving": 133.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/officefloor-chain1",
+    "receiving": 60,
+    "evolving": 10,
+    "past": 0,
+    "volume evolving": 165.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/officefloor-chain2",
+    "receiving": 59,
+    "evolving": 10,
+    "past": 0,
+    "volume evolving": 146.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/officefloor-chain3",
+    "receiving": 64,
+    "evolving": 7,
+    "past": 0,
+    "volume evolving": 117.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/officefloor-chain4",
+    "receiving": 57,
+    "evolving": 7,
+    "past": 0,
+    "volume evolving": 123.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/officefloor-chain5",
+    "receiving": 58,
+    "evolving": 7,
+    "past": 0,
+    "volume evolving": 156.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/officefloor-chain6",
+    "receiving": 65,
+    "evolving": 8,
+    "past": 0,
+    "volume evolving": 130.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/officefloor-chain7",
+    "receiving": 63,
+    "evolving": 8,
+    "past": 0,
+    "volume evolving": 116.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/officefloor-chain8",
+    "receiving": 57,
+    "evolving": 9,
+    "past": 0,
+    "volume evolving": 124.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/officefloor-chain9",
+    "receiving": 62,
+    "evolving": 11,
+    "past": 0,
+    "volume evolving": 152.0,
+    "volume past": 0,
+    "share": 0.0
+   }
+  ],
+  "choice_n": 262,
+  "forcing_n": 294,
+  "converged": {
+   "birth": true,
+   "choice": true,
+   "forcing": true
+  }
+ },
+ "spring": {
+  "birth": [
+   {
+    "term": "one",
+    "estimate": -0.4487334871089323,
+    "se": 0.24396762484763307,
+    "lo": -1.0006265971488708,
+    "hi": 0.10315962293100617
+   },
+   {
+    "term": "mutative",
+    "estimate": -0.06551576652021074,
+    "se": 0.22832013768099332,
+    "lo": -0.5820118013863421,
+    "hi": 0.45098026834592064
+   },
+   {
+    "term": "stage",
+    "estimate": 0.8670275797438294,
+    "se": 0.16606315299546273,
+    "lo": 0.4913666287182892,
+    "hi": 1.2426885307693696
+   }
+  ],
+  "choice": [
+   {
+    "term": "mass",
+    "estimate": 2.5244565907261354,
+    "se": 0.07501755517461411,
+    "lo": 2.3547550909522723,
+    "hi": 2.6941580904999984
+   },
+   {
+    "term": "size",
+    "estimate": 0.16624892325517238,
+    "se": 0.05996584078043636,
+    "lo": 0.030596767010491577,
+    "hi": 0.3019010794998532
+   },
+   {
+    "term": "home",
+    "estimate": 4.1278650537962704,
+    "se": 0.804624324888652,
+    "lo": 2.3076783738877364,
+    "hi": 5.948051733704805
+   },
+   {
+    "term": "sinew",
+    "estimate": -0.5558015306274607,
+    "se": 0.16658906598152703,
+    "lo": -0.9326521794814349,
+    "hi": -0.17895088177348661
+   }
+  ],
+  "choice, extended": [
+   {
+    "term": "mass",
+    "estimate": 1.6162452781839631,
+    "se": 0.10128459771139889,
+    "lo": 1.3871235999899874,
+    "hi": 1.845366956377939
+   },
+   {
+    "term": "size",
+    "estimate": -0.18883962797495696,
+    "se": 0.0544188114695161,
+    "lo": -0.3119435321316879,
+    "hi": -0.06573572381822601
+   },
+   {
+    "term": "home",
+    "estimate": 2.7305221204460093,
+    "se": 0.5030600180745335,
+    "lo": 1.592521297241309,
+    "hi": 3.8685229436507096
+   },
+   {
+    "term": "sinew",
+    "estimate": -0.05223842241379566,
+    "se": 0.2257917440496229,
+    "lo": -0.5630148335163491,
+    "hi": 0.4585379886887578
+   },
+   {
+    "term": "home_label",
+    "estimate": -0.3100494046411689,
+    "se": 0.20755884968209626,
+    "lo": -0.7795801431516789,
+    "hi": 0.15948133386934105
+   },
+   {
+    "term": "relevance",
+    "estimate": 3.5140537746077665,
+    "se": 0.2182810326542997,
+    "lo": 3.0202677730858536,
+    "hi": 4.007839776129679
+   }
+  ],
+  "forcing": [
+   {
+    "term": "one",
+    "estimate": -1.085721297573225,
+    "se": 0.43074578550053083,
+    "lo": -2.06013596158839,
+    "hi": -0.11130663355806014
+   },
+   {
+    "term": "sinew",
+    "estimate": 1.4561692857321709,
+    "se": 0.22358395846831025,
+    "lo": 0.9503872325963064,
+    "hi": 1.9619513388680354
+   },
+   {
+    "term": "mass",
+    "estimate": -1.1801461244884104,
+    "se": 0.324602104493173,
+    "lo": -1.914447100227013,
+    "hi": -0.44584514874980774
+   },
+   {
+    "term": "size",
+    "estimate": 0.2563031667215431,
+    "se": 0.1638706153362477,
+    "lo": -0.11439791953349904,
+    "hi": 0.6270042529765851
+   },
+   {
+    "term": "mutative",
+    "estimate": -0.08952551765365903,
+    "se": 0.43424583250778526,
+    "lo": -1.071857838076415,
+    "hi": 0.892806802769097
+   },
+   {
+    "term": "stage",
+    "estimate": 0.2227040695843838,
+    "se": 0.810873027152984,
+    "lo": -1.6116181569096022,
+    "hi": 2.05702629607837
+   }
+  ],
+  "birth_rate": {
+   "additive": 0.4866920152091255,
+   "mutative": 0.5083798882681564,
+   "all": 0.4921985815602837
+  },
+  "horizon": 2.1836106451304307,
+  "loop": {
+   "gain_forced": 0.42857142857142855,
+   "gain_chosen": 0.021897810218978103,
+   "n_forced": 84,
+   "n_chosen": 274
+  },
+  "forcing_means": {
+   "one": 1.0,
+   "sinew": 0.20922893421566993,
+   "mass": 1.2839935517979058,
+   "size": 3.249239019814358,
+   "mutative": 0.24581005586592178,
+   "stage": 0.46685288640595907
+  },
+  "per_chain": [
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/spring-chain0",
+    "receiving": 38,
+    "evolving": 11,
+    "past": 1,
+    "volume evolving": 267.0,
+    "volume past": 96.0,
+    "share": 0.09090909090909091
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/spring-chain1",
+    "receiving": 58,
+    "evolving": 7,
+    "past": 0,
+    "volume evolving": 107.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/spring-chain2",
+    "receiving": 34,
+    "evolving": 9,
+    "past": 2,
+    "volume evolving": 272.0,
+    "volume past": 158.0,
+    "share": 0.2222222222222222
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/spring-chain3",
+    "receiving": 46,
+    "evolving": 9,
+    "past": 0,
+    "volume evolving": 233.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/spring-chain4",
+    "receiving": 41,
+    "evolving": 10,
+    "past": 2,
+    "volume evolving": 289.0,
+    "volume past": 145.0,
+    "share": 0.2
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/spring-chain5",
+    "receiving": 32,
+    "evolving": 7,
+    "past": 0,
+    "volume evolving": 248.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/spring-chain6",
+    "receiving": 39,
+    "evolving": 9,
+    "past": 2,
+    "volume evolving": 295.0,
+    "volume past": 137.0,
+    "share": 0.2222222222222222
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/spring-chain7",
+    "receiving": 29,
+    "evolving": 7,
+    "past": 2,
+    "volume evolving": 206.0,
+    "volume past": 156.0,
+    "share": 0.2857142857142857
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/spring-chain8",
+    "receiving": 39,
+    "evolving": 10,
+    "past": 2,
+    "volume evolving": 269.0,
+    "volume past": 145.0,
+    "share": 0.2
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-impact_gated-202609010045/spring-chain9",
+    "receiving": 36,
+    "evolving": 11,
+    "past": 0,
+    "volume evolving": 270.0,
+    "volume past": 0,
+    "share": 0.0
+   }
+  ],
+  "choice_n": 292,
+  "forcing_n": 358,
+  "converged": {
+   "birth": true,
+   "choice": true,
+   "forcing": true
+  }
+ }
+}

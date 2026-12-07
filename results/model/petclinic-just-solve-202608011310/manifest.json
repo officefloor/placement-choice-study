@@ -1,0 +1,73 @@
+{
+ "step": "model analyse",
+ "command": "python -m /home/daniel/placement-choice-study/placement_choice/model/analyse.py --dataset petclinic-just-solve-202608100006 petclinic-impact_gated-202609010045 petclinic-impact_gated-202609031757 petclinic-cohesion-prompt-202609160027 petclinic-reviewed-202609290948 petclinic-just-solve-202608011310 petclinic-just-solve-full-202608102319 petclinic-just-solve-202608081920",
+ "date": "2026-12-05T05:36:30+00:00",
+ "study": {
+  "commit": "c62fc02377bfb418028f952dbe8708bba8d14140",
+  "dirty": false,
+  "tags": []
+ },
+ "tools": {
+  "python": "3.14.4",
+  "officefloorslim.jar": "34df911cc689e002008eb2046d1e78fd97c1544c25557d20bdad5b6c62e434bf",
+  "ck.jar": "2ddfdc275b6b59c2033e03253c4fec511c338fe494a10b70f651bc039a72c74d",
+  "Pull.java": "9484e39db59572a9d0d960e728f6e90e6e79e9d808ce863e0e46f4756e43ab75",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pandas": "3.1.1",
+  "statsmodels": "0.15.0"
+ },
+ "seeds": {
+  "bootstrap": 20261129,
+  "simulation": 20261130,
+  "forecast": 20261131
+ },
+ "settings": {
+  "unit": "class",
+  "sinew_lag": 1,
+  "horizon_share": 0.5,
+  "equivalence_band": [
+   0.8,
+   1.25
+  ],
+  "forecast_split": 0.6,
+  "adds_little_share": 0.1,
+  "metrics_every": 5,
+  "new_lines_rule": "new_lines",
+  "alt_sample": 50,
+  "bootstrap": 200,
+  "bootstrap_confirm": 1000,
+  "seed": 20261129,
+  "simulations": 200,
+  "bootstrap_draws": 200,
+  "relevance judged": true
+ },
+ "inputs": {
+  "measure": "2daa30b33924ad6b3934e5a8c9c628685ca65b26246f1ed38019809697cd8980"
+ },
+ "outputs": {
+  "REPORT.md": "9ef452546749dfb78c72479a38103b327eb87d999e9233270a2fe24747785a37",
+  "fits.json": "6b8f3c14fac36a033ab80ba87feefb9556a9972364cc06e311a8a73779c553c6",
+  "forecast.json": "9c0415bf602db50a390a83983dd928d70c96d5f7ccbfb4ff40fcd85a6a70b635",
+  "hypotheses.csv": "24b3b98d93f5cf943c1b0554133f4d22c7ae25c54c8bd845656b1da5b74a80cb",
+  "hypotheses.json": "17d94a6866822ee56c7754a6f6b2581be053be7560671a1f942f84f64c530739",
+  "point.json": "58d37712ae61ec144e7ce24176cb285b460a6e2ee30129cec36184a45266d12b",
+  "shape_pull.json": "4ee837ef748e7c88a9d14f2ba881fa867acd33d7f0fd0abe7d5e22678f3455f5",
+  "simulation.json": "0ed75a26cbbbc477294e79660e37ce79298b73e84c528d327f3ae1a79db4d0b0"
+ },
+ "counts": {
+  "officefloor": {
+   "clusters": 10,
+   "choices": 307,
+   "births": 187,
+   "forced": 1
+  },
+  "spring": {
+   "clusters": 10,
+   "choices": 271,
+   "births": 12,
+   "forced": 127
+  }
+ },
+ "registered": false
+}

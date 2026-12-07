@@ -1,0 +1,508 @@
+{
+ "officefloor": {
+  "birth": [
+   {
+    "term": "one",
+    "estimate": 1.3574435763352948,
+    "se": 0.08474719545006278,
+    "lo": 1.1620161931804944,
+    "hi": 1.5528709594900951
+   },
+   {
+    "term": "mutative",
+    "estimate": -0.8015074993122263,
+    "se": 0.16403700749345063,
+    "lo": -1.1797775169186402,
+    "hi": -0.42323748170581243
+   },
+   {
+    "term": "stage",
+    "estimate": -1.2062688875214906,
+    "se": 0.1333822867162346,
+    "lo": -1.5138489922521152,
+    "hi": -0.8986887827908661
+   }
+  ],
+  "choice": [
+   {
+    "term": "mass",
+    "estimate": 2.1756412644097707,
+    "se": 0.06165268174785148,
+    "lo": 2.0334699253527986,
+    "hi": 2.317812603466743
+   },
+   {
+    "term": "size",
+    "estimate": 0.5174447254817794,
+    "se": 0.040019175412445,
+    "lo": 0.4251603414932204,
+    "hi": 0.6097291094703385
+   },
+   {
+    "term": "home",
+    "estimate": 4.293969939976448,
+    "se": 0.3970243292599239,
+    "lo": 3.3784301949264037,
+    "hi": 5.209509685026493
+   },
+   {
+    "term": "sinew",
+    "estimate": -1.5549293510722888,
+    "se": 0.1316130982346171,
+    "lo": -1.8584296998483478,
+    "hi": -1.2514290022962298
+   }
+  ],
+  "choice, extended": [
+   {
+    "term": "mass",
+    "estimate": 1.3911743567651034,
+    "se": 0.1315168511589563,
+    "lo": 1.0878959541435194,
+    "hi": 1.6944527593866874
+   },
+   {
+    "term": "size",
+    "estimate": 0.10050733068726947,
+    "se": 0.0473987948100418,
+    "lo": -0.008794486148380673,
+    "hi": 0.20980914752291963
+   },
+   {
+    "term": "home",
+    "estimate": 2.3793999465921454,
+    "se": 0.393803645099261,
+    "lo": 1.4712871125347757,
+    "hi": 3.2875127806495152
+   },
+   {
+    "term": "sinew",
+    "estimate": -1.285702535650929,
+    "se": 0.3030195830460362,
+    "lo": -1.9844669472029306,
+    "hi": -0.5869381240989274
+   },
+   {
+    "term": "home_label",
+    "estimate": -0.4029187666505177,
+    "se": 0.36821546101609515,
+    "lo": -1.2520251423997415,
+    "hi": 0.4461876090987061
+   },
+   {
+    "term": "relevance",
+    "estimate": 3.4127448679876196,
+    "se": 0.33334849149674817,
+    "lo": 2.6440418681320477,
+    "hi": 4.1814478678431914
+   }
+  ],
+  "forcing": [
+   {
+    "term": "one",
+    "estimate": -4.3996093674828645,
+    "se": 0.997981146513344,
+    "lo": -6.70095801819843,
+    "hi": -2.0982607167672986
+   },
+   {
+    "term": "sinew",
+    "estimate": -14.300480076017307,
+    "se": 0.9922100287113794,
+    "lo": -16.588520505216792,
+    "hi": -12.012439646817821
+   },
+   {
+    "term": "mass",
+    "estimate": -1.0698714172333377,
+    "se": 0.4059933449395747,
+    "lo": -2.0060937495293683,
+    "hi": -0.1336490849373072
+   },
+   {
+    "term": "size",
+    "estimate": 0.7686419944225779,
+    "se": 0.4083166975336255,
+    "lo": -0.17293799856287106,
+    "hi": 1.7102219874080267
+   },
+   {
+    "term": "mutative",
+    "estimate": -0.004047958726287483,
+    "se": 0.10059900578027725,
+    "lo": -0.23602968205303462,
+    "hi": 0.22793376460045964
+   },
+   {
+    "term": "stage",
+    "estimate": 2.9243698556812863,
+    "se": 0.41802113797181917,
+    "lo": 1.96041138291552,
+    "hi": 3.8883283284470522
+   }
+  ],
+  "birth_rate": {
+   "additive": 0.6959761549925484,
+   "mutative": 0.44711538461538464,
+   "all": 0.6370875995449374
+  },
+  "horizon": Infinity,
+  "loop": {
+   "gain_forced": 0.08163265306122448,
+   "gain_chosen": 0.011111111111111112,
+   "n_forced": 49,
+   "n_chosen": 270
+  },
+  "forcing_means": {
+   "one": 1.0,
+   "sinew": 0.00869150069667643,
+   "mass": 1.2525796083040417,
+   "size": 2.892953902626971,
+   "mutative": 0.3605015673981191,
+   "stage": 0.55705329153605
+  },
+  "per_chain": [
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/officefloor-chain0",
+    "receiving": 65,
+    "evolving": 8,
+    "past": 0,
+    "volume evolving": 197.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/officefloor-chain1",
+    "receiving": 61,
+    "evolving": 10,
+    "past": 0,
+    "volume evolving": 277.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/officefloor-chain2",
+    "receiving": 72,
+    "evolving": 9,
+    "past": 0,
+    "volume evolving": 252.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/officefloor-chain3",
+    "receiving": 72,
+    "evolving": 8,
+    "past": 0,
+    "volume evolving": 202.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/officefloor-chain4",
+    "receiving": 68,
+    "evolving": 11,
+    "past": 0,
+    "volume evolving": 242.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/officefloor-chain5",
+    "receiving": 70,
+    "evolving": 8,
+    "past": 0,
+    "volume evolving": 177.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/officefloor-chain6",
+    "receiving": 72,
+    "evolving": 11,
+    "past": 0,
+    "volume evolving": 217.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/officefloor-chain7",
+    "receiving": 61,
+    "evolving": 8,
+    "past": 0,
+    "volume evolving": 214.0,
+    "volume past": 0,
+    "share": 0.0
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/officefloor-chain8",
+    "receiving": 64,
+    "evolving": 13,
+    "past": 0,
+    "volume evolving": 395.0,
+    "volume past": 0,
+    "share": 0.0
+   }
+  ],
+  "choice_n": 238,
+  "forcing_n": 319,
+  "converged": {
+   "birth": true,
+   "choice": true,
+   "forcing": true
+  }
+ },
+ "spring": {
+  "birth": [
+   {
+    "term": "one",
+    "estimate": -1.553685068325386,
+    "se": 0.22524082526273878,
+    "lo": -2.0730913427980604,
+    "hi": -1.0342787938527116
+   },
+   {
+    "term": "mutative",
+    "estimate": -0.35963354884933507,
+    "se": 0.20595953223675684,
+    "lo": -0.834577081872012,
+    "hi": 0.11530998417334187
+   },
+   {
+    "term": "stage",
+    "estimate": -0.49549002655745494,
+    "se": 0.35322888948728165,
+    "lo": -1.3100373063887016,
+    "hi": 0.3190572532737918
+   }
+  ],
+  "choice": [
+   {
+    "term": "mass",
+    "estimate": 2.384864404675162,
+    "se": 0.09180428704268509,
+    "lo": 2.17316333912526,
+    "hi": 2.5965654702250642
+   },
+   {
+    "term": "size",
+    "estimate": 0.7983586752199152,
+    "se": 0.07365133802139934,
+    "lo": 0.6285183851792485,
+    "hi": 0.9681989652605819
+   },
+   {
+    "term": "home",
+    "estimate": 1.1497854003774757,
+    "se": 0.29999445804011127,
+    "lo": 0.4579969395986465,
+    "hi": 1.8415738611563048
+   },
+   {
+    "term": "sinew",
+    "estimate": -0.8600594633505418,
+    "se": 0.06393821801493216,
+    "lo": -1.007501258490561,
+    "hi": -0.7126176682105227
+   }
+  ],
+  "choice, extended": [
+   {
+    "term": "mass",
+    "estimate": 2.0023681672260722,
+    "se": 0.08448964604485243,
+    "lo": 1.8075346940647063,
+    "hi": 2.1972016403874384
+   },
+   {
+    "term": "size",
+    "estimate": 0.742741067206662,
+    "se": 0.04927712449569629,
+    "lo": 0.6291078143486158,
+    "hi": 0.8563743200647081
+   },
+   {
+    "term": "home",
+    "estimate": 1.6615456522209353,
+    "se": 0.2601284337138789,
+    "lo": 1.061688408392548,
+    "hi": 2.2614028960493227
+   },
+   {
+    "term": "sinew",
+    "estimate": -0.632203683985083,
+    "se": 0.07026705091985233,
+    "lo": -0.7942397939748641,
+    "hi": -0.47016757399530185
+   },
+   {
+    "term": "home_label",
+    "estimate": -0.3420318877628296,
+    "se": 0.33342259282469006,
+    "lo": -1.1109057655870598,
+    "hi": 0.4268419900614005
+   },
+   {
+    "term": "relevance",
+    "estimate": 1.4645939998929605,
+    "se": 0.14274762680703654,
+    "lo": 1.135417382185353,
+    "hi": 1.7937706176005679
+   }
+  ],
+  "forcing": [
+   {
+    "term": "one",
+    "estimate": -2.076085599454199,
+    "se": 1.4498675207805007,
+    "lo": -5.4194860978722454,
+    "hi": 1.2673148989638472
+   },
+   {
+    "term": "sinew",
+    "estimate": 0.5948270393780252,
+    "se": 0.09026799450427506,
+    "lo": 0.38666867077458,
+    "hi": 0.8029854079814703
+   },
+   {
+    "term": "mass",
+    "estimate": -0.4633935958173741,
+    "se": 0.2663589275740816,
+    "lo": -1.077618384251753,
+    "hi": 0.1508311926170049
+   },
+   {
+    "term": "size",
+    "estimate": 0.4701138693821186,
+    "se": 0.37732514397876177,
+    "lo": -0.39999947294941335,
+    "hi": 1.3402272117136504
+   },
+   {
+    "term": "mutative",
+    "estimate": -0.48031741848085013,
+    "se": 0.17478182849129095,
+    "lo": -0.8833650377403124,
+    "hi": -0.07726979922138794
+   },
+   {
+    "term": "stage",
+    "estimate": 0.22724479939529318,
+    "se": 0.46433259979840463,
+    "lo": -0.8435080958499289,
+    "hi": 1.2979976946405154
+   }
+  ],
+  "birth_rate": {
+   "additive": 0.14807692307692308,
+   "mutative": 0.1,
+   "all": 0.1352112676056338
+  },
+  "horizon": 4.479080630999935,
+  "loop": {
+   "gain_forced": 1.003968253968254,
+   "gain_chosen": 0.07734806629834254,
+   "n_forced": 252,
+   "n_chosen": 362
+  },
+  "forcing_means": {
+   "one": 1.0,
+   "sinew": 1.0066813173438647,
+   "mass": 2.13772635580208,
+   "size": 4.431322286690076,
+   "mutative": 0.2785016286644951,
+   "stage": 0.4641422366992401
+  },
+  "per_chain": [
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/spring-chain0",
+    "receiving": 15,
+    "evolving": 4,
+    "past": 3,
+    "volume evolving": 599.0,
+    "volume past": 573.0,
+    "share": 0.75
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/spring-chain1",
+    "receiving": 6,
+    "evolving": 4,
+    "past": 1,
+    "volume evolving": 496.0,
+    "volume past": 282.0,
+    "share": 0.25
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/spring-chain2",
+    "receiving": 17,
+    "evolving": 4,
+    "past": 2,
+    "volume evolving": 581.0,
+    "volume past": 373.0,
+    "share": 0.5
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/spring-chain3",
+    "receiving": 14,
+    "evolving": 3,
+    "past": 2,
+    "volume evolving": 603.0,
+    "volume past": 396.0,
+    "share": 0.6666666666666666
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/spring-chain4",
+    "receiving": 18,
+    "evolving": 4,
+    "past": 2,
+    "volume evolving": 563.0,
+    "volume past": 363.0,
+    "share": 0.5
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/spring-chain5",
+    "receiving": 14,
+    "evolving": 4,
+    "past": 2,
+    "volume evolving": 569.0,
+    "volume past": 363.0,
+    "share": 0.5
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/spring-chain6",
+    "receiving": 20,
+    "evolving": 4,
+    "past": 2,
+    "volume evolving": 489.0,
+    "volume past": 396.0,
+    "share": 0.5
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/spring-chain7",
+    "receiving": 5,
+    "evolving": 4,
+    "past": 1,
+    "volume evolving": 619.0,
+    "volume past": 302.0,
+    "share": 0.25
+   },
+   {
+    "chain": "/home/daniel/placement-choice-study/results/measure/petclinic-just-solve-202608100006/spring-chain8",
+    "receiving": 23,
+    "evolving": 6,
+    "past": 1,
+    "volume evolving": 461.0,
+    "volume past": 253.0,
+    "share": 0.16666666666666666
+   }
+  ],
+  "choice_n": 427,
+  "forcing_n": 614,
+  "converged": {
+   "birth": true,
+   "choice": true,
+   "forcing": true
+  }
+ }
+}
