@@ -1,0 +1,71 @@
+{
+ "step": "python -m paperICSA.tables",
+ "command": "python -m /home/daniel/placement-choice-study/paperICSA/tables.py",
+ "date": "2026-12-07T13:51:10+00:00",
+ "study": {
+  "commit": "2d06f485a5906de8c6c712add1f64f7fb144f9f6",
+  "dirty": false,
+  "tags": []
+ },
+ "tools": {
+  "python": "3.14.4",
+  "officefloorslim.jar": "34df911cc689e002008eb2046d1e78fd97c1544c25557d20bdad5b6c62e434bf",
+  "ck.jar": "2ddfdc275b6b59c2033e03253c4fec511c338fe494a10b70f651bc039a72c74d",
+  "Pull.java": "9484e39db59572a9d0d960e728f6e90e6e79e9d808ce863e0e46f4756e43ab75",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pandas": "3.1.1",
+  "statsmodels": "0.15.0"
+ },
+ "seeds": {},
+ "settings": {},
+ "inputs": {
+  "petclinic-just-solve-202608100006": "f60b41a1e28c89c8565e4e49de4a5bab0582088bc2e5b1d2bff7bcd49e4fc57a",
+  "petclinic-impact_gated-202609010045": "74d8df69d7a801a1c7ff18fc0dc3615dbd294b7569f8702a4cb714f89588c273",
+  "petclinic-impact_gated-202609031757": "8ab27b515aff76903e58d32d2a6c917ee106ae5e9098fe95080fe900859e9860",
+  "petclinic-cohesion-prompt-202609160027": "b2f798fe3ae19954298f13d6a38d4b2eb33f22fb262250223f9ccc6717934e74",
+  "petclinic-reviewed-202609290948": "5bd655202d244ca57d19296c0f4d398479691fe03dd9e1cc15868ec81ba38661",
+  "petclinic-just-solve-202608011310": "05ef6c37f80a024eec2e9b99ecc22dfa0531789cfb2d5e7309254bbf8714d01e",
+  "petclinic-just-solve-full-202608102319": "a7fc321b6b8c4410f0dba4ae66f625ab2e82b3e3532bc5a7f0681f2dafbd96c0",
+  "petclinic-just-solve-202608081920": "75149ea17cbf728e4a2535e2f718b7d3c986b26bfe27dd219ec5820174525450",
+  "freedom": "2420991fc6c2f5b6337a3fc4e41f49f22a47d31605713e664ca2b8c0accf6b5a"
+ },
+ "outputs": {
+  "INDEX.md": "b07d8bea45314f6fcf1d5fd41edff06b0c9b2a2be05828d50fcbe8e9a951e1ed",
+  "example_daily_limit.csv": "4a2e11750eb4f1a04c1eea3f72b3b005d1d700550db54f531b004fcac19162e0",
+  "example_daily_limit.md": "b6f405e3aebe81bf9f8487a770633640642a1abd379e6ae1da672b9ddb6bdf31",
+  "figures/figure1_births_concentration.pdf": "99fb65d6800bfcc6fe3d3cbb7c6b053521fb7e29bbc1e38fb65ccd1e5333a0b6",
+  "figures/figure1_births_concentration.png": "91b22d214ab30cb8c8fd0abaf2d14e09fcce82a6e868236bed008cb6aa3cc709",
+  "paper.aux": "127084df6250bf8a22205fb8a87915bacff05baf6b1cc2739459db62fdd8c9c9",
+  "paper.bbl": "9424a7803a309aa0f44820b8f3dc05c678ad9f94f6ea7c63aa4e29ad63de8732",
+  "paper.blg": "18701d8e1335ef04e70b46038234c43140d3186e346dd97f830e1e460da32f45",
+  "paper.build.log": "2247a787cf3b3775581efd377010adc8c773292962937ecdc604ec1373f94623",
+  "paper.log": "6bcb99664b8b7dfe89bcdd7a9867c6a28d2c5dc6f64c523748e690d3c102a731",
+  "paper.out": "e0c916d1439b73f9617dd9efacde61e9cf2556396a15401b67542b771351ee77",
+  "paper.pdf": "581de0addfa6604428727b149beac4b04976f554b2ec80b303fbac46018c9e5a",
+  "table1_data.csv": "090bb4737e954b17bbbadf77e2e9e658a5449bdc2b945053bcef9ad3d604e4ad",
+  "table1_data.md": "0cd4b99d7053d7492c4656e95162c6a529d6d5ab5981b7a2f607f9544a5a5ea9",
+  "table1_data.tex": "3f07cec14d85a5456cbf54e0a8adf91105b1d0698c2cc25b02bc0e7e5242b367",
+  "table2_holds.csv": "032ab3f9f09a79c0f6b5b839889816c57bc864d0487d47f802b9ade4e3097982",
+  "table2_holds.md": "69a13a628496a8212dd5637ace35ad4bfda409845f8699bb00b74a34092bd269",
+  "table2_holds.tex": "9b23d237ab2e50e1d34041e1b7db341db17f16a0b9df1b9cebbdf78b80ce793d",
+  "table3_open.csv": "60fc4db35a19c08c71ee29f943cf8cdcb289002f72cfbcd69ca24f4a63ead838",
+  "table3_open.md": "419aca0add60e3126a84b18a46fb642a22d8aefeee40167e6e2bb60899511151",
+  "table3_open.tex": "2a9eee49d35166cafdf96f716d753b1d3bc3f3e7f32f04ffe90a9a228fbd431f",
+  "table4_summary.csv": "befc3ed58c3bcfe7b5460e7c7bb3f292cea65a8a9bf3acbc5ba431a477f1aaa5",
+  "table4_summary.md": "a255dcc6f30b7a7e7d44db17a4087e4736100da6130a1cab80df1d2d14270ed5",
+  "table4_summary.tex": "5a7b6b653909cc57a3affe4fd411c27dfd6aa531e455fdcaeb149bb61285be41"
+ },
+ "datasets": [
+  "petclinic-just-solve-202608100006",
+  "petclinic-impact_gated-202609010045",
+  "petclinic-impact_gated-202609031757",
+  "petclinic-cohesion-prompt-202609160027",
+  "petclinic-reviewed-202609290948",
+  "petclinic-just-solve-202608011310",
+  "petclinic-just-solve-full-202608102319",
+  "petclinic-just-solve-202608081920"
+ ],
+ "draft": false,
+ "missing": []
+}
