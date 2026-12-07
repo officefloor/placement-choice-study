@@ -1,10 +1,10 @@
 {
  "step": "python -m paperICSA.tables",
  "command": "python -m /home/daniel/placement-choice-study/paperICSA/tables.py",
- "date": "2026-12-07T15:18:08+00:00",
+ "date": "2026-12-07T15:23:57+00:00",
  "study": {
-  "commit": "d271c019462c33e7590db428f013cf171e071422",
-  "dirty": true,
+  "commit": "1334af404ff0507dea6112ba113f16e9cf40e5f8",
+  "dirty": false,
   "tags": []
  },
  "tools": {
@@ -34,7 +34,7 @@
   "INDEX.md": "b07d8bea45314f6fcf1d5fd41edff06b0c9b2a2be05828d50fcbe8e9a951e1ed",
   "example_daily_limit.csv": "4a2e11750eb4f1a04c1eea3f72b3b005d1d700550db54f531b004fcac19162e0",
   "example_daily_limit.md": "b6f405e3aebe81bf9f8487a770633640642a1abd379e6ae1da672b9ddb6bdf31",
-  "figures/figure1_births_concentration.pdf": "e4ec7f98bbdb37c96dcc1f51d4b78615dde9a91a97c7623c98048664368503ca",
+  "figures/figure1_births_concentration.pdf": "7eec76bb4fdf63b40a78f94150e2c2784e9b3fc3fcd4ee54b2daffcbd623c221",
   "figures/figure1_births_concentration.png": "2dc74757ac0976223b28ea0bde98f2758c7ff677ce232530485aa9fad705b8ce",
   "paper.aux": "1a189fe463f4279909fe01937a820a81cef8e5c42bd22fcaae805f6abea2dc99",
   "paper.bbl": "6312cfc216ea3cc378511189573c9b0089f86d24eb6827cc403c327c6e699f13",

@@ -259,11 +259,11 @@ def summary(p: ExplorationPaper) -> None:
         ["Black-hole volume share", *per_form("black-hole volume share"),
          f"higher in {tally(h4, above)}"],
         ["Evolving classes showing sinew", *per_form("evolving classes with a fair chance that show sinew"), ""],
-        ["Sinew slope above 0 (H3)",
+        ["Forcing rises with a class's own sinew",
          *[tally(hrow("H3", f"sinew forces: sinew slope of forcing [{a}]"), above) for a, _ in FORMS], ""],
-        ["Loop: forced adds more sinew (H7)",
+        ["Forced code adds more sinew than chosen",
          *[tally(hrow("H7", f"the loop: sinew gained, forced minus chosen [{a}]"), above) for a, _ in FORMS], ""],
-        ["Forces forecast placement better than shape (S2)",
+        ["Forces forecast placement better than shape",
          *[tally(hrow("S2", f"where code goes: forces minus the best metric, log probability per choice [{a}]"),
                  above) for a, _ in FORMS], ""],
     ]
@@ -275,12 +275,12 @@ def summary(p: ExplorationPaper) -> None:
             + (f", leaving out {', '.join(short(n) for n in few)}: with fewer than {MIN_CHAINS} chains a form an "
                "interval over chains says nothing (its own values are in the ranges and in table2_holds and "
                "table3_open)" if few else "") + ". Source: "
-            "results/model/<name>/point.json and hypotheses.json; the pull of mass is the weight on log mass with "
+            "results/model/<name>/point.json and hypotheses.json (the last three rows are the plan's H3, H7 and S2); the pull of mass is the weight on log mass with "
             "size, home, sinew and what the problem is about in the model, with its cluster-robust interval "
             "(fits.json; per analysis in table2_holds); the rows counted in lines (by file, the wiring "
             "files counted with the Java; old lines are lines of files already there that a problem removed or "
             "rewrote) are from results/freedom/summary.csv, with each analysis in results/freedom/REPORT.md.")
-    p.tex("table4_summary", header, rows, ">{\\raggedright\\arraybackslash}p{0.30\\columnwidth}ll>{\\raggedright\\arraybackslash}p{0.30\\columnwidth}")
+    p.tex("table4_summary", header, rows, ">{\\raggedright\\arraybackslash}p{0.29\\columnwidth}ll>{\\raggedright\\arraybackslash}p{0.29\\columnwidth}")
 
 
 def main() -> None:
