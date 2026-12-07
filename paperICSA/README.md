@@ -14,7 +14,8 @@ and post hoc (PLAN.md §2), and the paper says so. The scripts refuse any data s
 Writes `results/paperICSA/`: the tables (Markdown, CSV, and a LaTeX fragment each), the figures
 (PDF and PNG), `INDEX.md`, `manifest.json`, and `paper.pdf` when `IEEEtran.cls` is installed
 (`sudo apt install texlive-publishers`). The scripts compute nothing: every value is copied from
-`results/model/<name>/`, and each table names its source.
+`results/model/<name>/` or `results/freedom/` (`./explore_freedom.sh`: lines by file with the wiring
+counted, old code disturbed), and each table names its source.
 
 | File | What |
 |---|---|
@@ -33,7 +34,7 @@ and figure 1.
 | `table1_data` | per analysis and form: chains, class choices, births, forced | `manifest.json` |
 | `table2_holds` | births, top-3 share, code per problem (S1), H1's odds ratio, H4's black-hole volume difference | `point.json`, `hypotheses.json` |
 | `table3_open` | sinew slope per form (H3), the horizon, classes showing sinew, the loop (H7) | `point.json`, `hypotheses.json` |
-| `table4_summary` | **the paper's table**: tables 2 and 3 as ranges over the analyses, and counts of analyses whose interval lies on the side named | `point.json`, `hypotheses.json` |
+| `table4_summary` | **the paper's table**: tables 2 and 3 as ranges over the analyses, and counts of analyses whose interval lies on the side named | `point.json`, `hypotheses.json`, `results/freedom/summary.csv` |
 | `example_daily_limit` | the worked example: files each form changed, new or existing, lines added, size before | the chains at `pins/heads.tsv` |
 | `figure1_births_concentration` | births against top-3 share: observed, and the model with births swapped (H8) | `point.json`, `simulation.json` |
 

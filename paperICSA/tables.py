@@ -7,7 +7,8 @@ which is post hoc (PLAN.md §2), and the paper says so. So every data set read h
 role `exploration` in runs.yaml: anything else is refused, whatever the lock would allow.
 
 Computes nothing new: every value is copied from results/model/<name>/ (point.json,
-hypotheses.json, manifest.json), and each table names its source. Writes to results/paperICSA/:
+hypotheses.json, manifest.json) or from results/freedom/summary.csv (placement_choice.freedom: lines
+by file with the wiring counted, old code disturbed), and each table names its source. Writes to results/paperICSA/:
 Markdown and CSV per table (placement_choice.paper), a LaTeX fragment per table for paper.tex,
 the figures (paperICSA.figures), the index and the manifest.
 
@@ -21,15 +22,17 @@ the figures (paperICSA.figures), the index and the manifest.
 from __future__ import annotations
 
 import argparse
+import csv
 import math
 
 from placement_choice import paths, registry
 from placement_choice.model.analyse import OUT as MODEL, fmt
-from placement_choice.paper import Paper
+from placement_choice.paper import Paper, rel
 from placement_choice.progress import say
 
 FORMS = (("spring", "Spring"), ("officefloor", "OfficeFloor"))
 OUT = paths.RESULTS / "paperICSA"
+FREEDOM = paths.RESULTS / "freedom" / "summary.csv"
 
 
 class ExplorationPaper(Paper):
@@ -50,6 +53,7 @@ class ExplorationPaper(Paper):
         self.out = OUT
         self.out.mkdir(parents=True, exist_ok=True)
         self.written, self.missing = [], []
+        self.inputs = {"freedom": FREEDOM}
 
     def label(self) -> str:
         return "paper ICSA"
@@ -171,9 +175,32 @@ def count(rows: list[dict], test) -> str:
     return f"{sum(1 for r in read if test(r))} of {len(read)}" if read else "–"
 
 
+def freedom(p: ExplorationPaper) -> dict[str, list[dict]]:
+    """measure -> its row per data set of the paper, from results/freedom/summary.csv (each form's mean
+    over chains, and the difference Spring minus OfficeFloor with its interval)."""
+    if not FREEDOM.exists():
+        p.missing.append(rel(FREEDOM))
+        return {}
+    num = lambda v: float(v) if v not in ("", None) else None  # noqa: E731
+    with FREEDOM.open(newline="") as f:
+        found = {(r["dataset"], r["measure"]): {k: num(r[k]) for k in ("spring", "officefloor", "diff", "lo", "hi")}
+                 for r in csv.DictReader(f)}
+    for n in p.datasets:
+        if not any(d == n for d, _ in found):
+            p.missing.append(f"{rel(FREEDOM)}: {n}")
+    return {m: [found.get((n, m), {}) for n in p.datasets] for m in {m for _, m in found}}
+
+
 def summary(p: ExplorationPaper) -> None:
     ds = p.datasets
     pts = {n: p.json(n, "point.json") or {} for n in ds}
+    free = freedom(p)
+
+    def lines(measure: str) -> list:
+        """A row of results/freedom: each form's range, and where the difference's interval lies."""
+        rows = free.get(measure) or []
+        return [*[span([r.get(a) for r in rows]) for a, _ in FORMS],
+                f"higher in {count(rows, lambda r: r['lo'] > 0)}; lower in {count(rows, lambda r: r['hi'] < 0)}"]
 
     def per_form(key: str) -> list[str]:
         return [span([pts[n].get(f"{key} [{a}]") for n in ds]) for a, _ in FORMS]
@@ -188,7 +215,12 @@ def summary(p: ExplorationPaper) -> None:
         ["Births (share opening a new class)", *per_form("birth rate"),
          f"odds ratio {span([r.get('estimate') for r in h1])}; below 1 in {count(h1, lambda r: r['hi'] < 1)}"],
         ["Top-3 share of class choices", *per_form("top-3 share"), ""],
+        ["Top-3 files' share of added lines, wiring counted", *lines("top3")],
+        ["The same, lines added to files already there", *lines("top3_later")],
         ["New code per problem", "", "", f"ratio {span([pts[n].get('S1 amount ratio') for n in ds])}"],
+        ["Lines added per problem", *lines("added")],
+        ["Old lines removed or rewritten per problem", *lines("removed")],
+        ["... of them in files that stayed", *lines("removed_in_place")],
         ["Black-hole volume share", *per_form("black-hole volume share"),
          f"higher in {count(h4, above)}"],
         ["Evolving classes showing sinew", *per_form("evolving classes with a fair chance that show sinew"), ""],
@@ -205,7 +237,9 @@ def summary(p: ExplorationPaper) -> None:
             f"Over {len(ds)} analyses ({', '.join(ds)}). Ranges are the lowest to the highest of each analysis's own "
             "value, as listed per analysis in table2_holds and table3_open; counts are the analyses whose whole 95% "
             "cluster-bootstrap interval lies on the side named, of those where it could be read. Source: "
-            "results/model/<name>/point.json and hypotheses.json.")
+            "results/model/<name>/point.json and hypotheses.json; the rows counted in lines (by file, the wiring "
+            "files counted with the Java; old lines are lines of files already there that a problem removed or "
+            "rewrote) are from results/freedom/summary.csv, with each analysis in results/freedom/REPORT.md.")
     p.tex("table4_summary", header, rows, ">{\\raggedright\\arraybackslash}p{0.30\\columnwidth}ll>{\\raggedright\\arraybackslash}p{0.30\\columnwidth}")
 
 

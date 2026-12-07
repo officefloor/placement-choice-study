@@ -3,6 +3,7 @@
 # exploration's results (results/model/petclinic-*) into results/paperICSA/, then typesets
 # paperICSA/paper.tex there as results/paperICSA/paper.pdf. Computes nothing new: every number in
 # the paper comes from a results file named in its table's notes, and the manifest hashes them.
+# The rows counted in lines come from results/freedom/ (./explore_freedom.sh first).
 #   paperICSA/build.sh [DATASET ...]        # default: every petclinic data set with a model
 source "$(dirname "$0")/../scripts/common.sh"
 "$PY" -m paperICSA.tables "$@"

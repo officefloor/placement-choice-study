@@ -99,7 +99,8 @@ class Paper:
         if self.missing:
             L += ["", "Not generated yet (their tables are partial):", ""] + [f"- `{m}`" for m in sorted(set(self.missing))]
         (self.out / "INDEX.md").write_text("\n".join(L) + "\n")
-        manifest.write(self.out, step, inputs={n: MODEL / n for n in self.datasets if (MODEL / n).exists()},
+        manifest.write(self.out, step, inputs={**{n: MODEL / n for n in self.datasets if (MODEL / n).exists()},
+                                               **getattr(self, "inputs", {})},
                        extra={"datasets": self.datasets, "draft": self.draft, "missing": sorted(set(self.missing))})
         say(self.label(), f"written to {rel(self.out)} ({len(self.written)} tables, {len(figs)} figures)"
             + (f"; {len(set(self.missing))} inputs missing" if self.missing else ""))
