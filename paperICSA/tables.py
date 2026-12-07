@@ -33,6 +33,10 @@ from placement_choice.progress import say
 FORMS = (("spring", "Spring"), ("officefloor", "OfficeFloor"))
 OUT = paths.RESULTS / "paperICSA"
 FREEDOM = paths.RESULTS / "freedom" / "summary.csv"
+# An interval over chains says nothing with fewer chains than this in a form (two chains can be
+# re-drawn only three ways), so such an analysis is left out of every count that rests on an interval.
+# Its own values stay in the ranges and in the per-analysis tables.
+MIN_CHAINS = 3
 
 
 class ExplorationPaper(Paper):
@@ -202,15 +206,26 @@ def freedom(p: ExplorationPaper) -> dict[str, list[dict]]:
     return {m: [found.get((n, m), {}) for n in p.datasets] for m in {m for _, m in found}}
 
 
+def chains(p: Paper, n: str) -> int:
+    """The fewest chains either form has in this analysis (manifest.json, counts)."""
+    counts = p.manifest_extra(n).get("counts") or {}
+    return min((counts.get(a) or {}).get("clusters") or 0 for a, _ in FORMS)
+
+
 def summary(p: ExplorationPaper) -> None:
     ds = p.datasets
     pts = {n: p.json(n, "point.json") or {} for n in ds}
     free = freedom(p)
+    few = [n for n in ds if chains(p, n) < MIN_CHAINS]
+
+    def counted(rows: list[dict]) -> list[dict]:
+        """The rows of the analyses with chains enough for an interval (rows are in the order of ds)."""
+        return [r for n, r in zip(ds, rows) if n not in few]
 
     def lines(measure: str) -> list:
         """A row of results/freedom: each form's range, and where the difference's interval lies."""
         rows = free.get(measure) or []
-        sides = [(word, count(rows, test)) for word, test in (("higher", lambda r: r["lo"] > 0),
+        sides = [(word, count(counted(rows), test)) for word, test in (("higher", lambda r: r["lo"] > 0),
                                                               ("lower", lambda r: r["hi"] < 0))]
         told = [f"{word} in {c}" for word, c in sides if not c.startswith(("0 of", "–"))]
         return [*[span([r.get(a) for r in rows]) for a, _ in FORMS], "; ".join(told) or "no difference"]
@@ -221,6 +236,9 @@ def summary(p: ExplorationPaper) -> None:
     def hrow(h: str, what: str) -> list[dict]:
         return [row(p, n, h, what) for n in ds]
 
+    def tally(rows: list[dict], test) -> str:
+        return count(counted(rows), test)
+
     above = lambda r: r["lo"] > 0  # noqa: E731
     h1, h4 = hrow("H1", "birth"), hrow("H4", "past the horizon")
     header = ["Measure", "Spring", "OfficeFloor", "Spring against OfficeFloor"]
@@ -228,9 +246,9 @@ def summary(p: ExplorationPaper) -> None:
     rows = [
         ["Pull of mass (weight in the choice among existing classes)",
          *[span([r.get("estimate") for r in pull[a]]) for a, _ in FORMS],
-         "above 0 in " + ", ".join(count(pull[a], above) for a, _ in FORMS)],
+         "above 0 in " + ", ".join(tally(pull[a], above) for a, _ in FORMS)],
         ["Births (share opening a new class)", *per_form("birth rate"),
-         f"odds ratio {span([r.get('estimate') for r in h1])}; below 1 in {count(h1, lambda r: r['hi'] < 1)}"],
+         f"odds ratio {span([r.get('estimate') for r in h1])}; below 1 in {tally(h1, lambda r: r['hi'] < 1)}"],
         ["Top-3 share of class choices", *per_form("top-3 share"), ""],
         ["Top-3 files' share of added lines, wiring counted", *lines("top3")],
         ["The same, lines added to files already there", *lines("top3_later")],
@@ -239,21 +257,24 @@ def summary(p: ExplorationPaper) -> None:
         ["Old lines removed or rewritten per problem", *lines("removed")],
         ["... of them in files that stayed", *lines("removed_in_place")],
         ["Black-hole volume share", *per_form("black-hole volume share"),
-         f"higher in {count(h4, above)}"],
+         f"higher in {tally(h4, above)}"],
         ["Evolving classes showing sinew", *per_form("evolving classes with a fair chance that show sinew"), ""],
         ["Sinew slope above 0 (H3)",
-         *[count(hrow("H3", f"sinew forces: sinew slope of forcing [{a}]"), above) for a, _ in FORMS], ""],
+         *[tally(hrow("H3", f"sinew forces: sinew slope of forcing [{a}]"), above) for a, _ in FORMS], ""],
         ["Loop: forced adds more sinew (H7)",
-         *[count(hrow("H7", f"the loop: sinew gained, forced minus chosen [{a}]"), above) for a, _ in FORMS], ""],
+         *[tally(hrow("H7", f"the loop: sinew gained, forced minus chosen [{a}]"), above) for a, _ in FORMS], ""],
         ["Forces forecast placement better than shape (S2)",
-         *[count(hrow("S2", f"where code goes: forces minus the best metric, log probability per choice [{a}]"),
+         *[tally(hrow("S2", f"where code goes: forces minus the best metric, log probability per choice [{a}]"),
                  above) for a, _ in FORMS], ""],
     ]
     p.table("table4_summary", "Table 4. The early evidence in ranges over the petclinic analyses (exploration)",
             header, rows,
             f"Over {len(ds)} analyses ({', '.join(ds)}). Ranges are the lowest to the highest of each analysis's own "
             "value, as listed per analysis in table2_holds and table3_open; counts are the analyses whose whole 95% "
-            "cluster-bootstrap interval lies on the side named, of those where it could be read. Source: "
+            "cluster-bootstrap interval lies on the side named, of those where it could be read"
+            + (f", leaving out {', '.join(short(n) for n in few)}: with fewer than {MIN_CHAINS} chains a form an "
+               "interval over chains says nothing (its own values are in the ranges and in table2_holds and "
+               "table3_open)" if few else "") + ". Source: "
             "results/model/<name>/point.json and hypotheses.json; the pull of mass is the weight on log mass with "
             "size, home, sinew and what the problem is about in the model, with its cluster-robust interval "
             "(fits.json; per analysis in table2_holds); the rows counted in lines (by file, the wiring "
