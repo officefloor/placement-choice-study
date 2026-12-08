@@ -91,9 +91,7 @@ taken once, early, and costly to reverse~\cite{perry1992}. The same agent, given
 problems in two such styles, writes a similar amount of code in each~\cite{conserved2026} but puts
 it in very different places. The style, with its conventions, sets the default: told only to follow
 them, the agent piles code into a few files in one style and spreads it in the other, and the
-difference shows in \emph{births}, how often new code opens a new class. This is not true by
-construction: the difference holds when births are left out of the count, and a prompt moves the
-default within one style (Section~\ref{sec:evidence}). What the early evidence does not show is that spreading code
+difference shows in \emph{births}, how often new code opens a new class. What the early evidence does not show is that spreading code
 out is better: the dispersed style disturbed no less old code.
 
 To see why the styles differ, we measure the forces that place the code. Erosion is not decided in
@@ -250,9 +248,7 @@ each term is defined by a measurement, so each claim made with it can fail.
   \draw[->, dashed] (sinew) -- (bh);
 \end{tikzpicture}
 \caption{The physics. The style tilts how often new lines open a new class (births; supported by the
-early evidence). The conjectured loop, which the plan tests: code placed in an existing class is
-forced when it binds the class's members; forced code adds sinew, and sinew forces more of the code
-that arrives. Past the event horizon the class is a black hole.}
+early evidence). The loop between forced code and sinew is conjectured, and the plan tests it.}
 \label{fig:loop}
 \end{figure}
 
@@ -314,10 +310,11 @@ same weight, so this is accumulation measured, not yet gravity shown as a cause.
 
 \textbf{By convention, not by compulsion.} An obvious objection is that a style whose convention is
 one class per step must have more classes, so of course its code is less concentrated by class. The
-convention is part of the style, and births are how it acts; but it does not settle the outcome. First, neither style forces a birth: OfficeFloor's agent added to an existing class in
-roughly a third to a half of its class choices (births 0.48 to 0.66), and Spring's opened new
-classes at rates from 0.04 to 0.49 depending on what it was told.
-% source: results/paperICSA/table4_summary.md (births)
+convention is part of the style, and births are how it acts; but it does not settle the outcome. First, neither style forces a birth, and each agent often went against its convention:
+OfficeFloor's, asked for a class per step, still added to an existing class in 0.34 to 0.52 of its
+class choices, and Spring's opened a new class in 0.04 to 0.49 of its, depending on what it was told.
+% source: results/paperICSA/table4_summary.md (births: Spring 0.04 to 0.49; OfficeFloor 0.48 to 0.66,
+% so 1 - 0.66 = 0.34 to 1 - 0.48 = 0.52 of its class choices went into an existing class)
 Second, the instruction moves the birth rate within one style, and concentration moves with it. In
 the one analysis where the prompt told the agent the structural cost of growing a class, Spring's
 agent opened a new class in about half its class choices, and Spring's top-three share fell to
@@ -389,8 +386,7 @@ after each phase, and time-stamped in a public repository before any of its data
 study's scripts refuse those data until then (\texttt{PLAN.md} in the repository above).
 
 \textbf{The physics, on a larger application.} A web application with many endpoints,
-its domain invented and deliberately without meaning so that the agent cannot lean on what it knows
-of a domain, is grown from an empty base by the same agent through a stream of 250 change
+its domain invented so that the agent cannot lean on what it knows, is grown from an empty base by the same agent through a stream of 250 change
 requests, ten chains in each of four stacks: two front ends by the two back-end styles. Three
 hypotheses are tested, Holm-corrected: (H1) the call-and-return style opens new classes less
 often; (H3) sinew forces code, by the same law in both styles, read within a class as its own sinew
@@ -415,10 +411,9 @@ hotspots~\cite{tornhill2015}. Black holes are also checked by measures that do n
 whether they become God classes, are later broken up, attract fixes, or drag other classes into
 their changes.
 
-\textbf{A gate before the tag.} Because the petclinic evidence on sinew is weak, the plan writes down
-in advance what follows if sinew barely appears, if its slope is flat, or if no sensible horizon
-exists: sinew is redefined on exploratory data only, or H3 becomes an open question, before any
-confirmatory data are read.
+\textbf{A gate before the tag.} Because the petclinic evidence on sinew is weak, the plan fixes
+in advance what follows if sinew barely appears or its slope is flat: sinew is redefined on
+exploratory data only, or H3 becomes an open question.
 
 \textbf{Where it leads.} For an architect, a confirmed result makes where a style sends an agent's
 code by default, and what that costs, something to weigh in choosing the style, beside what suits
@@ -437,8 +432,7 @@ methods~\cite{steidl2015}; both suggest that much is decided at placement. Conce
 measured with the Gini coefficient~\cite{vasa2009} and power laws in class
 graphs~\cite{concas2007}, and how scattered changes are, as entropy, predicts
 faults~\cite{hassan2009}. Preferential attachment has been fitted to how classes grow, as a Yule
-process~\cite{turnu2011}, estimated on dependency networks~\cite{lee2025} and recast as discrete
-choice for networks~\cite{overgoor2019}. Where a method belongs is asked after the fact by
+process~\cite{turnu2011} and estimated on dependency networks~\cite{lee2025}. Where a method belongs is asked after the fact by
 move-method refactoring~\cite{tsantalis2009}. Shape and
 quality metrics~\cite{chidamber1994,lanza2006}, hotspots~\cite{tornhill2015} and architecture
 smells~\cite{mo2015} read the result. Studies of agents' code measure what they change or how it
@@ -450,18 +444,15 @@ that choice.
 \section{Conclusion}
 
 Where an agent puts new code is a choice, and the early evidence shows the architectural style
-setting its default: where an agent piles code in one style it spreads it in the other, by class
-and by line, though a prompt can move it and the spread did not spare old code. The choice has
+setting its default, though a prompt can move it and the spread did not spare old code. The choice has
 forces that can be measured. Whether the deeper loop, sinew forcing code into black holes, is real, and whether its
 forces see erosion coming before shape does, is what the confirmatory study will tell, on data not
 yet read.
 
 \section*{Acknowledgment}
-The idea, the hypotheses, the study design and every decision in it are the author's. An AI
-assistant (Claude, Anthropic) drafted the text of every section, and the scripts that produce the
-tables and figures, under the author's direction and revision; separate sessions of it reviewed the
-scripts and checked the text against the generated results. The author is responsible for the
-content.
+The idea, hypotheses, design and decisions are the author's. An AI assistant (Claude, Anthropic)
+drafted the text of every section and the scripts for the tables and figures, under the author's
+direction and revision. The author is responsible for the content.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
