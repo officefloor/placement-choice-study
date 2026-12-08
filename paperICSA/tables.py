@@ -239,6 +239,23 @@ def summary(p: ExplorationPaper) -> None:
     def tally(rows: list[dict], test) -> str:
         return count(counted(rows), test)
 
+    # The simulation (H8): each chain replayed from its form's fitted model, and again with only the
+    # birth rate taken from the other form. Points of the replays' mean, compared without intervals,
+    # so every analysis is counted.
+    sims = {n: p.json(n, "simulation.json") or {} for n in ds}
+    other = {"spring": "officefloor", "officefloor": "spring"}
+
+    def replayed(n: str, a: str, swapped: bool):
+        run = f"model, {other[a]}'s birth" if swapped else "model"
+        return (((sims[n].get(a) or {}).get(run) or {}).get("top3") or {}).get("mean")
+
+    def replay(swapped: bool, higher: str) -> list[str]:
+        pairs = [(replayed(n, higher, swapped), replayed(n, other[higher], swapped)) for n in ds]
+        read = [(x, y) for x, y in pairs if x is not None and y is not None]
+        label = dict(FORMS)[higher]
+        return [*[span([replayed(n, a, swapped) for n in ds]) for a, _ in FORMS],
+                f"{label} higher in {sum(1 for x, y in read if x > y)} of {len(read)}" if read else "–"]
+
     above = lambda r: r["lo"] > 0  # noqa: E731
     h1, h4 = hrow("H1", "birth"), hrow("H4", "past the horizon")
     header = ["Measure", "Spring", "OfficeFloor", "Spring against OfficeFloor"]
@@ -250,6 +267,8 @@ def summary(p: ExplorationPaper) -> None:
         ["Births (share opening a new class)", *per_form("birth rate"),
          f"odds ratio {span([r.get('estimate') for r in h1])}; below 1 in {tally(h1, lambda r: r['hi'] < 1)}"],
         ["Top-3 share of class choices", *per_form("top-3 share"), ""],
+        ["... in the fitted model, replayed", *replay(False, "spring")],
+        ["... replayed with the other style's birth rate", *replay(True, "officefloor")],
         ["Top-3 files' share of added lines, wiring counted", *lines("top3")],
         ["The same, lines added to files already there", *lines("top3_later")],
         ["New code per problem", "", "", f"ratio {span([pts[n].get('S1 amount ratio') for n in ds])}"],
@@ -277,7 +296,10 @@ def summary(p: ExplorationPaper) -> None:
                "table3_open)" if few else "") + ". Source: "
             "results/model/<name>/point.json and hypotheses.json (the last three rows are the plan's H3, H7 and S2); the pull of mass is the weight on log mass with "
             "size, home, sinew and what the problem is about in the model, with its cluster-robust interval "
-            "(fits.json; per analysis in table2_holds); the rows counted in lines (by file, the wiring "
+            "(fits.json; per analysis in table2_holds); the two replayed rows are the simulation's mean top-3 "
+            "share (simulation.json: each chain replayed from its form's fitted model, then with only the birth "
+            "rate taken from the other form; H8), compared as points, so all the analyses are counted; "
+            "the rows counted in lines (by file, the wiring "
             "files counted with the Java; old lines are lines of files already there that a problem removed or "
             "rewrote) are from results/freedom/summary.csv, with each analysis in results/freedom/REPORT.md.")
     p.tex("table4_summary", header, rows, ">{\\raggedright\\arraybackslash}p{0.29\\columnwidth}ll>{\\raggedright\\arraybackslash}p{0.29\\columnwidth}")
