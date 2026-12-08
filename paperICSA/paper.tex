@@ -203,18 +203,21 @@ OfficeFloor opens a new class and is handed its dependency.}
 change. Lines that edit existing code are not choices (that code was already placed). A \emph{birth}
 is a class choice into a class that did not exist before. For a choice among existing classes we fit
 McFadden's conditional logit~\cite{mcfadden1974},
-\begin{equation}
-P(i) = \frac{\exp(\beta^\top x_i)}{\sum_j \exp(\beta^\top x_j)},
-\end{equation}
-over every class $j$ in the tree, with $x$ the forces of each class on a log scale. \emph{Mass} $k_i$ is
-the number of earlier class choices into class $i$. With mass alone, $x_i = \log(1+k_i)$ with
-weight $\gamma$, so $P(i) \propto (1+k_i)^\gamma$:
+\begin{align}
+P(i) &= \frac{\exp(\beta^\top x_i)}{\sum_j \exp(\beta^\top x_j)}, \\
+\beta^\top x_i &= \gamma\,\mathit{mass}_i + \beta_1\,\mathit{size}_i + \beta_2\,\mathit{sinew}_i \notag \\
+  &\quad + \beta_3\,\mathit{home}_i + \beta_4\,\mathit{rel}_i, \notag
+\end{align}
+over every class $j$ in the tree: the pull of class $i$ is the sum of its forces $x_i$, each times
+its weight in $\beta$ (counts enter on a log scale; the terms are defined below). The \emph{mass}
+of class $i$ is the number $k_i$ of earlier class choices into it, entering as
+$\mathit{mass}_i = \log(1+k_i)$. With mass alone, $P(i) \propto (1+k_i)^\gamma$:
 preferential attachment~\cite{barabasi1999}, which network science has already recast as discrete
 choice~\cite{overgoor2019}. \emph{Size}, the class's volume of code, is a symptom of whatever
 concentrates code, so it is reported beside every result but is never the test.
 A class may also draw code simply because the request is about it, so the model holds fixed whether
 the change edits the class (\emph{home}) and whether the request names or implies it
-(\emph{relevance}, judged by a language model from the class names, never the code).
+(\emph{relevance}, $\mathit{rel}$, judged by a language model from the class names, never the code).
 
 \textbf{The conjectured loop.} The rest of the physics is a hypothesis the plan tests
 (Fig.~\ref{fig:loop}). A placement is \emph{forced} when its code binds a member of its class, a
@@ -421,7 +424,8 @@ confirmatory data are read.
 code by default, and what that costs, something to weigh in choosing the style, beside what suits
 its human readers. And if the forces forecast, they become a tool that reads changes, not code: it
 warns when a class nears its horizon, while splitting it is still cheap, and names the members its
-changes keep returning to.
+changes keep returning to. It would work from the commits alone: relevance needs the request's
+words and a language model, and the forecasts on open-source histories are made without it.
 
 % ---------------------------------------------------------------------------------------------
 \section{Related Work}
