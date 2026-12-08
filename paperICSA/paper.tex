@@ -206,8 +206,9 @@ McFadden's conditional logit~\cite{mcfadden1974},
 \begin{equation}
 P(i) = \frac{\exp(\beta^\top x_i)}{\sum_j \exp(\beta^\top x_j)},
 \end{equation}
-over every class $j$ in the tree, with $x$ the forces of each class on a log scale. \emph{Mass} is
-the number of earlier class choices into the class. With mass $k$ alone the model is $k^\gamma$:
+over every class $j$ in the tree, with $x$ the forces of each class on a log scale. \emph{Mass} $k_i$ is
+the number of earlier class choices into class $i$. With mass alone, $x_i = \log(1+k_i)$ with
+weight $\gamma$, so $P(i) \propto (1+k_i)^\gamma$:
 preferential attachment~\cite{barabasi1999}, which network science has already recast as discrete
 choice~\cite{overgoor2019}. \emph{Size}, the class's volume of code, is a symptom of whatever
 concentrates code, so it is reported beside every result but is never the test.
