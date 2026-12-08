@@ -4,7 +4,7 @@
 #   role: confirmation  LOCKED: the code refuses to fetch, measure, fit, simulate or list it unless the
 #                       tag below exists and is an ancestor of the commit being run
 #
-# The tag is the registration. It is set by Daniel, never by a script.
+# The tag is the registration. It is set by the author, never by a script.
 
 registration_tag: plan-v1
 

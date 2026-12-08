@@ -1,20 +1,10 @@
-% ICSA 2027, New and Emerging Ideas track. Limit: 5 pages, references included. Double-anonymous:
-% no author names, no affiliations, no links that name the author, OfficeFloor in the third person.
+% ICSA 2027, New and Emerging Ideas track. Limit: 5 pages, references included. Double-anonymous.
 % Built by paperICSA/build.sh into results/paperICSA/paper.pdf; the tables and figures it reads are
 % generated there from results/model/ and the pinned chains (never typed in).
-%
-% Decided 6 December 2026:
-% - Title option 1; the lead finding is the architectural lever (option 3).
-% - Spring and OfficeFloor named plainly, in the third person, as the instances of the two styles;
-%   OfficeFloor's public material cited like any other source; never "our framework". Results
-%   against OfficeFloor as prominent as results for it. What the camera-ready version adds after
-%   acceptance is kept in paperICSA/CAMERA_READY.md (not in the repository).
-% - Evidence: Fig. 2 and one small table of ranges (table4_summary); the per-analysis tables go in
-%   an anonymised online copy of the generated results.
-%
-% FIRST DRAFT, 7 December 2026. Every number in the text names its generated source in a comment
-% beside it (results/paperICSA/<file>). Rebuild, then check each quoted number against its source.
-% [ASK] marks what only the author can settle. Voice: to be made the author's own.
+% Evidence shown: Fig. 2 and one small table of ranges (table4_summary); the per-analysis tables are
+% in the online copy of the generated results.
+% Every number in the text names its generated source in a comment beside it
+% (results/paperICSA/<file>). Rebuild, then check each quoted number against its source.
 \documentclass[conference]{IEEEtran}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -22,8 +12,6 @@
 \usepackage{amsmath}
 \usepackage{cite}
 \usepackage{listings}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
 \usepackage[hidelinks]{hyperref}
 
 \lstset{basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true, frame=none,
@@ -45,13 +33,15 @@ An AI coding agent is not held to the limits of a human reader, so the architect
 suits an agent need not be the one that suits a person. We ask the first question that conjecture
 raises: does the style decide where an agent's code piles up? Early, exploratory evidence from an
 agent solving the same 60 change requests in two styles, call-and-return (Spring) and functions
-joined by configured flow (OfficeFloor), shows the style setting the default: told only to follow
+joined by configured flow (OfficeFloor), shows the style, with the guide each style came with (the two are not yet separated), setting the
+default: told only to follow
 each style's conventions, the agent piles its code into a few files in one style and spreads it in
-the other, by class and by line, and a prompt can move that default. Spreading the code did not
+the other, and a prompt can move that default. Spreading the code did not
 leave old code less disturbed. To measure why, we model each placement of new lines as a choice
 among the classes of the codebase, and give the forces behind the choice physical names that are
 each a measured quantity. The first reading answers the title: the pull of a class that already
-holds code (its \emph{mass}) was alike in both styles; what the style changed was how often new
+holds code (its \emph{mass}) was strong in both styles, and stronger in the mainstream one in only
+two analyses of seven; what the style changed every time was how often new
 code escaped that pull by opening a new class (a \emph{birth}). Concentration, a precursor of
 architecture erosion, is thus read as it is made, not from the shape of the code afterwards. The
 deeper conjecture, that a class's hardened internals (\emph{sinew}) force new code to it until it
@@ -95,13 +85,14 @@ problem and asking how each takes change is the field's founding
 comparison~\cite{parnas1972,garlan1993}; here the one making the changes is an agent. The same agent, given the same
 problems in two such styles, writes a similar amount of code in each but puts it in very different
 places. An earlier study of these runs reported that much~\cite{conserved2026}. What is new here is
-the mechanism and the means to test it: the pull of a class that already holds code was alike in
-the two styles, and what differed was \emph{births}, how often new code opens a new class.
+the mechanism and the means to test it: the pull of a class that already holds code was strong in
+both styles and differed between them in two analyses of seven; what differed in all seven was
+\emph{births}, how often new code opens a new class.
 The style, with its conventions, sets the default: told only to follow them, the agent piles code
 into a few files in one style and spreads it in the other.
 
-That can look circular: one style's convention asks for a class per step. But each agent often went
-against its convention, and the gap holds in lines added to files that already existed,
+That can look circular: one style's convention asks for a class per step. But that style's agent went
+against the convention in a third to a half of its placements, and the gap holds in lines added to files that already existed,
 where a new class cannot enter (Section~\ref{sec:evidence}). Nor does the evidence show spreading
 to be better: the dispersed style disturbed no less old code.
 
@@ -232,38 +223,16 @@ A class may also draw code simply because the request is about it, so the model 
 the change edits the class (\emph{home}) and whether the request names or implies it
 (\emph{relevance}, $\mathit{rel}$, judged by a language model from the class names, never the code).
 
-\textbf{The conjectured loop.} The rest of the physics is a hypothesis the plan tests
-(Fig.~\ref{fig:loop}). A placement is \emph{forced} when its code binds a member of its class, a
-field or a method; a parameter is never a member, so code handed what it needs is free. \emph{Sinew} is what hardens when a class's changes keep coming back to the same members. A member
-is \emph{core} when more of the class's changes bind it than chance would give; sinew is the re-use
-summed over the core members. It is read from the changes into the class, never from its code. Forced code binds members, so it
-adds sinew; if sinew in turn raises the chance that the next code arriving is forced (a forcing
-logit on sinew one change earlier), the two feed each other. The \emph{event horizon} is the sinew at
-which half of the arriving code is forced, one ruler for both styles; a \emph{black hole} is a class
-past it, and a codebase's state is the share of its \emph{evolving} code (code of classes that
-received code in at least two changes) held in black holes.
-
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}[node distance=5mm and 9mm, >={Stealth[length=2mm]}, font=\footnotesize,
-  box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, minimum height=6mm}]
-  \node[box] (code) {new lines};
-  \node[box, right=of code] (birth) {birth\\(new class)};
-  \node[box, below=of birth] (existing) {existing class\\(mass, size)};
-  \node[box, right=of existing] (forced) {forced};
-  \node[box, below=of forced] (sinew) {sinew};
-  \node[box, left=of sinew] (bh) {black hole\\(past the horizon)};
-  \draw[->] (code) -- node[above] {\scriptsize style} (birth);
-  \draw[->] (code) |- node[pos=0.25, left] {\scriptsize choice} (existing);
-  \draw[->] (existing) -- (forced);
-  \draw[->] (forced.east) to[bend left=40] node[right] {\scriptsize adds} (sinew.east);
-  \draw[->] (sinew.north west) to[bend left=20] node[left, pos=0.4] {\scriptsize forces} (forced.south west);
-  \draw[->, dashed] (sinew) -- (bh);
-\end{tikzpicture}
-\caption{The physics. The style tilts how often new lines open a new class (births; supported by the
-early evidence). The loop between forced code and sinew is conjectured, and the plan tests it.}
-\label{fig:loop}
-\end{figure}
+\textbf{The conjectured loop.} The rest of the physics is a hypothesis the plan tests. A placement is \emph{forced} when its code binds a member of its class, a
+field or a method; a parameter is never a member, so code handed what it needs is free. \emph{Sinew} is read from the changes into a class, never from its code. Had each change bound
+members of the class at random, as many as it really bound, a member would be re-used at a known
+rate; a member is \emph{core} when more changes bind it than that rate allows (binomial upper tail
+at 0.05, Holm-corrected over the class's members), and sinew is the re-use summed over the core
+members. The conjecture is that the two feed each other: forced code binds members, so it adds
+sinew, and sinew raises the chance that the next code arriving is forced (a forcing logit on sinew
+one change earlier). The \emph{event horizon} is the sinew at which half of the arriving code is
+forced; a \emph{black hole} is a class past it.
+% source of the definition: placement_choice/cores.py (ALPHA = 0.05)
 
 % ---------------------------------------------------------------------------------------------
 \section{Early Evidence}
@@ -305,15 +274,18 @@ Fig.~\ref{fig:births}b).
 % the paper's table), from results/freedom/REPORT.md
 
 \textbf{By convention, not by compulsion.} The convention is part of the style, and births are how it acts; but it
-does not settle the outcome. First, neither style forces a birth, and each agent often went against
-its convention: OfficeFloor's, asked for a class per step, still added to an existing class in 0.34
-to 0.52 of its class choices, and Spring's opened a new class in up to 0.49 of its.
-% source: results/paperICSA/table4_summary.md (births: Spring 0.04 to 0.49; OfficeFloor 0.48 to 0.66,
-% so 1 - 0.66 = 0.34 to 1 - 0.48 = 0.52 of its class choices went into an existing class)
+does not settle the outcome. First, neither style forces a birth, and OfficeFloor's agent often went
+against its convention: asked for a class per step, it still added to an existing class in 0.34
+to 0.52 of its class choices. Spring's agent, left to its convention, opened a new class in only
+0.04 to 0.15 of its.
+% source: results/paperICSA/table4_summary.md (births: OfficeFloor 0.48 to 0.66, so 1 - 0.66 = 0.34
+% to 1 - 0.48 = 0.52 of its class choices went into an existing class); results/paperICSA/
+% table2_holds.md (Births S in the six analyses whose prompt did not speak of structure: 0.14, 0.14,
+% 0.15, 0.04, 0.11, 0.10; the other two, 0.49 and 0.33, are the second point)
 Second, the instruction moves the birth rate within one style, and concentration moves with it
 (hollow markers in Fig.~\ref{fig:births}). In
 the one analysis where the prompt told the agent the structural cost of growing a class, Spring's
-agent opened a new class in about half its class choices, and Spring's top-three share fell to
+agent opened a new class in about half its class choices (0.49), and Spring's top-three share fell to
 0.37, inside OfficeFloor's range; whether that is better structure or only a lower score is not
 measured here.
 % source: results/paperICSA/table2_holds.md (impact_gated 09-01 00:45: births 0.49, top-3 0.37)
@@ -322,15 +294,22 @@ keep code cohesive), the gap in the top-three files' share nearly closed.
 % source: results/freedom/REPORT.md (top3: impact_gated-202609010045, cohesion-prompt-202609160027)
 The style sets the default the agent follows when nothing more is said; it is not the only lever.
 
-\textbf{Mass pulls, alike in both styles.} Among existing classes, with size, home, relevance and
-sinew in the model, the weight on mass was above one in all seven analyses in each style, and of
-similar size (Table~\ref{tab:evidence}). Above one, a class chosen twice as often is more than
-twice as likely to be chosen again, the rest held fixed, and about as strongly in one style as in
-the other. So the early answer to the title is no: the style did not change the gravity. It changed
-how often new code escaped it. A caution: every request here reaches one endpoint,
-and a class that suits these problems for a reason the model does not hold fixed would show the
-same weight, so this is accumulation measured, not yet gravity shown as a cause.
-% source: results/paperICSA/table4_summary.md (pull of mass), per analysis in table2_holds.md, from
+\textbf{Mass pulls in both styles.} Among existing classes, with size, home, relevance and
+sinew in the model, the weight on mass was above one in all seven analyses in each style
+(Table~\ref{tab:evidence}). Above one, a class chosen twice as often is more than twice as likely
+to be chosen again, the rest held fixed. Between the styles the weight differed in two of the
+seven, Spring's the higher in both (by 0.61 in the baseline and 0.38 under the AI reviewer); in the
+other five the difference's interval spans zero, and in none was OfficeFloor's the higher. So the
+early answer to the title is: not consistently. Where the gravity differed it was the weaker in the
+dispersed style; what the style changed every time was how often new code escaped it. Two
+cautions. The analyses share one application, one stream and one model: they are conditions, not
+independent replications.
+And every request here reaches one endpoint: a class that suits these problems for a reason the
+model does not hold fixed would show the same weight, so this is accumulation measured, not yet
+gravity shown as a cause.
+% source: results/paperICSA/table4_summary.md (pull of mass: above 1 in 7 of 7 in each style;
+% Spring's higher in 2 of 7, OfficeFloor's in 0 of 7), per analysis in table2_holds.md (Mass weight
+% S-OF: just-solve 08-10 00:06, 0.61 [0.25, 0.97]; reviewed 09-29 09:48, 0.38 [0.07, 0.70]), from
 % results/model/<name>/fits.json (choice, extended)
 
 \textbf{What the model adds: births are enough.} Counting cannot say whether the styles differ in
@@ -346,8 +325,8 @@ the other's birth rate, lands in the other's replayed range. The replay spreads 
 % source: results/paperICSA/table4_summary.md (the two replayed rows), from
 % results/model/<name>/simulation.json (H8)
 
-\textbf{What is not shown.} Sinew is the weak link. Between 0.14 and 0.55 of Spring's evolving
-classes showed any sinew, but almost none of OfficeFloor's (0 to 0.04), so OfficeFloor's sinew can
+\textbf{What is not shown.} Sinew is the weak link. Between 0.14 and 0.55 of Spring's \emph{evolving}
+classes (those that received code in at least two changes) showed any sinew, but almost none of OfficeFloor's (0 to 0.04), so OfficeFloor's sinew can
 barely be read. Forcing rose with a class's own sinew in only 1 of 7 Spring analyses. Forced code
 added more sinew than chosen code in 6 of 7 Spring analyses but in none of OfficeFloor's. The horizon is not steady either (2.7 to 381 across the analyses), so we report no black-hole
 shares here; they are in the online results. And the
@@ -374,7 +353,6 @@ instruction separated: each style came with its guide, OfficeFloor's asks for a 
 a prompt alone moved Spring's default; telling them apart needs the guides swapped or withheld,
 which these data do not have. The two codebases also started at different sizes, one written by people and one
 converted by an agent, which the plan's empty base removes.
-% Camera-ready only: the disclosure sentence in paperICSA/CAMERA_READY.md goes here.
 
 \begin{figure}[t]
 \centering
@@ -466,16 +444,15 @@ that choice.
 \section{Conclusion}
 
 Where an agent puts new code is a choice, and the early evidence shows the architectural style
-setting its default, not by changing the pull of mass, which was alike in both, but by how often
-new code opens a new class; a prompt can move it, and the spread did not spare old code. The choice has
+setting its default, less by the pull of mass, strong in both and stronger in one only now and
+then, than by how often new code opens a new class; a prompt can move it, and the spread did not spare old code. The choice has
 forces that can be measured. Whether the deeper loop, sinew forcing code into black holes, is real, and whether its
 forces see concentration coming before shape does, is what the confirmatory study will tell, on data not
 yet read.
 
 \section*{Acknowledgment}
-The idea, hypotheses, design and decisions are the author's. An AI assistant (Claude, Anthropic)
-drafted the text of every section and the scripts for the tables and figures, under the author's
-direction and revision. The author is responsible for the content.
+The idea, hypotheses, design and decisions come from the author(s). An AI assistant (Claude, Anthropic)
+drafted the text of every section and the scripts for the tables and figures, under the direction and revision of the author(s), who are responsible for the content.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

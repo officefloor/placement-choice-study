@@ -14,7 +14,9 @@ same problems; the forces are set against shape and code-quality metrics as fore
   pure Python). Its numbers are a lead, not a result: phase 1 must reproduce them through the real
   pipeline, or explain each difference.
 - `labnotes/`: one note per phase (convention in its README). Blog posts are drafted in `blog/`
-  (gitignored) and published on blog.officefloor.net (Google Blogger), in the author's voice.
+  (gitignored) and published on the author's blog, in the author's voice.
+- `CLAUDE.local.md` (gitignored): who the author is, where things are published, and why the tracked
+  files do not say. Read it with this file.
 
 **Where the study stands (30 November 2026):** phase 0 built (PLAN.md §11 row 5), and rebuilt to the
 decisions D1 to D11 (§11 rows 7 and 8: handlers removed, one core model for all code, sinew from
@@ -23,7 +25,7 @@ re-use against chance, H4 by volume): the step scripts `step01_…` to `step13_�
 within a class, H4 a difference, the tests tried on worlds with nothing to find (`model/size.py`),
 forced read ignoring injection (MEASURE_VERSION 4), outside measures of a black hole and the God
 class as readings (H15), sinew against mass, the front end as a stratum, and **a gate after phase 1
-written before it is run (§8.5)**. Left for Daniel before the tag, on exploratory figures: H3's band
+written before it is run (§8.5)**. Left for the author before the tag, on exploratory figures: H3's band
 (D7), whether H3 is tested on every placement or on changes to the class's own problem, the horizon
 on the total or the rate, gate 2's figure for a flat slope. The committed selftest outputs predate the rebuild: step 02 regenerates them.
 Each step ends by printing the next command; steps 02, 07, 10, 11, 12 and 13 write the brief for a lab
@@ -45,21 +47,21 @@ note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then ph
    Read it for reference (what was measured and how, its pitfalls, its pinned tools), then write
    clean code here. Do not copy its modules wholesale. Pinned external tools (OfficeFloorSlim,
    CK, PMD, RefactoringMiner, CodeTracker, the sampler) can be reused at the same pins.
-4. **Git:** commit straight to `main`, only when Daniel asks ("commit" means commit, not push or
-   tag). Push only when asked. **Never set a registration tag (`plan-v1`) unless Daniel explicitly
+4. **Git:** commit straight to `main`, only when the author asks ("commit" means commit, not push or
+   tag). Push only when asked. **Never set a registration tag (`plan-v1`) unless the author explicitly
    asks**: the tag is the registration and its timing is his. End commit messages with the
    Co-Authored-By line the session gives. (Why: in the predecessor a tag was once set after "add …
    and commit", and he had not been ready for it; a branch was once made, and he asked for it merged
    straight back: the history on `main` is the plan's record.) After finishing work, say it is ready
    to commit, push or tag, and wait.
 5. **Check for running work before editing code or starting anything heavy:**
-   `pgrep -af 'step[0-9]|placement_|analyse.R|Rscript|python -m'`. Daniel runs the steps himself:
+   `pgrep -af 'step[0-9]|placement_|analyse.R|Rscript|python -m'`. The author runs the steps himself:
    do not start step runs; say which command to run next. The machine has 14 GB: never run two heavy
    jobs (measurement, bootstrap, R self-test) at once. (Why: in the predecessor a running step picked
    up uncommitted edits, and an R self-test beside a measurement ran the machine out of memory and
    the measurement had to be redone.) If something is running, say so, and touch only files it does
    not read (PLAN.md, README, lab notes).
-6. **Explain plainly.** Daniel is not an academic: concrete picture first, jargon second. Keep
+6. **Explain plainly.** The author is not an academic: concrete picture first, jargon second. Keep
    lists of points numbered so he can answer by number. Frame rigour as what makes the evidence
    stronger, not as academic requirements. His goal is structural evidence (dispersion rather than
    concentration), not agent cost, tokens or time. He thinks in physics terms (gravity, mass, sinew,
@@ -67,7 +69,7 @@ note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then ph
    enough: formal rigour beyond it (external deposit of the plan) is left to independent
    replication; do not raise it again. Walk through decisions one at a time, with enough context
    to answer.
-7. **He created OfficeFloor.** Report results against OfficeFloor as prominently as results for
+7. **Even-handed between the forms** (why: `CLAUDE.local.md`). Report results against OfficeFloor as prominently as results for
    it. The plan's H3 predicts *no* difference between the forms; keep it that way unless he changes it.
 8. **Every script shows progress.** Steps print a start banner and their total time; counted work
    prints n of total, elapsed and time left; a stretch with no count of its own (a Java, R or
@@ -87,7 +89,7 @@ note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then ph
 | `step06_model.sh` | 1 | `results/model/<dataset>/REPORT.md` |
 | `step07_phase1_report.sh` | 1 | exploration beside pipeline; brief 1 |
 | `step08`–`step10` | 2 | draw, measure, model the histories; brief 2 |
-| `step11_freeze.sh` | 3 | power, cross-check again; brief 3 (the tag is Daniel's) |
+| `step11_freeze.sh` | 3 | power, cross-check again; brief 3 (the tag is the author's) |
 | `step12`, `step13` | 4, 5 | locked until `plan-v1` |
 
 Module map: `registry` (runs.yaml and the lock), `manifest`, `chains`/`histories`/`pin` (inputs),
@@ -124,7 +126,7 @@ In roughly this order, each with tests:
 
 ## The predecessor, closed
 
-placement-gravity-study (`~/placement-gravity-study`, github officefloor/placement-gravity-study) was
+placement-gravity-study (`~/placement-gravity-study`; its remote is in `CLAUDE.local.md`) was
 closed on 29 November 2026 (its PLAN.md §9 row 141) after its petclinic replications were read under
 its plan-v1. Its primary test (the ui runs) and its unread open-source samples were handed on unread
 to this study (its runs.yaml puts them on stage `closed`, so no step there reads them); its amendment

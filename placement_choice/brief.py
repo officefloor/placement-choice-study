@@ -138,7 +138,7 @@ def write(phase: str, datasets: list[str]) -> Path:
           "2. **What was found:** only numbers from section 2, each with its file.",
           "3. **What changed as a result:** code, measures or plan, each with its PLAN.md §11 row.",
           "4. **What it means for the plan:** for each open decision in section 4, and for the next phase.", "",
-          "## 6. Blog post outline (blog.officefloor.net, in Daniel's voice; drafts in blog/)", ""]
+          "## 6. Blog post outline (the author's blog, in the author's voice; drafts in blog/)", ""]
     L += [f"{i}. {x}" for i, x in enumerate(BLOG.get(phase, []), 1)]
     L += ["", "Plain picture first, the term second; OfficeFloor's results reported as prominently against it as for it.", "",
           "## 7. Next", ""] + [f"    {c}" for c in nextstep.after(STEP_OF[phase])] + [""]

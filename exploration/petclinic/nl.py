@@ -8,7 +8,7 @@ Time: handler and sinew get separate weights in the first and second half of the
 import csv, glob, math, os, sys, collections
 from fit import fit, simple
 csv.field_size_limit(10**9)
-R = "/home/daniel/placement-gravity-study/results/measure"
+R = os.path.expanduser("~/placement-gravity-study/results/measure")
 SNAP = os.path.dirname(os.path.abspath(__file__))
 
 def load(analysis, arm):

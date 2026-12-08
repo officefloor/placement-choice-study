@@ -35,7 +35,7 @@ tests() {
 
 # Code, plan and tests must be committed before a step runs. Generated outputs (results, samples,
 # pins, labnotes; manifest.GENERATED) are ignored: the steps write them, and the manifest records
-# code only. The prompt never commits; Daniel commits (rule 4), then presses Enter to re-check.
+# code only. The prompt never commits; the author commits (rule 4), then presses Enter to re-check.
 clean_guard() {
   local dirty answer
   while :; do

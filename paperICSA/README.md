@@ -32,7 +32,7 @@ and figure 1.
 | Output | What | Source |
 |---|---|---|
 | `table1_data` | per analysis and form: chains, class choices, births, forced | `manifest.json` |
-| `table2_holds` | births, top-3 share, code per problem (S1), H1's odds ratio, H4's black-hole volume difference | `point.json`, `hypotheses.json` |
+| `table2_holds` | births, top-3 share, code per problem (S1), H1's odds ratio, H4's black-hole volume difference, the weight on mass per style and their difference | `point.json`, `hypotheses.json`, `fits.json` |
 | `table3_open` | sinew slope per form (H3), the horizon, classes showing sinew, the loop (H7) | `point.json`, `hypotheses.json` |
 | `table4_summary` | **the paper's table** (the LaTeX fragment leaves out five rows the text gives in words or that lean on the unsteady horizon: `NOT_IN_PAPER` in `tables.py`; the Markdown and CSV keep all): tables 2 and 3 as ranges over the analyses, and counts of analyses whose interval lies on the side named; and the top-3 share in the fitted model replayed, as fitted and with the other style's birth rate (H8) | `point.json`, `hypotheses.json`, `simulation.json`, `results/freedom/summary.csv` |
 | `example_daily_limit` | the worked example: files each form changed, new or existing, lines added, size before | the chains at `pins/heads.tsv` |

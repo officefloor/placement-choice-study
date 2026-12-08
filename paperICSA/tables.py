@@ -112,6 +112,21 @@ def mass(p: Paper, n: str, form: str) -> dict:
     return next((t for t in fits.get("choice, extended") or [] if t["term"] == "mass"), {})
 
 
+def mass_gap(p: Paper, n: str) -> dict:
+    """Spring's weight on mass minus OfficeFloor's, with a 95% interval. The two styles' chains are
+    separate runs, so the difference's standard error is the root of the two cluster-robust variances
+    (fits.json gives each weight's ``se``). Its width is that standard error times the wider of the
+    two critical values the fits themselves used (each interval's half-width over its ``se``: they
+    depend on the number of chains), so the difference is never read more sharply than its parts.
+    A reading of two fits already made, not a new fit."""
+    s, o = (mass(p, n, a) for a, _ in FORMS)
+    if any(t.get(k) is None for t in (s, o) for k in ("estimate", "se", "hi")) or not (s["se"] and o["se"]):
+        return {}
+    d, se = s["estimate"] - o["estimate"], math.hypot(s["se"], o["se"])
+    crit = max((t["hi"] - t["estimate"]) / t["se"] for t in (s, o))
+    return {"estimate": d, "lo": d - crit * se, "hi": d + crit * se}
+
+
 def with_interval(r: dict) -> str:
     if not r or r.get("estimate") is None:
         return "–"
@@ -137,7 +152,7 @@ def build(p: ExplorationPaper) -> None:
 
     # 2. what holds
     header = ["Analysis", "Births S", "Births OF", "Top-3 S", "Top-3 OF", "Code S/OF",
-              "Birth odds S/OF", "Black-hole vol. S−OF", "Mass weight S", "Mass weight OF"]
+              "Birth odds S/OF", "Black-hole vol. S−OF", "Mass weight S", "Mass weight OF", "Mass weight S−OF"]
     rows = []
     for n in ds:
         pt = p.json(n, "point.json") or {}
@@ -147,15 +162,17 @@ def build(p: ExplorationPaper) -> None:
                     + [pt.get("S1 amount ratio"),
                        with_interval(row(p, n, "H1", "birth")),
                        with_interval(row(p, n, "H4", "past the horizon"))]
-                    + [with_interval(mass(p, n, a)) for a, _ in FORMS])
+                    + [with_interval(mass(p, n, a)) for a, _ in FORMS]
+                    + [with_interval(mass_gap(p, n))])
     p.table("table2_holds", "Table 2. What holds: births, concentration, black holes (exploration)", header, rows,
             "S: Spring; OF: OfficeFloor. Births: share of class choices of new lines that open a new class. Top-3: share "
             "of class choices into the form's three most-chosen classes. Code S/OF: new code per problem, Spring over "
             "OfficeFloor (S1). Birth odds: H1's odds ratio; black-hole volume: H4's difference; each with its 95% "
             "cluster-bootstrap interval. Mass weight: the weight on log mass in the choice among existing classes, "
             "with size, home, sinew, labelled home and problem relevance in the model, and its 95% cluster-robust "
-            "interval. Source: results/model/<name>/point.json, hypotheses.json and fits.json (choice, extended).")
-    p.tex("table2_holds", header, rows, "lrrrrrllll")
+            "interval; S−OF is the difference of the two weights, its interval from the two standard errors and the wider "
+            "of the two fits' critical values (the styles' chains are separate runs). Source: results/model/<name>/point.json, hypotheses.json and fits.json (choice, extended).")
+    p.tex("table2_holds", header, rows, "lrrrrrlllll")
 
     # 3. what is not settled
     header = ["Analysis", "Sinew slope S", "Sinew slope OF", "Horizon", "Sinew shows S", "Sinew shows OF",
@@ -264,8 +281,11 @@ def summary(p: ExplorationPaper) -> None:
         """Above 1, not only above 0: past 1 a class chosen twice as often is more than twice as likely
         to be chosen again (P is proportional to (1+k) to the weight)."""
         told = [tally(pull[a], lambda r: r["lo"] > 1) for a, _ in FORMS]
-        return f"above 1 in {told[0]} in each style" if len(set(told)) == 1 else \
+        each = f"above 1 in {told[0]} in each style" if len(set(told)) == 1 else \
             "above 1 in " + ", ".join(f"{c} ({label})" for c, (_, label) in zip(told, FORMS))
+        gap = [mass_gap(p, n) for n in ds]
+        return (f"{each}; Spring's higher in {tally(gap, lambda r: r['lo'] > 0)}, "
+                f"OfficeFloor's in {tally(gap, lambda r: r['hi'] < 0)}")
     h1, h4 = hrow("H1", "birth"), hrow("H4", "past the horizon")
     header = ["Measure", "Spring", "OfficeFloor", "Spring against OfficeFloor"]
     pull = {a: [mass(p, n, a) for n in ds] for a, _ in FORMS}
@@ -307,7 +327,7 @@ def summary(p: ExplorationPaper) -> None:
             "against a horizon that is not steady across the analyses: table3_open); "
             "the pull of mass is the weight on log mass with "
             "size, home, sinew and what the problem is about in the model, with its cluster-robust interval "
-            "(fits.json; per analysis in table2_holds), counted where the whole interval lies above 1; the two replayed rows are the simulation's mean top-3 "
+            "(fits.json; per analysis in table2_holds), counted where the whole interval lies above 1, and the styles compared by the difference of the two weights (its interval from the two standard errors; per analysis in table2_holds); the two replayed rows are the simulation's mean top-3 "
             "share (simulation.json: each chain replayed from its form's fitted model, then with only the birth "
             "rate taken from the other form; H8), compared as points, so all the analyses are counted; "
             "the rows counted in lines (by file, the wiring "

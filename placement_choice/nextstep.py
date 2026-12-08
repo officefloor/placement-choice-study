@@ -76,7 +76,7 @@ def after(step: str) -> list[str]:
                "./step09_measure_histories.sh                          # then the exploratory sample"],
         "09": ["./step10_model_histories.sh"],
         "10": ["./step11_freeze.sh"],
-        "11": ["Daniel: settle D1 to D11 in PLAN.md, commit, and set the tag plan-v1 yourself; then",
+        "11": ["The author: settle D1 to D11 in PLAN.md, commit, and set the tag plan-v1 yourself; then",
                "./step12_confirm_paper_a.sh           # refuses until plan-v1 is an ancestor of HEAD"],
         "12": ["./step13_confirm_paper_b.sh"],
         "13": [],

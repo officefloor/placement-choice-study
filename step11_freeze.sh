@@ -2,7 +2,7 @@
 # Step 11, phase 3: power at the confirmatory design (10 chains an arm, 250 checkpoints), simulated from
 # each petclinic data set's fit, which reports H3's power at each candidate band (D7: the band itself is set from the horizon, not from power); for paper B, at the confirming samples' sizes, by resampling phase 2's
 # repositories; the R cross-check again; the brief for lab note 3 (the freeze). The tag
-# plan-v1 is Daniel's to set, by hand, after the decisions are settled and committed.
+# plan-v1 is the author's to set, by hand, after the decisions are settled and committed.
 #   ./step11_freeze.sh [DATASET ...] [--replications R]
 source "$(dirname "$0")/scripts/common.sh"
 heavy_guard

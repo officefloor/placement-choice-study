@@ -1,5 +1,7 @@
-# blog drafts, published on blog.officefloor.net, not kept in the repository
+# blog drafts, published on the author's blog, not kept in the repository
 blog/
+# who the author is (kept out of the review copy of the repository)
+CLAUDE.local.md
 .venv/
 __pycache__/
 .pytest_cache/
