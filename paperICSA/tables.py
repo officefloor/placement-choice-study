@@ -31,6 +31,8 @@ from placement_choice.paper import Paper, rel
 from placement_choice.progress import say
 
 FORMS = (("spring", "Spring"), ("officefloor", "OfficeFloor"))
+NOT_IN_PAPER = ("Top-3 files' share of added lines", "Lines added per problem", "... of them in files that stayed",
+                "Black-hole volume share", "Evolving classes showing sinew")
 OUT = paths.RESULTS / "paperICSA"
 FREEDOM = paths.RESULTS / "freedom" / "summary.csv"
 # An interval over chains says nothing with fewer chains than this in a form (two chains can be
@@ -257,13 +259,20 @@ def summary(p: ExplorationPaper) -> None:
                 f"{label} higher in {sum(1 for x, y in read if x > y)} of {len(read)}" if read else "–"]
 
     above = lambda r: r["lo"] > 0  # noqa: E731
+
+    def above_one(pull: dict) -> str:
+        """Above 1, not only above 0: past 1 a class chosen twice as often is more than twice as likely
+        to be chosen again (P is proportional to (1+k) to the weight)."""
+        told = [tally(pull[a], lambda r: r["lo"] > 1) for a, _ in FORMS]
+        return f"above 1 in {told[0]} in each style" if len(set(told)) == 1 else \
+            "above 1 in " + ", ".join(f"{c} ({label})" for c, (_, label) in zip(told, FORMS))
     h1, h4 = hrow("H1", "birth"), hrow("H4", "past the horizon")
     header = ["Measure", "Spring", "OfficeFloor", "Spring against OfficeFloor"]
     pull = {a: [mass(p, n, a) for n in ds] for a, _ in FORMS}
     rows = [
         ["Pull of mass (weight in the choice among existing classes)",
          *[span([r.get("estimate") for r in pull[a]]) for a, _ in FORMS],
-         "above 0 in " + ", ".join(tally(pull[a], above) for a, _ in FORMS)],
+         above_one(pull)],
         ["Births (share opening a new class)", *per_form("birth rate"),
          f"odds ratio {span([r.get('estimate') for r in h1])}; below 1 in {tally(h1, lambda r: r['hi'] < 1)}"],
         ["Top-3 share of class choices", *per_form("top-3 share"), ""],
@@ -294,15 +303,20 @@ def summary(p: ExplorationPaper) -> None:
             + (f", leaving out {', '.join(short(n) for n in few)}: with fewer than {MIN_CHAINS} chains a form an "
                "interval over chains says nothing (its own values are in the ranges and in table2_holds and "
                "table3_open)" if few else "") + ". Source: "
-            "results/model/<name>/point.json and hypotheses.json (the last three rows are the plan's H3, H7 and S2); the pull of mass is the weight on log mass with "
+            "results/model/<name>/point.json and hypotheses.json (the last three rows are the plan's H3, H7 and S2; the black-hole volume share, H4, is read "
+            "against a horizon that is not steady across the analyses: table3_open); "
+            "the pull of mass is the weight on log mass with "
             "size, home, sinew and what the problem is about in the model, with its cluster-robust interval "
-            "(fits.json; per analysis in table2_holds); the two replayed rows are the simulation's mean top-3 "
+            "(fits.json; per analysis in table2_holds), counted where the whole interval lies above 1; the two replayed rows are the simulation's mean top-3 "
             "share (simulation.json: each chain replayed from its form's fitted model, then with only the birth "
             "rate taken from the other form; H8), compared as points, so all the analyses are counted; "
             "the rows counted in lines (by file, the wiring "
             "files counted with the Java; old lines are lines of files already there that a problem removed or "
             "rewrote) are from results/freedom/summary.csv, with each analysis in results/freedom/REPORT.md.")
-    p.tex("table4_summary", header, rows, ">{\\raggedright\\arraybackslash}p{0.29\\columnwidth}ll>{\\raggedright\\arraybackslash}p{0.29\\columnwidth}")
+    # The paper's own table is narrower (5 pages): the rows its text gives in words, or that lean on the
+    # unsteady horizon, stay in the Markdown and CSV above and in the online results.
+    shown = [r for r in rows if not r[0].startswith(NOT_IN_PAPER)]
+    p.tex("table4_summary", header, shown, ">{\\raggedright\\arraybackslash}p{0.29\\columnwidth}ll>{\\raggedright\\arraybackslash}p{0.29\\columnwidth}")
 
 
 def main() -> None:
