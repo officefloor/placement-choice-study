@@ -21,7 +21,7 @@
 
 \begin{document}
 
-\title{Does Architectural Style Change the Gravity of Evolving Code? Where an AI Agent Places New Code in Two Styles}
+\title{Births, Not Gravity: What Separates Two Architectural Styles in Where an AI Agent Places New Code}
 
 \author{\IEEEauthorblockN{Anonymous Author(s)}
 \IEEEauthorblockA{Anonymous for review}}
@@ -29,24 +29,22 @@
 \maketitle
 
 \begin{abstract}
-An AI coding agent is not held to the limits of a human reader, so the architectural style that
-suits an agent need not be the one that suits a person. We ask the first question that conjecture
-raises: does the style decide where an agent's code piles up? Early, exploratory evidence from an
-agent solving the same 60 change requests in two styles, call-and-return (Spring) and functions
-joined by configured flow (OfficeFloor), shows the style, with the guide each style came with (the two are not yet separated), setting the
-default: told only to follow
-each style's conventions, the agent piles its code into a few files in one style and spreads it in
-the other, and a prompt can move that default. Spreading the code did not
-leave old code less disturbed. To measure why, we model each placement of new lines as a choice
-among the classes of the codebase, and give the forces behind the choice physical names that are
-each a measured quantity. The first reading answers the title: the pull of a class that already
-holds code (its \emph{mass}) was strong in both styles, and stronger in the mainstream one in only
-two analyses of seven; what the style changed every time was how often new
-code escaped that pull by opening a new class (a \emph{birth}). Concentration, a precursor of
-architecture erosion, is thus read as it is made, not from the shape of the code afterwards. The
-deeper conjecture, that a class's hardened internals (\emph{sinew}) force new code to it until it
-is a \emph{black hole}, is not yet shown, nor that the forces forecast better than shape. We set
-out a confirmatory plan, to be frozen before its data are read.
+Architectural styles were shaped by the limits of a human reader. An AI coding agent is not held
+to those limits, so the style that suits an agent need not be the one that suits a person. We put
+that conjecture forward, and take the first question it raises: does the style decide where an
+agent's code piles up? To answer it we model each placement of new lines as a choice among the
+classes of the codebase, so that concentration, a precursor of architecture erosion, is read as it
+is made and not from the shape of the code afterwards. Early, exploratory evidence comes from an
+agent solving the same 60 change requests in two styles: call-and-return (Spring) and functions
+joined by configured flow (OfficeFloor). Told only to follow each style's conventions, the agent
+piled its code into a few files in one style and spread it in the other. The pull of a class that
+already holds code (its \emph{mass}, the gravity of the picture) was strong in both styles, and
+stronger in the mainstream one in only two analyses of seven. What differed every time was how
+often new code escaped that pull by opening a new class (a \emph{birth}). The evidence does not
+show the spread style to be the better one: it left old code no less disturbed, a prompt alone
+moved the default, and the style is not yet separated from the guide it came with. A confirmatory
+plan, to be frozen before its data are read, tests whether it is the style's properties that place
+the code, and what concentration costs.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -61,9 +59,14 @@ long at about 25 lines, whatever it holds: a limit of the reader, not of the
 code~\cite{longmethod2026}. So mainstream frameworks keep what the reader needs within reach:
 annotations put the wiring beside the code it wires, and a class gathers the methods that call one
 another. An AI coding agent is not held to those 25 lines. It can follow a flow that lives in a configuration file and code spread over
-many small units. Our conjecture is that the architecture that suits an agent need not be the one
-that suits a person; the first question it raises is where an agent puts code when the style
-leaves it the choice.
+many small units.
+
+\textbf{The conjecture} this paper puts forward is that the architecture that suits an agent need
+not be the one that suits a person. If agents write much of the code, a style is no longer chosen
+only for its readers: what it does to the code an agent adds, change after change, belongs in the
+decision. The conjecture does not say which style that favours, and nothing here shows one to be
+better. It says the question is open again, and can be measured. The first question it raises is
+where an agent puts code when the style leaves it the choice.
 
 Consider an agent handed a REST application and a stream of plain-English change requests:
 reject an owner without a telephone, normalise the address, cap sign-ups at 100 a day. It solves each
@@ -106,14 +109,15 @@ modules, the larger units, are not yet measured). We model each placement as a c
 among all the classes in the tree, in the way econometrics models a traveller choosing a
 route~\cite{mcfadden1974}, and we read the forces behind the choice. We give the forces physical
 names on purpose~\cite{pescio2024}: the picture is gravitational and each name is a measured quantity: a
-class gains \emph{mass} as code arrives, and mass draws more code. The deeper conjecture is a loop:
-a class's internals harden into \emph{sinew}, sinew \emph{forces} new code to come to it, and past
-an \emph{event horizon} the class becomes a \emph{black hole} that new code has no way to avoid.
+class gains \emph{mass} as code arrives, and mass draws more code. Why a class would come to hold
+code that has nowhere else to go is a further conjecture, not shown here and left to the plan.
 
-This paper contributes (1) early, exploratory evidence that the architectural style sets where an
-agent places code by default, with what it does not show (Section~\ref{sec:evidence}); (2) a way
-to measure why, a discrete-choice model of placement (Section~\ref{sec:physics}); and (3) a
-confirmatory plan, to be frozen before its data are read (Section~\ref{sec:plan}).
+This paper contributes (1) the conjecture, that the style which suits an agent need not be the one
+that suits a person, and the first question that makes it testable; (2) a way to answer that
+question, a discrete-choice model of placement (Section~\ref{sec:physics}); (3) early, exploratory
+evidence that the style sets where an agent places code by default, by births and not by the pull
+of mass, with what it does not show (Section~\ref{sec:evidence}); and (4) a confirmatory plan, to
+be frozen before its data are read (Section~\ref{sec:plan}).
 
 % ---------------------------------------------------------------------------------------------
 \section{Two Styles, One Problem}
@@ -200,7 +204,7 @@ OfficeFloor opens a new class and is handed its dependency.}
 \end{figure}
 
 % ---------------------------------------------------------------------------------------------
-\section{The Physics of Placement}
+\section{Placement as a Choice}
 \label{sec:physics}
 
 \textbf{The choice.} The unit is a \emph{class choice}: one class receiving new lines in one
@@ -223,15 +227,13 @@ A class may also draw code simply because the request is about it, so the model 
 the change edits the class (\emph{home}) and whether the request names or implies it
 (\emph{relevance}, $\mathit{rel}$, judged by a language model from the class names, never the code).
 
-\textbf{The conjectured loop.} The rest of the physics is a hypothesis the plan tests. A placement is \emph{forced} when its code binds a member of its class, a
-field or a method; a parameter is never a member, so code handed what it needs is free. \emph{Sinew} is read from the changes into a class, never from its code. Had each change bound
-members of the class at random, as many as it really bound, a member would be re-used at a known
-rate; a member is \emph{core} when more changes bind it than that rate allows (binomial upper tail
-at 0.05, Holm-corrected over the class's members), and sinew is the re-use summed over the core
-members. The conjecture is that the two feed each other: forced code binds members, so it adds
-sinew, and sinew raises the chance that the next code arriving is forced (a forcing logit on sinew
-one change earlier). The \emph{event horizon} is the sinew at which half of the arriving code is
-forced; a \emph{black hole} is a class past it.
+\textbf{A further conjecture, for the plan.} A placement is \emph{forced} when its code binds a
+member of its class, a field or a method; a parameter is never a member, so code handed what it
+needs is free. \emph{Sinew} is the re-use of the members that changes keep returning to, more often
+than chance allows (a binomial test, Holm-corrected; the definition is in the repository). The
+conjecture is a loop: forced code adds sinew, and sinew forces the code that arrives next, until
+half of it is forced (the \emph{horizon}; a class past it is a \emph{black hole}). The evidence
+below does not show it.
 % source of the definition: placement_choice/cores.py (ALPHA = 0.05)
 
 % ---------------------------------------------------------------------------------------------
@@ -299,8 +301,8 @@ sinew in the model, the weight on mass was above one in all seven analyses in ea
 (Table~\ref{tab:evidence}). Above one, a class chosen twice as often is more than twice as likely
 to be chosen again, the rest held fixed. Between the styles the weight differed in two of the
 seven, Spring's the higher in both (by 0.61 in the baseline and 0.38 under the AI reviewer); in the
-other five the difference's interval spans zero, and in none was OfficeFloor's the higher. So the
-early answer to the title is: not consistently. What the style changed every time was how often
+other five the difference's interval spans zero, and in none was OfficeFloor's the higher. So
+gravity does not consistently separate the styles. What the style changed every time was how often
 new code escaped it. Two
 cautions. The analyses share one application, one stream and one model: they are conditions, not
 independent replications.
@@ -328,8 +330,9 @@ the other's birth rate, lands in the other's replayed range. The replay spreads 
 \textbf{What is not shown.} Sinew is the weak link. Between 0.14 and 0.55 of Spring's \emph{evolving}
 classes (those that received code in at least two changes) showed any sinew, but almost none of OfficeFloor's (0 to 0.04), so OfficeFloor's sinew can
 barely be read. Forcing rose with a class's own sinew in only 1 of 7 Spring analyses. Forced code
-added more sinew than chosen code in 6 of 7 Spring analyses but in none of OfficeFloor's. The horizon is not steady either (2.7 to 381 across the analyses), so we report no black-hole
-shares here; they are in the online results. And the
+added more sinew than chosen code in 6 of 7 Spring analyses but in none of OfficeFloor's. The
+horizon is not steady either (2.7 to 381 across the analyses), so no black-hole shares are
+reported. And the
 forces did not forecast where the next code would go better than the best shape metric in any
 analysis, in either style.
 % source: results/paperICSA/table4_summary.md (the sinew rows and the last three: the plan's H3, H7, S2);
@@ -385,7 +388,7 @@ after each phase (\texttt{PLAN.md} in the repository above). It is a draft until
 time-stamped tag in the public repository, set before any of its data are read; the study's scripts
 refuse those data until the tag exists.
 
-\textbf{The physics, on a larger application.} A web application with many endpoints,
+\textbf{Placement, on a larger application.} A web application with many endpoints,
 its domain invented so that the agent cannot lean on what it knows, is grown from an empty base by the same agent through a stream of 250 change
 requests, ten chains in each of four stacks: two front ends by the two back-end styles. Three
 hypotheses are tested, Holm-corrected. \emph{Births}: the call-and-return style opens new classes
@@ -443,12 +446,13 @@ that choice.
 % ---------------------------------------------------------------------------------------------
 \section{Conclusion}
 
-Where an agent puts new code is a choice, and the early evidence shows the architectural style
-setting its default, less by the pull of mass, strong in both and stronger in one only now and
-then, than by how often new code opens a new class; a prompt can move it, and the spread did not spare old code. The choice has
-forces that can be measured. Whether the deeper loop, sinew forcing code into black holes, is real, and whether its
-forces see concentration coming before shape does, is what the confirmatory study will tell, on data not
-yet read.
+Styles were shaped for a human reader; whether an agent is better served by another is open again.
+The early evidence takes the first step only. Where an agent puts new code is a choice, and the
+style sets its default, less by the pull of mass, strong in both and stronger in one only now and
+then, than by how often new code opens a new class. A prompt can move that default, and the spread
+did not spare old code, so nothing here says which style serves an agent better. Whether it is the
+style's properties that place the code, what concentration costs, and whether sinew forces code
+into black holes, is what the confirmatory study will tell, on data not yet read.
 
 \section*{Acknowledgment}
 The idea, hypotheses, design and decisions come from the author(s). An AI assistant (Claude, Anthropic)
