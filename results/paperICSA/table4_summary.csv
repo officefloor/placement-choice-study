@@ -1,7 +1,9 @@
 Measure,Spring,OfficeFloor,Spring against OfficeFloor
-Pull of mass (weight in the choice among existing classes),1.30–2.37,1.04–2.22,"above 0 in 7 of 7, 7 of 7"
+Pull of mass (weight in the choice among existing classes),1.30–2.37,1.04–2.22,"above 1 in 7 of 7 in each style; Spring's higher in 2 of 7, OfficeFloor's in 0 of 7"
 Births (share opening a new class),0.04–0.49,0.48–0.66,odds ratio 0.03–0.52; below 1 in 7 of 7
 Top-3 share of class choices,0.37–0.92,0.24–0.39,
+"... in the fitted model, replayed",0.30–0.83,0.14–0.37,Spring higher in 8 of 8
+... replayed with the other style's birth rate,0.15–0.36,0.26–0.71,OfficeFloor higher in 8 of 8
 "Top-3 files' share of added lines, wiring counted",0.20–0.89,0.15–0.31,higher in 7 of 7
 "The same, lines added to files already there",0.53–0.94,0.41–0.81,higher in 7 of 7
 New code per problem,,,ratio 0.73–1.02
