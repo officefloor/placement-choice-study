@@ -17,5 +17,6 @@ samples/*/clones/
 # the paper's typesetting by-products and the PDF itself (rebuilt by paperICSA/build.sh; the review
 # copy of the repository carries the tables and figures, not the paper)
 results/paperICSA/paper.*
+results/paperICSA/paper2.*
 # what the camera-ready paper restores (names the author; kept out of the review copy)
 paperICSA/CAMERA_READY.md

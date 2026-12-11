@@ -23,6 +23,8 @@ counted, old code disturbed), and each table names its source.
 | `example.py` | the worked example (cp19 daily-limit, chain 1 of just-solve 202608100006): what each form changed, read from the pinned chains |
 | `figures.py` | the figures |
 | `paper.tex` | the paper; reads the generated tables and figures |
+| `paper2.tex` | the same evidence reframed, written beside it: what a prompt about structure did to each style (a pipeline built from Spring's request interceptors under the cost formula; called classes under the cohesion prompt; OfficeFloor's shape unmoved), with the forces as the next study. One of the two is submitted |
+| `interceptors.py`, `prompts.py` | tables 5 and 6, for `paper2.tex` |
 | `refs.bib` | references (each to be checked against its source) |
 | `build.sh` | all of it, then the PDF |
 
@@ -35,6 +37,8 @@ and figure 1.
 | `table2_holds` | births, top-3 share, code per problem (S1), H1's odds ratio, H4's black-hole volume difference, the weight on mass per style and their difference | `point.json`, `hypotheses.json`, `fits.json` |
 | `table3_open` | sinew slope per form (H3), the horizon, classes showing sinew, the loop (H7) | `point.json`, `hypotheses.json` |
 | `table4_summary` | **the paper's table** (the LaTeX fragment leaves out five rows the text gives in words or that lean on the unsteady horizon: `NOT_IN_PAPER` in `tables.py`; the Markdown and CSV keep all): tables 2 and 3 as ranges over the analyses, and counts of analyses whose interval lies on the side named; and the top-3 share in the fitted model replayed, as fitted and with the other style's birth rate (H8) | `point.json`, `hypotheses.json`, `simulation.json`, `results/freedom/summary.csv` |
+| `table5_new_classes` | per analysis and style: the kinds of the new classes (request interceptors: body advice, filters, aspects; exceptions; bean validators), and how many no other Java names when they are born (named in the wiring, or by nothing), so no code calls them (`interceptors.py`) | `results/measure/<name>/<style>-chain<n>/placements.csv`, the chains at `pins/heads.tsv` |
+| `table6_prompts` | **`paper2.tex`'s table**: per condition (plain request, cost formula, cohesion prompt, cost measured after, AI reviewer) and style: births, code into new classes, top-3 files' share, new classes no code calls, request interceptors, old methods opened, lines added (`prompts.py`) | `point.json`, `results/freedom/summary.csv`, table 5 |
 | `example_daily_limit` | the worked example: files each form changed, new or existing, lines added, size before | the chains at `pins/heads.tsv` |
 | `figure1_births_concentration` | births against top-3 share: (a) of class choices, (b) of lines added to files already there; hollow markers are the two analyses whose prompt spoke of structure | `point.json`, `results/freedom/summary.csv` |
 

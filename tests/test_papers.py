@@ -34,3 +34,29 @@ def test_paper_drafts(tmp_path, monkeypatch):
         assert not p.missing, p.missing
     t2 = (tmp_path / "results" / "paperA-draft" / "table2_tests.md").read_text()
     assert "H1" in t2 and "H3" in t2 and "H4" in t2
+
+
+def test_new_class_kinds():
+    """paperICSA.interceptors sorts a new class by what it declares, never by its name."""
+    from paperICSA.interceptors import kind
+    assert kind("@Order(3)\n@ControllerAdvice\npublic class PhoneAdvice extends RequestBodyAdviceAdapter {}", "PhoneAdvice") == "body advice"
+    assert kind("public class A implements ResponseBodyAdvice<Map<String, Object>> {}", "A") == "body advice"
+    assert kind("import x.Y;\n@Component\nclass DailyLimitFilter extends OncePerRequestFilter {", "DailyLimitFilter") == "filter"
+    assert kind("import x.Y;\n@Aspect\n@Component\npublic class CapAspect {", "CapAspect") == "aspect"
+    assert kind("public class OwnerLimitException extends RuntimeException {", "OwnerLimitException") == "exception"
+    assert kind("class P implements ConstraintValidator<Phone, String> {", "P") == "bean validator"
+    # the name says advice, the declaration does not: an ordinary class
+    assert kind("/** not a class OwnerAdvice extends Filter { */\npublic final class OwnerAdvice {", "OwnerAdvice") == "other"
+    assert kind("public record Limit(Filter f) implements Comparable<Limit> {", "Limit") == "other"
+    assert kind("@Aspect\nclass Outer {}\nclass Plain {", "Plain") == "other"
+    assert kind("class Other {}", "Missing") == "not read"
+    from paperICSA.interceptors import simple
+    assert simple("src/main/java/x/rest/advice/OwnerAdvice.MissingException") == "MissingException"
+    assert simple("src/main/java/x/rest/OwnerAdvice") == "OwnerAdvice"
+    # who names a new class: other Java (it is called), the wiring, or nothing
+    from paperICSA.interceptors import namers
+    assert namers(["a/Owner.java", "a/Rule.java"], "a/Rule.java", nested=False) == "java"
+    assert namers(["a/Rule.java", "res/app.woof"], "a/Rule.java", nested=False) == "wiring"
+    assert namers(["a/Rule.java"], "a/Rule.java", nested=False) == "nothing"
+    assert namers(["a/Advice.java"], "a/Advice.java", nested=True) == "java"
+    assert namers([], "a/Rule.java", nested=False) == "nothing"
