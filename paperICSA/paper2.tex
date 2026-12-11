@@ -204,17 +204,26 @@ placement as it is made. The unit is a \emph{class choice}: one class receiving 
 change. A \emph{birth} is a class choice into a class that did not exist before. For a choice
 among the classes already there we fit McFadden's conditional logit~\cite{mcfadden1974}, the model
 econometrics uses for a traveller choosing a route:
-\begin{equation}
-P(i) = \frac{\exp(\gamma\,\mathit{mass}_i + \beta^\top x_i)}{\sum_j \exp(\gamma\,\mathit{mass}_j + \beta^\top x_j)}
-\end{equation}
-over every class $j$ in the tree. The picture is gravitational. The \emph{mass} of class $i$ is the
-number $k_i$ of earlier class choices into it, entering as $\log(1+k_i)$, so with mass alone
-$P(i) \propto (1+k_i)^\gamma$: preferential attachment~\cite{barabasi1999}, which network science
-has already recast as discrete choice~\cite{overgoor2019}. A weight $\gamma$ above one means a
-class chosen twice as often is more than twice as likely to be chosen again. A class may also draw
-code for plainer reasons, so $x_i$ holds them fixed: its size, whether the change edits it, whether
-the request names or implies it (judged by a language model from class names, never code), and how
-much its members are re-used. A prompt can then act in two places. It can change how often new code
+\begin{align}
+P(i) &= \frac{\exp(\beta^\top x_i)}{\sum_j \exp(\beta^\top x_j)}, \\
+\beta^\top x_i &= \gamma\,\mathit{mass}_i + \beta_1\,\mathit{size}_i + \beta_2\,\mathit{sinew}_i \notag \\
+  &\quad + \beta_3\,\mathit{home}_i + \beta_4\,\mathit{rel}_i, \notag
+\end{align}
+over every class $j$ in the tree. The pull of class $i$ is the sum of its forces $x_i$, each times
+its weight in $\beta$. Counts enter on a log scale. The picture is gravitational. The \emph{mass}
+of class $i$ is the number $k_i$ of earlier class choices into it, entering as
+$\mathit{mass}_i = \log(1+k_i)$. With mass alone, $P(i) \propto (1+k_i)^\gamma$. This is
+preferential attachment~\cite{barabasi1999}, which network science has already recast as discrete
+choice~\cite{overgoor2019}. A weight $\gamma$ above one means a class chosen twice as often is
+more than twice as likely to be chosen again, the rest held fixed.
+
+The other four terms are there so that mass is not credited with what they explain.
+\emph{Size} is the class's volume of code: a large class may draw code whatever its history.
+\emph{Sinew} is the re-use of the members of a class (its fields and methods) that changes keep
+returning to, more often than chance allows. A class may also draw code simply because the request
+is about it. So the model holds fixed whether the change edits the class (\emph{home}) and whether
+the request names or implies it (\emph{relevance}, $\mathit{rel}$, judged by a language model
+from class names, never code). A prompt can then act in two places. It can change how often new code
 escapes the existing classes (births), or how hard those classes pull (the weight on mass).
 
 % ---------------------------------------------------------------------------------------------
@@ -386,8 +395,8 @@ draft until it is frozen by a time-stamped tag in the public repository, set bef
 are read. The study's scripts refuse those data until the tag exists.
 
 It takes the model of Section~\ref{sec:choice} further, to the forces that hold code in a class.
-\emph{Sinew} is the re-use of a class's members that changes keep returning to, and code that binds
-a member is \emph{forced} to stay in its class.
+Code that binds a member of its class is \emph{forced} to stay there, and sinew is where such
+bindings gather.
 
 The conditions above suggest what to ask of those forces. Does a called class, as under the
 cohesion prompt, leave sinew in its caller that an interceptor or a configured step does not? Is
