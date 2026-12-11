@@ -22,8 +22,8 @@
 
 \begin{document}
 
-\title{A Pipeline Built from Advice: A Prompt About Structure Moved an AI Agent's Code Out of One
-Architectural Style and Left Another in Place}
+\title{The Remedy Changed the Architecture: What Prompts About Structure Did to an AI Agent's Code
+in Two Architectural Styles}
 
 \author{\IEEEauthorblockN{Anonymous Author(s)}
 \IEEEauthorblockA{Anonymous for review}}
@@ -31,9 +31,10 @@ Architectural Style and Left Another in Place}
 \maketitle
 
 \begin{abstract}
-An architectural style is chosen once and is costly to reverse. A prompt to an AI coding agent is
-changed in a minute. We conjecture that a prompt about structure can move an agent's code out of
-the style its codebase was built in. How far it moves depends on the style. Early, exploratory
+An AI coding agent can pile new code into a few classes, change after change. The natural remedy
+is to say something about structure in the prompt. But an architectural style is chosen once and
+is costly to reverse, and a prompt is changed in a minute. We conjecture that this remedy can move
+an agent's code out of the style its codebase was built in. How far it moves depends on the style. Early, exploratory
 evidence comes from an agent solving the same stream of up to 60 change requests in two styles.
 One is call-and-return (Spring). The other is functions joined by configured flow (OfficeFloor).
 Given the plain request, the agent piled its code into a few files in Spring and spread it in
