@@ -23,9 +23,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
+import re
+import subprocess
+from pathlib import Path
 
-from placement_choice import paths, registry
+from placement_choice import chains as chainio, paths, registry
 from placement_choice.model.analyse import OUT as MODEL, fmt
 from placement_choice.paper import Paper, rel
 from placement_choice.progress import say
@@ -59,7 +63,7 @@ class ExplorationPaper(Paper):
         self.out = OUT
         self.out.mkdir(parents=True, exist_ok=True)
         self.written, self.missing = [], []
-        self.inputs = {"freedom": FREEDOM}
+        self.inputs = {"freedom": FREEDOM, "heads": paths.HEADS}
 
     def label(self) -> str:
         return "paper ICSA"
@@ -138,17 +142,23 @@ def with_interval(r: dict) -> str:
 def build(p: ExplorationPaper) -> None:
     ds = p.datasets
 
-    # 1. the data
-    header = ["Analysis", "Form", "Chains", "Class choices", "Births", "Forced"]
-    rows = []
+    # 1. the data, with the model and Claude Code version each chain ran under (its provenance.json)
+    header = ["Analysis", "Form", "Chains", "Class choices", "Births", "Forced", "Model", "Claude Code"]
+    rows, every = [], {a: [] for a, _ in FORMS}
     for n in ds:
         counts = (p.manifest_extra(n).get("counts") or {})
+        prov = provenance(n)
         for a, label in FORMS:
             c = counts.get(a) or {}
-            rows.append([short(n), label, c.get("clusters"), c.get("choices"), c.get("births"), c.get("forced")])
+            every[a] += prov.get(a, [])
+            rows.append([short(n), label, c.get("clusters"), c.get("choices"), c.get("births"), c.get("forced"),
+                         models(prov.get(a, [])), versions(prov.get(a, []))])
+    overall = "; ".join(f"{label}: {models(every[a])}, Claude Code {versions(every[a])}" for a, label in FORMS)
     p.table("table1_data", "Table 1. The data: petclinic, exploration", header, rows,
-            "Exploratory and post hoc (PLAN.md §2). Source: each analysis's results/model/<name>/manifest.json (counts).")
-    p.tex("table1_data", header, rows, "llrrrr")
+            "Exploratory and post hoc (PLAN.md §2). Source: each analysis's results/model/<name>/manifest.json "
+            "(counts); the model and Claude Code version from each pinned chain's evolve-results/provenance.json "
+            f"at its head (pins/heads.tsv), lowest to highest over the chains. Over all the analyses: {overall}.")
+    p.tex("table1_data", header, rows, "llrrrrll")
 
     # 2. what holds
     header = ["Analysis", "Births S", "Births OF", "Top-3 S", "Top-3 OF", "Code S/OF",
@@ -195,6 +205,35 @@ def build(p: ExplorationPaper) -> None:
 
     # 4. the paper's own table: tables 2 and 3 in ranges over the analyses
     summary(p)
+
+
+def provenance(dataset: str) -> dict[str, list[dict]]:
+    """Each pinned chain's provenance.json (written by the harness at the chain's first commit and
+    carried to its head), by form; a chain without one is left out."""
+    reg = registry.load()
+    out: dict[str, list[dict]] = {}
+    for h in chainio.read_heads():
+        if h["dataset"] != dataset:
+            continue
+        repo = Path(reg["repos"][h["repo"]]["path"]).expanduser()
+        r = subprocess.run(["git", "-C", str(repo), "show", f"{h['sha']}:evolve-results/provenance.json"],
+                           capture_output=True, text=True)
+        if r.returncode == 0:
+            out.setdefault(h["arm"], []).append(json.loads(r.stdout))
+    return out
+
+
+def models(prov: list[dict]) -> str:
+    return ", ".join(sorted({d.get("model") or "?" for d in prov})) or "–"
+
+
+def versions(prov: list[dict]) -> str:
+    """Lowest to highest Claude Code version over the chains ("2.1.236 (Claude Code)" -> 2.1.236)."""
+    vs = sorted({(d.get("tool_versions") or {}).get("claude", "").split(" ")[0] for d in prov} - {""},
+                key=lambda v: tuple(int(x) for x in re.findall(r"\d+", v)))
+    if not vs:
+        return "–"
+    return vs[0] if len(vs) == 1 else f"{vs[0]}–{vs[-1]}"
 
 
 def span(values: list) -> str:
@@ -299,7 +338,7 @@ def summary(p: ExplorationPaper) -> None:
         ["... in the fitted model, replayed", *replay(False, "spring")],
         ["... replayed with the other style's birth rate", *replay(True, "officefloor")],
         ["Top-3 files' share of added lines, wiring counted", *lines("top3")],
-        ["The same, lines added to files already there", *lines("top3_later")],
+        ["Top-3 files' share of lines added to files already there", *lines("top3_later")],
         ["New code per problem", "", "", f"ratio {span([pts[n].get('S1 amount ratio') for n in ds])}"],
         ["Lines added per problem", *lines("added")],
         ["Old lines removed or rewritten per problem", *lines("removed")],
