@@ -30,20 +30,20 @@
 
 \begin{abstract}
 Architectural styles were shaped by the limits of a human reader. An AI coding agent is not held
-to those limits, so the style that suits an agent need not be the one that suits a person; yet an
+to those limits, so the style that suits an agent need not be the one that suits a person. Yet an
 agent that learns from existing code may keep writing the mainstream style. We put
-that conjecture forward, and take the first question it raises: does the style decide where an
+that conjecture forward and take the first question it raises: does the style decide where an
 agent's code piles up? To answer it we model each placement of new lines as a choice among the
-classes of the codebase, so that concentration, a precursor of architecture erosion, is read as it
+classes of the codebase. Concentration, a precursor of architecture erosion, is then read as it
 is made and not from the shape of the code afterwards. Early, exploratory evidence comes from an
 agent solving the same stream of up to 60 change requests in two styles: call-and-return (Spring)
 and functions joined by configured flow (OfficeFloor). Told only to follow each style's conventions
 and guide, the agent
 piled its code into a few files in one style and spread it in the other. The pull of a class that
-already holds code (its \emph{mass}, the gravity of the picture) was strong in both styles, and
+already holds code (its \emph{mass}, the gravity of the picture) was strong in both styles. It was
 stronger in the mainstream one in only two analyses of seven. What differed every time was how
 often new code escaped that pull by opening a new class (a \emph{birth}). The evidence does not
-show the spread style to be the better one: it left old code no less disturbed, a prompt alone
+show the spread style to be the better one. It left old code no less disturbed, a prompt alone
 moved the default, and the style is not yet separated from the guide it came with. A confirmatory
 plan, to be frozen before its data are read, tests whether it is the style's properties that place
 the code, and what concentration costs.
@@ -57,27 +57,27 @@ architectural styles, architecture erosion, AI coding agents, code placement, di
 \section{Introduction}
 
 The styles software is built in were shaped by a human reader. Human reviewers call a method too
-long at about 25 lines, whatever it holds: a limit of the reader, not of the
-code~\cite{longmethod2026}. So mainstream frameworks keep what the reader needs within reach:
-annotations put the wiring beside the code it wires, and a class gathers the methods that call one
+long at about 25 lines, whatever it holds. That is a limit of the reader, not of the
+code~\cite{longmethod2026}. So mainstream frameworks keep what the reader needs within reach.
+Annotations put the wiring beside the code it wires, and a class gathers the methods that call one
 another. An AI coding agent is not held to those 25 lines. It can follow a flow that lives in a configuration file and code spread over
 many small units.
 
 \textbf{The conjecture} this paper puts forward is that the architecture that suits an agent need
 not be the one that suits a person. If agents write much of the code, a style is no longer chosen
-only for its readers: what it does to the code an agent adds, change after change, belongs in the
+only for its readers. What it does to the code an agent adds, change after change, belongs in the
 decision. The conjecture does not say which style that favours, and nothing here shows one to be
-better. It says the question is open again, and can be measured. It fails if the style makes no difference
+better. It says the question is open again and can be measured. It fails if the style makes no difference
 to where an agent's code goes or to what that costs, so that the style chosen for people serves the
 agent equally. The first question it raises is
 where an agent puts code when the style leaves it the choice.
 
-There is a reason to ask now. An agent learns from the code that exists, most of it in the
-mainstream styles, and its code joins what the next agent learns from: a loop already seen in
+There is a reason to ask now. An agent learns from existing code, most of it in the
+mainstream styles. Its code then joins what the next agent learns from, a loop already seen in
 models trained on their own output~\cite{shumailov2024}. When an agent converted the Spring
-application used here to OfficeFloor, it rewrote it in Spring's style; only a guide brought it to
+application used here to OfficeFloor, it rewrote it in Spring's style. Only a guide brought it to
 OfficeFloor's. Unless such defaults are measured, the architectures of the 2020s may be the ones
-agents keep writing, which is no loss if they also suit the agent.
+agents keep writing. That is no loss if they also suit the agent.
 % source: the author's account of the conversion (Section IV's base for OfficeFloor), made before
 % the runs; not in the repository
 
@@ -87,8 +87,8 @@ one, the tests pass, and the next request arrives. Sixty requests later most of 
 a few classes. Nobody decided this. Each request was placed somewhere reasonable, and the reasonable
 places were the same few classes each time.
 
-This is how architecture erosion~\cite{perry1992,desilva2012}, the slow drift of a system from its
-intended structure, begins, now at the speed an agent writes code~\cite{ogenrwot2026}. What we
+This is how architecture erosion begins~\cite{perry1992,desilva2012}: the slow drift of a system from its
+intended structure, now at the speed an agent writes code~\cite{ogenrwot2026}. What we
 measure is that beginning: \emph{concentration}, code gathering in a few units. It is a precursor of erosion, not erosion itself, which needs a stated structure
 to drift from. The tools we have read it from the code's shape once it is there: long methods and God
 classes~\cite{lanza2006}, change hotspots~\cite{tornhill2015}, architecture smells~\cite{mo2015}.
@@ -98,30 +98,30 @@ The first answer is architectural. The style a codebase is built in (how its cod
 units, how the units are connected, and how each gets what it needs) is an architectural decision:
 taken once, early, and costly to reverse~\cite{perry1992}. Setting two decompositions to one
 problem and asking how each takes change is the field's founding
-comparison~\cite{parnas1972,garlan1993}; here the one making the changes is an agent. The same agent, given the same
+comparison~\cite{parnas1972,garlan1993}. Here the one making the changes is an agent. The same agent, given the same
 problems in two such styles, writes a similar amount of code in each but puts it in very different
 places. An earlier study of these runs reported that much~\cite{conserved2026}. What is new here is
-the mechanism and the means to test it: the pull of a class that already holds code was strong in
-both styles and differed between them in two analyses of seven; what differed in all seven was
-\emph{births}, how often new code opens a new class.
+the mechanism and the means to test it. The pull of a class that already holds code was strong in
+both styles, and differed between them in two analyses of seven. What differed in all seven was
+\emph{births}: how often new code opens a new class.
 
 To see why the styles differ, we measure the forces that place the code. Concentration is not
-decided in one place: it is the sum of small placements, each a few lines going into some class. So
+decided in one place. It is the sum of small placements, each a few lines going into some class, so
 we measure at the class. The class is not beneath the architecture here: it is where the two styles
-differ. In one the class is the component; in the other the component is the method and the
+differ. In one the class is the component. In the other the component is the method and the
 connector is configuration. Which class receives new code, and whether the code binds to it, is the
-style's decision about components and connectors, taken again at every change (packages and
-modules, the larger units, are not yet measured). We model each placement as a choice
+style's decision about components and connectors, taken again at every change. (Packages and
+modules, the larger units, are not yet measured.) We model each placement as a choice
 among all the classes in the tree, in the way econometrics models a traveller choosing a
 route~\cite{mcfadden1974}, and we read the forces behind the choice. We give the forces physical
-names on purpose~\cite{pescio2024}: the picture is gravitational and each name is a measured quantity: a
+names on purpose~\cite{pescio2024}. The picture is gravitational and each name is a measured quantity: a
 class gains \emph{mass} as code arrives, and mass draws more code.
 
-This paper contributes (1) the conjecture, that the style which suits an agent need not be the one
-that suits a person, and the first question that makes it testable; (2) a way to answer that
-question, a discrete-choice model of placement (Section~\ref{sec:physics}); (3) early, exploratory
+This paper makes four contributions. (1) The conjecture that the style which suits an agent need not be the one
+that suits a person, and the first question that makes it testable. (2) A way to answer that
+question: a discrete-choice model of placement (Section~\ref{sec:physics}). (3) Early, exploratory
 evidence that the style, with its guide, sets where an agent places code by default, by births and not by the pull
-of mass, with what it does not show (Section~\ref{sec:evidence}); and (4) a confirmatory plan, to
+of mass, with what it does not show (Section~\ref{sec:evidence}). (4) A confirmatory plan, to
 be frozen before its data are read (Section~\ref{sec:plan}).
 
 % ---------------------------------------------------------------------------------------------
@@ -131,27 +131,27 @@ be frozen before its data are read (Section~\ref{sec:plan}).
 The two styles compared differ in what the component is, what connects the components, and who
 co-ordinates the work. Each is reached through a framework, which fixes those three things before any application code
 is written.
-\emph{Call-and-return} (Spring's \texttt{@RestController}), the mainstream style: the component is
+\emph{Call-and-return} (Spring's \texttt{@RestController}) is the mainstream style. The component is
 the class and the connector is the method call. A request is handled by a method of a controller
-class, and that method calls other methods; the caller co-ordinates the work. What the code needs
+class, and that method calls other methods, so the caller co-ordinates the work. What the code needs
 (repositories, services) is held in the class's fields.
-\emph{Function injection} (OfficeFloor~\cite{officefloor}), a little-used alternative chosen for
-the contrast: the component is the method, and the connector is a flow held in configuration.
-Methods do not call one another directly: they call through an indirection, so the flow between
+\emph{Function injection} (OfficeFloor~\cite{officefloor}) is a little-used alternative, chosen for
+the contrast. The component is the method, and the connector is a flow held in configuration.
+Methods do not call one another directly. They call through an indirection, so the flow between
 them can be rewired without changing the methods. Like a filter in pipes-and-filters, a method
 does not know its neighbours; as in implicit invocation, it does not name what it
-invokes~\cite{garlan1993}. What that catalogue lacks is injection: the framework injects into each
+invokes~\cite{garlan1993}. What that catalogue lacks is injection. The framework injects into each
 method what it needs: flow control, state and dependencies. A method is therefore coupled neither to what runs before it nor to what runs after,
-and the class it sits in is incidental: the framework never requires a new class, and one class may
+and the class it sits in is incidental. The framework never requires a new class, and one class may
 hold several such methods. By design it
 prefers injecting into a method's parameters over a class's fields, so a method has few members to
 be bound to. That is a property of the
-design, not a finding; what the data can show is whether placement follows it.
+design, not a finding. What the data can show is whether placement follows it.
 
 
 Each style carries its conventions, and we take them as part of the style. A call chain must be
-returned through, so the caller co-ordinates, and a new rule naturally lands in or beside the
-caller; Spring's convention gathers such code in controllers and services. A pipeline has no caller to return to, so a new rule is naturally a new step, and
+returned through, so the caller co-ordinates and a new rule naturally lands in or beside the
+caller. Spring's convention gathers such code in controllers and services. A pipeline has no caller to return to, so a new rule is naturally a new step, and
 OfficeFloor's convention is one small class per step.
 
 Fig.~\ref{fig:example} shows one problem from the stream, \emph{cap sign-ups at 100 a day}, as
@@ -161,8 +161,8 @@ the owner controller,
 421 lines long before this change. In OfficeFloor it went into a new class.
 
 The example also shows a second difference. Spring's helper reaches the controller's own
-\texttt{clinicService} field: the new code is bound to its class, and could not easily live
-anywhere else. OfficeFloor's function is handed the repository as a parameter: the code is free.
+\texttt{clinicService} field. The new code is bound to its class and could not easily live
+anywhere else. OfficeFloor's function is handed the repository as a parameter, so its code is free.
 Neither version is wrong. What differs is where the code lands and what it binds to, and over sixty
 problems that difference compounds.
 
@@ -221,36 +221,36 @@ P(i) &= \frac{\exp(\beta^\top x_i)}{\sum_j \exp(\beta^\top x_j)}, \\
 \beta^\top x_i &= \gamma\,\mathit{mass}_i + \beta_1\,\mathit{size}_i + \beta_2\,\mathit{sinew}_i \notag \\
   &\quad + \beta_3\,\mathit{home}_i + \beta_4\,\mathit{rel}_i, \notag
 \end{align}
-over every class $j$ in the tree: the pull of class $i$ is the sum of its forces $x_i$, each times
-its weight in $\beta$ (counts enter on a log scale; the terms are defined below). The \emph{mass}
+over every class $j$ in the tree. The pull of class $i$ is the sum of its forces $x_i$, each times
+its weight in $\beta$. Counts enter on a log scale, and the terms are defined below. The \emph{mass}
 of class $i$ is the number $k_i$ of earlier class choices into it, entering as
-$\mathit{mass}_i = \log(1+k_i)$. With mass alone, $P(i) \propto (1+k_i)^\gamma$:
+$\mathit{mass}_i = \log(1+k_i)$. With mass alone, $P(i) \propto (1+k_i)^\gamma$. This is
 preferential attachment~\cite{barabasi1999}, which network science has already recast as discrete
 choice~\cite{overgoor2019}. \emph{Size}, the class's volume of code, is a symptom of whatever
 concentrates code, so it is reported beside every result but is never the test.
-A class may also draw code simply because the request is about it, so the model holds fixed whether
+A class may also draw code simply because the request is about it. So the model holds fixed whether
 the change edits the class (\emph{home}) and whether the request names or implies it
-(\emph{relevance}, $\mathit{rel}$, judged by a language model from the class names, never the code).
+(\emph{relevance}, $\mathit{rel}$, judged by a language model from class names, never code).
 
 \textbf{Sinew and forcing.} A placement is \emph{forced} when its code binds a member of its
-class, a field or a method; a parameter is never a member, so code handed what it needs is free.
+class: a field or a method. A parameter is never a member, so code handed what it needs is free.
 \emph{Sinew} is the re-use of the members that changes keep returning to, more often than chance
 allows (a binomial test, Holm-corrected; the definition is in the repository). Here it is held
-fixed in the choice; whether it drives a loop is left to the plan.
+fixed in the choice. Whether it drives a loop is left to the plan.
 % source of the definition: placement_choice/cores.py (ALPHA = 0.05)
 
 % ---------------------------------------------------------------------------------------------
 \section{Early Evidence}
 \label{sec:evidence}
 
-\textbf{Data.} The application is Spring's REST petclinic reference application, and a conversion of
-it to OfficeFloor that an AI agent made, told OfficeFloor's style, before the runs. A stream of 60 change requests, all reaching one endpoint (create an owner), some changing
-earlier rules, is solved in order by Claude Code (2.1.220 to 2.1.288, the same
-versions for both styles in each analysis) with one model throughout, Claude Opus 4.8,
+\textbf{Data.} The application is Spring's REST petclinic reference application. Its OfficeFloor counterpart is a conversion
+that an AI agent made before the runs, told OfficeFloor's style. A stream of 60 change requests is solved in order by Claude Code (2.1.220 to 2.1.288, the same
+versions for both styles in each analysis) with one model throughout, Claude Opus 4.8.
+All reach one endpoint (create an owner); some change earlier rules.
 % source: results/paperICSA/table1_data.md (Model, Claude Code; its notes give the span over all
 % analyses), from each pinned chain's evolve-results/provenance.json
-each chain starting from that existing application in its style, not from an empty one. Each codebase carries a short guide
-the agent reads: Spring's says to follow ordinary Spring conventions; OfficeFloor's is the project's
+Each chain starts from that existing application in its style, not from an empty one. Each codebase carries a short guide
+the agent reads. Spring's says to follow ordinary Spring conventions; OfficeFloor's is the project's
 published guide for agents, which asks for one small function class per step. So OfficeFloor
 here is the framework with the guide that holds the agent to it, and its births cannot be credited
 to the framework alone. There are eight analyses, each a set of chains (2 to 10 a style) run under one condition. Four give the agent the plain request: a baseline, one on an earlier stream of 20
@@ -266,23 +266,23 @@ from, not support for them. Every number is regenerated by scripts from the pinn
 
 \textbf{What holds: where the code goes.} Counts are over the seven analyses with 9 or 10
 chains a style. In all seven Spring's agent opened a
-new class less often than OfficeFloor's (Table~\ref{tab:evidence}; odds ratios 0.03 to 0.52), while
-writing a similar amount of code per problem, if somewhat less. The three most-chosen classes took
+new class less often than OfficeFloor's (Table~\ref{tab:evidence}; odds ratios 0.03 to 0.52). It
+wrote a similar amount of code per problem, if somewhat less. The three most-chosen classes took
 0.37 to 0.92 of Spring's class choices against 0.24 to 0.39 of OfficeFloor's.
 % source: results/paperICSA/table4_summary.md (births, new code per problem, top-3 share)
 Fig.~\ref{fig:births}a shows the two together: the fewer the births, the higher the concentration.
 That relation is partly arithmetic (a birth is a choice into a class holding one choice), and the
 class is the unit of one style more than the other. So we count again in lines by file, with
 OfficeFloor's wiring files counted beside the Java. The three files that received most took more of
-Spring's added lines in all seven analyses, and still did over lines added to files that were
+Spring's added lines in all seven analyses. They still did over lines added to files
 already there, where a birth cannot enter (0.53 to 0.94 against 0.41 to 0.81;
 Fig.~\ref{fig:births}b).
 % source: results/paperICSA/table4_summary.md (top-3 files' share; the first of its two rows is not in
 % the paper's table), from results/freedom/REPORT.md
 
-\textbf{By convention, not by compulsion.} The convention is part of the style, and births are how it acts; but it
+\textbf{By convention, not by compulsion.} The convention is part of the style, and births are how it acts. But it
 does not settle the outcome. First, neither style forces a birth, and OfficeFloor's agent often went
-against its convention: asked for a class per step, it still added to an existing class in 0.34
+against its convention. Asked for a class per step, it still added to an existing class in 0.34
 to 0.52 of its class choices. Spring's agent, left to its convention, opened a new class in only
 0.04 to 0.15 of its.
 % source: results/paperICSA/table4_summary.md (births: OfficeFloor 0.48 to 0.66, so 1 - 0.66 = 0.34
@@ -293,25 +293,25 @@ Second, the instruction moves the birth rate within one style, and concentration
 (hollow markers in Fig.~\ref{fig:births}). In
 the one analysis where the prompt told the agent the structural cost of growing a class, Spring's
 agent opened a new class in about half its class choices (0.49), and Spring's top-three share fell to
-0.37, inside OfficeFloor's range; whether that is better structure or only a lower score is not
+0.37, inside OfficeFloor's range. Whether that is better structure or only a lower score is not
 measured here.
 % source: results/paperICSA/table2_holds.md (impact_gated 09-01 00:45: births 0.49, top-3 0.37)
 By lines it is the same: where the prompt spoke of structure (the cost formula, and the request to
 keep code cohesive), the gap in the top-three files' share nearly closed.
 % source: results/freedom/REPORT.md (top3: impact_gated-202609010045, cohesion-prompt-202609160027)
-The style sets the default the agent follows when nothing more is said; it is not the only lever.
+The style sets the default the agent follows when nothing more is said. It is not the only lever.
 
 \textbf{Mass pulls in both styles.} Among existing classes, with size, home, relevance and
 sinew in the model, the weight on mass was above one in all seven analyses in each style
 (Table~\ref{tab:evidence}). Above one, a class chosen twice as often is more than twice as likely
 to be chosen again, the rest held fixed. Between the styles the weight differed in two of the
-seven, Spring's the higher in both (by 0.61 in the baseline and 0.38 under the AI reviewer); in the
+seven, with Spring's the higher in both (by 0.61 in the baseline and 0.38 under the AI reviewer). In the
 other five the difference's interval spans zero, and in none was OfficeFloor's the higher. So
 gravity does not consistently separate the styles. What the style changed every time was how often
 new code escaped it. Two
 cautions. The analyses share one application, one stream and one model: they are conditions, not
 independent replications.
-And every request here reaches one endpoint: a class that suits these problems for a reason the
+And every request here reaches one endpoint. A class that suits these problems for a reason the
 model does not hold fixed would show the same weight, so this is accumulation measured, not yet
 gravity shown as a cause.
 % source: results/paperICSA/table4_summary.md (pull of mass: above 1 in 7 of 7 in each style;
@@ -322,12 +322,12 @@ gravity shown as a cause.
 \textbf{What the model adds: births are enough.} Counting cannot say whether the styles differ in
 births alone or also in how their classes pull. The fitted model can. Each chain is replayed from its
 style's fitted forces, then again with one thing changed: the birth rate, taken from the other
-style. As fitted, the replay's top-three share is the higher in Spring in all eight analyses;
-with the birth rates swapped it is the higher in OfficeFloor in all eight (0.15 to 0.36 in Spring
+style. As fitted, the replay's top-three share is the higher in Spring in all eight analyses.
+With the birth rates swapped it is the higher in OfficeFloor in all eight (0.15 to 0.36 in Spring
 against 0.26 to 0.71). Part of that is the arithmetic above (the share is of class choices, births among them).
 What the replay adds is that nothing else in the fitted forces resists the swap: each style, given
 the other's birth rate, lands in the other's replayed range. The replay spreads code more than the agent did (in Spring 0.30 to 0.83 as fitted, against
-0.37 to 0.92 observed), so this gives the direction, not the size.
+0.37 to 0.92 observed), so this gives direction, not size.
 % source: results/paperICSA/table4_summary.md (the two replayed rows), from
 % results/model/<name>/simulation.json (H8)
 
@@ -335,30 +335,30 @@ the other's birth rate, lands in the other's replayed range. The replay spreads 
 forces the code that arrives next. These data do not support it. Sinew showed in 0.14 to 0.55 of
 Spring's \emph{evolving} classes (those that received code in at least two changes) but almost none
 of OfficeFloor's (0 to 0.04). Forcing rose with a class's own sinew in 1 of 7 Spring analyses and 1
-of 5 OfficeFloor ones; forced code added more sinew than chosen code in 6 of 7 Spring analyses and
+of 5 OfficeFloor ones. Forced code added more sinew than chosen code in 6 of 7 Spring analyses and
 in none of OfficeFloor's. And the forces did not forecast where the next code would go better than
 the best shape metric in any analysis, in either style.
 % source: results/paperICSA/table4_summary.md (the sinew rows and the last three: the plan's H3, H7, S2);
 % sinew shows: table3_open.md
 Nor did dispersion leave old code alone. OfficeFloor's agent removed or rewrote more lines of files
 already there, per problem, than Spring's in 6 of 7 analyses (wiring counted). The excess is whole
-files deleted: in files that stayed the two styles removed or rewrote about as much (no difference
+files deleted. In files that stayed, the two styles removed or rewrote about as much (no difference
 in 5 of 7). And how free a placement
-was depends on the ruler: by the plan's reading Spring's code was forced more often in 7 of 7, but
+was depends on the ruler. By the plan's reading Spring's code was forced more often in 7 of 7. But
 were a parameter the framework fills counted as a binding, OfficeFloor's would be in 4 and Spring's
 in 1.
 % source: results/freedom/REPORT.md (removed, removed_deleted, removed_in_place, forced, forced_or_handed)
-So the loop is plausible in one style and unshown in the other, the claim that forces forecast
-where shape does not is, on these data, unsupported, and what concentration costs is open.
+So the loop is plausible in one style and unshown in the other. The claim that forces forecast
+where shape does not is unsupported on these data, and what concentration costs is open.
 
 \textbf{Threats.} The evidence is narrow. One agent with one model solved one stream on one
-small application, with one endpoint and up to 60 changes; another model may place code differently. The two styles are two frameworks, so style and framework idiom are not
-separated: the agent has likely seen far more Spring code than OfficeFloor code, and the plan's two
+small application, with one endpoint and up to 60 changes. Another model may place code differently. The two styles are two frameworks, so style and framework idiom are not
+separated. The agent has likely seen far more Spring code than OfficeFloor code, and the plan's two
 hand-built styles (Section~\ref{sec:plan}) are there to separate them. Nor are style and
 instruction separated: each style came with its guide, OfficeFloor's asks for a class per step, and
 a prompt alone moved Spring's default. Telling them apart needs both styles told the same thing,
-each in its own terms (one guide for both would push one out of shape); these data do not have it. The two codebases also started at different sizes, one written by people and one
-converted by an agent under the guide, which the plan's empty base removes.
+each in its own terms, since one guide for both would push one out of shape. These data do not have it. The two codebases also started at different sizes, one written by people and one
+converted by an agent under the guide. The plan's empty base removes that.
 
 \begin{figure}[t]
 \centering
@@ -389,33 +389,33 @@ points).}
 
 The confirmatory study is written down, with its tests, thresholds and the decisions to be taken
 after each phase (\texttt{PLAN.md} in the repository above). It is a draft until it is frozen by a
-time-stamped tag in the public repository, set before any of its data are read; the study's scripts
+time-stamped tag in the public repository, set before any of its data are read. The study's scripts
 refuse those data until the tag exists.
 
-\textbf{Placement, on a larger application.} A web application with many endpoints,
-its domain invented so that the agent cannot lean on what it knows, is grown from an empty base by the same agent through a stream of 250 change
-requests, ten chains in each of four stacks: two front ends by the two back-end styles. Three
+\textbf{Placement, on a larger application.} The same agent grows a web application with many endpoints
+from an empty base, through a stream of 250 change requests, its domain invented so the agent cannot lean on what it knows. There are
+ten chains in each of four stacks: two front ends by the two back-end styles. Three
 hypotheses are tested, Holm-corrected. \emph{Births}: the call-and-return style opens new classes
 less often. \emph{Forcing}: sinew forces code, by the same law in both styles, read within a class
 as its own sinew grows. \emph{Forced volume}: more of the call-and-return style's evolving code ends
-in classes where most new code is forced; the design predicts it (Section~\ref{sec:styles}), so the test is whether the
+in classes where most new code is forced. The design predicts it (Section~\ref{sec:styles}), so the test is whether the
 agent's placements follow the design.
 % the plan's labels: H1, H3, H4 (PLAN.md)
 
-\textbf{The style as an experiment.} Spring and OfficeFloor differ in more than one way at once, so
-two further styles are built by hand, each taking one architectural property away: one without
-injection, predicted to force the most code; one without encapsulation,
+\textbf{The style as an experiment.} Spring and OfficeFloor differ in more than one way at once. So
+two further styles are built by hand, each taking one architectural property away. One lacks
+injection, predicted to force the most code; the other lacks encapsulation,
 predicted to have the most births. If both move as predicted, it is the property, not the
 framework, that places the code.
 
 \textbf{What concentration costs.} Old code disturbed (lines of files already there that a problem
-removes or rewrites, wiring counted) is read per style on the same chains, with no direction
+removes or rewrites, wiring counted) is read per style on the same chains. No direction is
 predicted, so that dispersion is set against a consequence and not assumed to be good.
 
 \textbf{Forces against shape, on ordinary code.} A random sample of 300 open-source Java histories
 written by people, and 100 written with coding agents. Each history is fitted on its first 60\% and
-scored on the rest. Two forecasts are tested: that the forces forecast where new code goes better
-than shape and quality metrics~\cite{chidamber1994,lanza2006}; and that they forecast which
+scored on the rest. Two forecasts are tested. First, that the forces forecast where new code goes better
+than shape and quality metrics~\cite{chidamber1994,lanza2006}. Second, that they forecast which
 classes come to force most of their new code better than change-frequency
 hotspots~\cite{tornhill2015}.
 % the plan's labels: S2, H12 (PLAN.md; there, a class past the horizon, a black hole)
@@ -427,8 +427,8 @@ their changes.
 in advance what follows if sinew barely appears or its slope is flat: sinew is redefined on
 exploratory data only, or the forcing test becomes an open question.
 
-\textbf{Where it leads.} For an architect, a confirmed result makes where a style sends an agent's
-code by default, and what that costs, something to weigh in choosing the style, beside what suits
+\textbf{Where it leads.} A confirmed result gives an architect something more to weigh in choosing a style: where it sends an agent's
+code by default, and what that costs, beside what suits
 its human readers. And if the forces forecast, they become a tool that reads changes, not code,
 and warns while splitting a class is still cheap.
 
@@ -449,13 +449,13 @@ that choice.
 % ---------------------------------------------------------------------------------------------
 \section{Conclusion}
 
-Styles were shaped for a human reader; whether an agent is better served by another is open again.
+Styles were shaped for a human reader. Whether another serves an agent better is open again.
 The early evidence takes the first step only. Where an agent puts new code is a choice, and the
-style sets its default, less by the pull of mass, strong in both and stronger in one only now and
+style sets its default. It does so less by the pull of mass, strong in both and stronger in one only now and
 then, than by how often new code opens a new class. A prompt can move that default, and the spread
-did not spare old code, so nothing here says which style serves an agent better. Whether it is the
-style's properties that place the code, what concentration costs, and whether sinew traps code
-in its class, is what the confirmatory study will tell, on data not yet read.
+did not spare old code, so nothing here says which style serves an agent better. Still open are whether the
+style's properties place the code, what concentration costs, and whether sinew traps code
+in its class. The confirmatory study will tell, on data not yet read.
 
 \section*{Acknowledgment}
 The idea, hypotheses, design and decisions come from the author(s). An AI assistant (Claude, Anthropic)
