@@ -32,22 +32,22 @@ Architectural Style and Left Another in Place}
 
 \begin{abstract}
 An architectural style is chosen once and is costly to reverse. A prompt to an AI coding agent is
-changed in a minute. We put forward the conjecture that a prompt about structure can move an agent's
-code out of the style its codebase was built in, and that how far it moves depends on the style.
-Early, exploratory evidence comes from an agent solving the same stream of up to 60 change requests
-in two styles: call-and-return (Spring) and functions joined by configured flow (OfficeFloor). Given
-the plain request, the agent piled its code into a few files in the first and spread it in the
-second. Told the structural cost of growing a class, the agent in the call-and-return style stopped
-adding to the controller. About a fifth of its new classes were request interceptors that the
-framework runs and no code calls: a pipeline, built from the mainstream framework's own parts. Asked
-only to keep code cohesive, it opened small classes instead, every one called by other code, and
-each change opened more old code than before. In the configured-flow style the shape of the code
-stayed in or just beside its usual range under every prompt, though the amount written did not.
-To read the move we model each placement of new lines as a choice among the classes of the
-codebase. The prompts moved how often new code opened a new class. The pull of a class that
-already holds code stayed strong in both styles under every prompt. The evidence does
-not show either style or either outcome to be better: what the pipeline costs is not measured, the
-cost formula is itself a target that can be met without better structure, and style is not yet
+changed in a minute. We conjecture that a prompt about structure can move an agent's code out of
+the style its codebase was built in. How far it moves depends on the style. Early, exploratory
+evidence comes from an agent solving the same stream of up to 60 change requests in two styles.
+One is call-and-return (Spring). The other is functions joined by configured flow (OfficeFloor).
+Given the plain request, the agent piled its code into a few files in Spring and spread it in
+OfficeFloor. Told the structural cost of growing a class, Spring's agent stopped adding to the
+controller. About a fifth of Spring's new classes were then request interceptors, which the
+framework runs and no code calls. That is a pipeline, built from the mainstream framework's own
+parts. Asked only to keep code cohesive, Spring's agent opened small classes instead. Every one was
+called by other code, and each change opened more old code than before. In OfficeFloor the shape
+of the code stayed in or just beside its usual range under every prompt, though the amount written
+did not. To read the move we model each placement of new lines as a choice among the classes of
+the codebase. The prompts moved how often new code opened a new class. The pull of a class that
+already holds code stayed strong in both styles under every prompt. The evidence does not show
+either style or either outcome to be better. What the pipeline costs is not measured. The cost
+formula is itself a target that can be met without better structure. And style is not yet
 separated from the guide it came with. A confirmatory plan, to be frozen before its data are read,
 asks what forces place the code and whether they explain the move.
 \end{abstract}
@@ -59,78 +59,79 @@ architectural styles, architecture erosion, AI coding agents, prompts, code plac
 % ---------------------------------------------------------------------------------------------
 \section{Introduction}
 
-The style a codebase is built in is an architectural decision: taken once, early, and costly to
-reverse~\cite{perry1992}. It fixes what a component is, what connects the components, and who
-co-ordinates the work~\cite{garlan1993}. A team that chooses call-and-return expects call-and-return
-code for the life of the system.
+The style a codebase is built in is an architectural decision. It is taken once, early, and is
+costly to reverse~\cite{perry1992}. It fixes what a component is, what connects the components, and
+who co-ordinates the work~\cite{garlan1993}. A team that chooses call-and-return expects
+call-and-return code for the life of the system.
 
 An AI coding agent adds a second decision that is not taken once. Each change request reaches the
-agent inside a prompt, and the prompt may say more than the request: keep the code cohesive, keep a
-measured cost low, follow this guide. That text is written in a minute, by whoever runs the agent,
-and can change from one day to the next.
+agent inside a prompt, and the prompt may say more than the request. Keep the code cohesive. Keep a
+measured cost low. Follow this guide. That text is written in a minute by whoever runs the agent.
+It can change from one day to the next.
 
 \textbf{The conjecture} this paper puts forward has two parts. First, a prompt about structure can
-move an agent's code out of the conventions of the style it works in, and far enough to build
-another style from the first one's parts. The architecture then drifts by instruction: no one
-decided to change style, and nothing in the request asked for it. Second, how far the code moves
-depends on the style. A style whose default already has the shape the prompt asks for has nowhere
-to move; one whose default does not is moved, and a strong enough prompt moves it past its own
-convention. The conjecture does not say that the move is good or bad, and nothing here shows it. It
-fails if, on other applications and other models, prompts about structure leave both styles in
-their conventions, or move both alike.
+move an agent's code out of the conventions of the style it works in. It can move the code far
+enough to build another style from the first one's parts. The architecture then drifts by
+instruction. No one decided to change style, and nothing in the request asked for it. Second, how
+far the code moves depends on the style. A style whose default already has the shape the prompt
+asks for has nowhere to move. A style whose default does not is moved, and a strong enough prompt
+moves it past its own convention. The conjecture does not say that the move is good or bad, and
+nothing here shows it. It fails if prompts about structure, on other applications and other models,
+leave both styles in their conventions or move both alike.
 
-There is a reason to ask now. Agents are steered by prompts and, increasingly, by measured targets
-fed back to them. An agent's code also joins what the next agent learns
-from~\cite{shumailov2024}. If a prompt can change the style in effect, then the architecture of a
-system an agent maintains is set partly by its prompts, and an architect needs to know which
-styles hold their shape under them.
+There is a reason to ask now. Agents are steered by prompts. Increasingly they are also steered by
+measured targets fed back to them. An agent's code then joins what the next agent learns
+from~\cite{shumailov2024}. If a prompt can change the style in effect, the architecture of a system
+an agent maintains is set partly by its prompts. An architect then needs to know which styles hold
+their shape under them.
 
-Consider an agent handed a REST application and a stream of plain-English change requests: reject an
-owner without a telephone, refuse disposable email domains, cap sign-ups at 100 a day. Given only
-the requests, the agent in the mainstream style puts most of the new code into the controller, as an
-earlier study of these runs reported~\cite{conserved2026}. This is how architecture erosion
+Consider an agent handed a REST application and a stream of plain-English change requests. Reject
+an owner without a telephone. Refuse disposable email domains. Cap sign-ups at 100 a day. Given
+only the requests, Spring's agent puts most of the new code into the controller. An earlier study
+of these runs reported that~\cite{conserved2026}. This is how architecture erosion
 begins~\cite{perry1992,desilva2012}, at the speed an agent writes code~\cite{ogenrwot2026}. The
 natural remedy is to say something about structure in the prompt. This paper asks what the agent
-then does, and finds three different answers (Fig.~\ref{fig:example}).
+then does. It finds three different answers (Fig.~\ref{fig:example}).
 
 It makes four contributions. (1) The conjecture, and what would refute it. (2) Two ways to read
-the move in both styles alike: the share of new classes that no code calls
-(Section~\ref{sec:styles}), and a discrete-choice model of where new code is placed
-(Section~\ref{sec:choice}). (3) Early, exploratory evidence that one prompt turned call-and-return
-code into a pipeline, another kept it call-and-return in smaller classes, and neither moved the
-shape of the configured-flow style, with what this does not show (Section~\ref{sec:evidence}). (4)
-The next study: the forces that place code, to learn why (Section~\ref{sec:plan}).
+the move that work alike in both styles. One is the share of new classes that no code calls
+(Section~\ref{sec:styles}). The other is a discrete-choice model of where new code is placed
+(Section~\ref{sec:choice}). (3) Early, exploratory evidence, with what it does not show
+(Section~\ref{sec:evidence}). One prompt turned Spring's call-and-return code into a pipeline.
+Another kept Spring's code call-and-return, in smaller classes. Neither moved the shape of
+OfficeFloor's code. (4) The next study, on the forces that place code, to learn why
+(Section~\ref{sec:plan}).
 
 % ---------------------------------------------------------------------------------------------
 \section{Two Styles, and Who Runs a New Class}
 \label{sec:styles}
 
-Each style is reached through a framework, which fixes its components and connectors before any
-application code is written.
+Each style is reached through a framework. The framework fixes the style's components and
+connectors before any application code is written.
 \emph{Call-and-return} (Spring's \texttt{@RestController}) is the mainstream style. The component is
 the class and the connector is the method call. A request is handled by a method of a controller
-class, and that method calls other methods, so the caller co-ordinates the work. A call must be
-returned through, so a new rule naturally lands in or beside the caller, and Spring's convention
+class. That method calls other methods, so the caller co-ordinates the work. A call must be
+returned through, so a new rule naturally lands in or beside the caller. Spring's convention
 gathers such code in controllers and services.
 \emph{Function injection} (OfficeFloor~\cite{officefloor}) is a little-used alternative, chosen for
-the contrast. The component is the method, and the connector is a flow held in configuration. Like a
+the contrast. The component is the method. The connector is a flow held in configuration. Like a
 filter in pipes-and-filters, a method does not know its neighbours~\cite{garlan1993}. The framework
 injects into each method what it needs, and the configuration says which step runs next. A new rule
-is naturally a new step, and OfficeFloor's convention is one small class per step.
+is naturally a new step. OfficeFloor's convention is one small class per step.
 
 \textbf{Called, or run.} The difference that matters here is who starts a new class's code. In
-call-and-return some existing code must call it, so adding a class also means opening the caller.
-In a pipeline nothing calls a step. It is \emph{run}: by the flow configuration, or by the framework
-finding it. We count this directly. A new class is \emph{not called} when, in the commit that adds
-it, no other Java file names it. It is then named in the wiring, or by nothing at all. The measure
-errs low (a class with a common name can appear named when it is not) and reads the same in both
-styles.
+call-and-return some existing code must call it. Adding a class therefore also means opening the
+caller. In a pipeline nothing calls a step. It is \emph{run}, either by the flow configuration or
+by the framework finding it. We count this directly. A new class is \emph{not called} when no other
+Java file names it in the commit that adds it. It is then named in the wiring, or by nothing at
+all. The measure reads the same in both styles. It errs low, because a class with a common name can
+appear named when it is not.
 
 Spring has its own ways to run code that nothing calls. A \emph{request interceptor} is a class the
-framework runs on a request before or after the controller's method: a servlet filter, request or
-response body advice, an aspect. They exist for concerns that cut across requests, such as security
-and logging. Nothing stops a business rule being put in one. We count the new classes that are
-interceptors by what each declares, never by its name.
+framework runs on a request before or after the controller's method. It may be a servlet filter,
+request or response body advice, or an aspect. Interceptors exist for concerns that cut across
+requests, such as security and logging. Nothing stops a business rule being put in one. We count
+the new classes that are interceptors by what each declares, never by its name.
 
 \begin{figure}[t]
 \centering
@@ -147,7 +148,7 @@ public final class DisposableEmailDomainValidator {
   // inside OwnerRestControllerV1.createOwner(...)
   DisposableEmailDomainValidator.validate(owner.getEmail());
 \end{lstlisting}
-\textbf{Spring, told the cost formula} (a new class; no other file changed):
+\textbf{Spring, told the cost formula} (a new class, and no other file changed):
 \begin{lstlisting}
 @ControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -183,9 +184,9 @@ rejectDisposableEmail:
 \end{lstlisting}
 \caption{One change request, ``refuse an owner whose email is from a disposable domain'', as the
 agent solved it (comments, imports, helpers and exception classes trimmed). Under the cohesion
-prompt Spring's new class is called from the controller. Under the cost formula it is body advice:
-the framework runs it and no code names it. OfficeFloor's step is named only by the flow
-configuration; it also added to an existing helper class.}
+prompt, Spring's new class is called from the controller. Under the cost formula, Spring's new
+class is body advice. The framework runs it and no code names it. OfficeFloor's step is named only
+by the flow configuration. OfficeFloor's agent also added to an existing helper class.}
 % source: the pinned chains (pins/heads.tsv), chain 1 of each: Spring, petclinic-cohesion-prompt-
 % 202609160027, commit b7be213a2 (cp38); Spring, petclinic-impact_gated-202609010045, commit
 % b17bcfb88 (cp38); OfficeFloor, petclinic-cohesion-prompt-202609160027, commit 623cad705 (cp38).
@@ -200,10 +201,10 @@ configuration; it also added to an existing helper class.}
 \label{sec:choice}
 
 Counts say where the code ended up. To see what a prompt changed in how it got there, we model each
-placement as it is made. The unit is a \emph{class choice}: one class receiving new lines in one
-change. A \emph{birth} is a class choice into a class that did not exist before. For a choice
-among the classes already there we fit McFadden's conditional logit~\cite{mcfadden1974}, the model
-econometrics uses for a traveller choosing a route:
+placement as it is made. The unit is a \emph{class choice}, which is one class receiving new lines
+in one change. A \emph{birth} is a class choice into a class that did not exist before. For a
+choice among the classes already there we fit McFadden's conditional logit~\cite{mcfadden1974}. It
+is the model econometrics uses for a traveller choosing a route. Here it is
 \begin{align}
 P(i) &= \frac{\exp(\beta^\top x_i)}{\sum_j \exp(\beta^\top x_j)}, \\
 \beta^\top x_i &= \gamma\,\mathit{mass}_i + \beta_1\,\mathit{size}_i + \beta_2\,\mathit{sinew}_i \notag \\
@@ -211,20 +212,21 @@ P(i) &= \frac{\exp(\beta^\top x_i)}{\sum_j \exp(\beta^\top x_j)}, \\
 \end{align}
 over every class $j$ in the tree. The pull of class $i$ is the sum of its forces $x_i$, each times
 its weight in $\beta$. Counts enter on a log scale. The picture is gravitational. The \emph{mass}
-of class $i$ is the number $k_i$ of earlier class choices into it, entering as
+of class $i$ is the number $k_i$ of earlier class choices into it. It enters as
 $\mathit{mass}_i = \log(1+k_i)$. With mass alone, $P(i) \propto (1+k_i)^\gamma$. This is
 preferential attachment~\cite{barabasi1999}, which network science has already recast as discrete
-choice~\cite{overgoor2019}. A weight $\gamma$ above one means a class chosen twice as often is
-more than twice as likely to be chosen again, the rest held fixed.
+choice~\cite{overgoor2019}. A weight $\gamma$ above one means the rich get richer. A class chosen
+twice as often is then more than twice as likely to be chosen again, the rest held fixed.
 
 The other four terms are there so that mass is not credited with what they explain.
-\emph{Size} is the class's volume of code: a large class may draw code whatever its history.
+\emph{Size} is the class's volume of code. A large class may draw code whatever its history.
 \emph{Sinew} is the re-use of the members of a class (its fields and methods) that changes keep
 returning to, more often than chance allows. A class may also draw code simply because the request
-is about it. So the model holds fixed whether the change edits the class (\emph{home}) and whether
-the request names or implies it (\emph{relevance}, $\mathit{rel}$, judged by a language model
-from class names, never code). A prompt can then act in two places. It can change how often new code
-escapes the existing classes (births), or how hard those classes pull (the weight on mass).
+is about it, so the model holds two more things fixed. \emph{Home} is whether the change edits the
+class. \emph{Relevance} ($\mathit{rel}$) is whether the request names or implies it, judged by a
+language model from class names and never from code. A prompt can then act in two places. It can
+change how often new code escapes the existing classes (births). Or it can change how hard those
+classes pull (the weight on mass).
 
 % ---------------------------------------------------------------------------------------------
 \section{Early Evidence}
@@ -232,135 +234,149 @@ escapes the existing classes (births), or how hard those classes pull (the weigh
 
 \textbf{Data.} The application is Spring's REST petclinic reference application. Its OfficeFloor
 counterpart is a conversion that an AI agent made before the runs, told OfficeFloor's style. A
-stream of up to 60 change requests is solved in order by Claude Code (2.1.220 to 2.1.288, the same
-versions for both styles in each analysis) with one model throughout, Claude Opus 4.8. All reach one
-endpoint (create an owner).
+stream of up to 60 change requests is solved in order by Claude Code, with one model throughout,
+Claude Opus 4.8. The Claude Code versions run from 2.1.220 to 2.1.288 and are the same for both
+styles in each analysis. All requests reach one endpoint (create an owner).
 % source: results/paperICSA/table1_data.md (Model, Claude Code)
-Each codebase carries a short guide the agent reads. Spring's says to follow ordinary Spring
-conventions; OfficeFloor's is the project's published guide for agents, which asks for one small
-function class per step. There are eight analyses, each a set of chains (2 to 10 a style) run under
-one condition, the same for both styles. Four give the \emph{plain request}. Four say or do
-something about structure. The \emph{cost formula} analysis tells the agent that each change is
-scored by a cost that grows with the complexity of the rest of the class it touches, and to add
-behaviour as small cohesive units; a gate scored each change by that cost. The \emph{cohesion}
-analysis asks, in plain words, for each piece of logic in a small unit with a single
-responsibility, and for no class to become a catch-all. The other two give the plain request and
-act afterwards: the cost is measured and a refactoring asked for, or an AI reviewer comments on
-structure.
+Each codebase carries a short guide the agent reads. Spring's guide says to follow ordinary Spring
+conventions. OfficeFloor's guide is the project's published guide for agents, which asks for one
+small function class per step. There are eight analyses. Each is a set of chains (2 to 10 a style)
+run under one condition, the same for both styles. Four give the \emph{plain request}. Four say or
+do something about structure. The \emph{cost formula} analysis tells the agent that each change is
+scored by a cost, and that the cost grows with the complexity of the rest of the class the change
+touches. It also tells the agent to add behaviour as small cohesive units. A gate scored each
+change by that cost. The \emph{cohesion} analysis asks in plain words for each piece of logic in a
+small unit with a single responsibility, and for no class to become a catch-all. The other two
+give the plain request and act afterwards. In one the cost is measured and a refactoring asked
+for. In the other an AI reviewer comments on structure.
 % source: results/paperICSA/table1_data.md (chains per style: 2 to 10); the prompts are in each
 % pinned chain's evolve-results/config/config.yaml (prompt_strategies: impact_gated, cohesion-prompt)
-The data are re-used from another study, which published them~\cite{conserved2026} and reported
-that prompting moved one style's placement. What is new here is what the new code became and who
-runs it. The measures were chosen after looking at these data, so the evidence is \emph{exploratory
-and post hoc}. Each condition is one analysis of 10 chains a style on one application: a
-condition, not a replication. Every number is regenerated by scripts from the pinned chains
+The data are re-used from another study, which published them~\cite{conserved2026}. That study
+reported that prompting moved one style's placement. What is new here is what the new code became
+and who runs it. The measures were chosen after looking at these data, so the evidence is
+\emph{exploratory and post hoc}. Each condition that speaks of structure is one analysis of 10
+chains a style on one application. It is a condition, not a replication. Every number is
+regenerated by scripts from the pinned chains
 (scripts, generated results and plan: \url{https://anonymous.4open.science/r/placement-choice-study-ACF0/}).
 
 \textbf{The default.} Given the plain request, Spring's agent opened a new class in 0.04 to 0.14 of
-its class choices and OfficeFloor's in 0.48 to 0.64 (Table~\ref{tab:prompts}). The three files that
-received most took 0.76 to 0.89 of Spring's added lines against 0.17 to 0.31 of OfficeFloor's.
-Almost every new class in Spring was called by other code. In OfficeFloor a quarter or more were
-not: the flow configuration runs them.
+its class choices. OfficeFloor's agent did so in 0.48 to 0.64 of its class choices
+(Table~\ref{tab:prompts}). The three files that received most took 0.76 to 0.89 of Spring's added
+lines. In OfficeFloor they took 0.17 to 0.31. Almost every new class in Spring was called by other
+code, with at most 0.03 not called. In OfficeFloor 0.25 to 0.60 were not called, because the flow
+configuration runs them.
 % source: results/paperICSA/table6_prompts.md (Plain request: births, top-3 files' share, new
 % classes no code calls 0.00-0.03 against 0.25-0.60)
 
 \textbf{The cost formula: a pipeline from Spring's own parts.} Told the formula, Spring's agent
-opened a new class in 0.49 of its class choices. The share of its added code going into new classes
-rose to 0.58, beside OfficeFloor's 0.62, and the difference's interval spans zero. Of its 344 new
-classes, 72 were request interceptors (35 body advice, 26 aspects, 11 filters), in 7 of the 10
-chains. No other analysis, in either style, has one. With them, the share of Spring's new classes
-that no code calls rose from at most 0.03 to 0.23, beside OfficeFloor's 0.26.
+opened a new class in 0.49 of its class choices. The share of Spring's added code going into new
+classes rose to 0.58. OfficeFloor's share was 0.62, and the interval of the difference between the
+two spans zero. Of Spring's 344 new classes, 72 were request interceptors (35 body advice, 26
+aspects, 11 filters). They appear in 7 of Spring's 10 chains. No other analysis has one, in either
+style. With them, the share of Spring's new classes that no code calls rose from at most 0.03 to
+0.23. OfficeFloor's share was 0.26.
 % source: results/paperICSA/table6_prompts.md (Cost formula in the prompt); results/paperICSA/
 % table5_new_classes.md (impact_gated 09-01 00:45, Spring: new classes 344, request interceptors 72,
 % body advice 35, aspect 26, filter 11, chains with any 7 of 10; 0 in every other row);
 % results/freedom/summary.csv (pos_new_class, impact_gated-202609010045: diff -0.03 [-0.09, 0.02])
-Fig.~\ref{fig:example} shows one. The rule is a step the framework runs on the request body before
-the controller sees it, and the change touched no existing file. Existing methods opened per change
-fell to 0.75, Spring's lowest, beside OfficeFloor's 0.81.
+Fig.~\ref{fig:example} shows one of Spring's interceptors. The rule is a step the framework runs on
+the request body before the controller sees it. The change touched no existing file. Existing
+methods opened per change fell to 0.75 in Spring, its lowest in any condition. In OfficeFloor the
+figure was 0.81.
 % source: results/paperICSA/table6_prompts.md (old methods opened)
 The formula charges a change for the complexity of the class it touches, and a class the controller
-never calls touches nothing. So the agent met the target by leaving the style's convention: the
-business rules of one endpoint became a chain of advice, aspects and filters around it. That is the
-pipeline style, assembled inside the call-and-return framework. Unlike OfficeFloor's, it has no
-file that states the order of its steps; where order matters, an annotation on each class gives it
-(Fig.~\ref{fig:example}).
+never calls touches nothing. So Spring's agent met the target by leaving the style's convention.
+The business rules of one endpoint became a chain of advice, aspects and filters around it. That is
+the pipeline style, assembled inside the call-and-return framework. Unlike OfficeFloor's pipeline,
+Spring's has no file that states the order of its steps. Where order matters, an annotation on
+each class gives it (Fig.~\ref{fig:example}).
 
 \textbf{The cohesion prompt: smaller classes, still called.} Asked for small units with a single
-responsibility, Spring's agent went about halfway to OfficeFloor in class creation. It opened a new
-class in 0.33 of its class choices (OfficeFloor 0.59), and 0.39 of its added code went into new
-classes (0.59). The top three files' share of added lines fell to 0.23, close to OfficeFloor's
-0.17. But it went no way toward a pipeline. None of its 429 new classes was a request interceptor,
-and all but one were named by other Java: they are called.
+responsibility, Spring's agent went about halfway to OfficeFloor in class creation. Spring's agent
+opened a new class in 0.33 of its class choices, against 0.59 for OfficeFloor's agent. Of Spring's
+added code, 0.39 went into new classes, against 0.59 of OfficeFloor's. The top three files' share
+of added lines fell to 0.23 in Spring, close to 0.17 in OfficeFloor. But Spring's agent went no way
+toward a pipeline. None of Spring's 429 new classes was a request interceptor. All but one were
+named by other Java, so they are called.
 % source: results/paperICSA/table6_prompts.md (Asked to keep code cohesive); results/paperICSA/
 % table5_new_classes.md (cohesion-prompt 09-16 00:27, Spring: new classes 429, request interceptors
 % 0, named by no other Java 1)
 The style was kept, and its cost showed. A called class needs a caller, so each new class also
-opened the controller (Fig.~\ref{fig:example}). Existing methods opened per change rose to 1.46,
-above the plain request's 1.04 to 1.15 and above OfficeFloor's 1.02 under the same prompt (the
-difference's interval lies above zero). In the example's chain, the controller's method
-for creating an owner ended as calls to 19 of the classes the chain had opened. Chains differed:
-the controller named 4 to 25 of a chain's 25 to 57 new classes.
+opened the controller (Fig.~\ref{fig:example}). Existing methods opened per change rose to 1.46 in
+Spring. That is above Spring's 1.04 to 1.15 under the plain request. It is also above OfficeFloor's
+1.02 under the same prompt, and the interval of that difference lies above zero. In the example's
+Spring chain, the controller's method for creating an owner ended as calls to 19 of the classes
+the chain had opened. Chains differed. Over Spring's ten chains the controller named 4 to 25 of a
+chain's 25 to 57 new classes.
 % source: results/paperICSA/table6_prompts.md (old methods opened); results/freedom/summary.csv
 % (methods_opened, cohesion-prompt-202609160027: diff 0.44 [0.26, 0.64]); results/paperICSA/
 % example_controller_calls.md (chain 1: called in createOwner 19; named by the controller 4 to 25,
 % new classes 25 to 57, over the 10 chains)
-The prompt also cost code: lines added per change rose to 68.5 from at most 41.5, and
-OfficeFloor's rose with it.
+The prompt also cost code. Lines added per change rose to 68.5 in Spring, from at most 41.5 under
+the plain request. In OfficeFloor they rose to 63.9, from at most 54.7.
 % source: results/paperICSA/table6_prompts.md (lines added)
 
-\textbf{OfficeFloor: the shape held, the amount did not.} Across the four analyses that spoke of or
-acted on structure, OfficeFloor's births were 0.56 to 0.66 against 0.48 to 0.64 under the plain
-request. Its share of code going into new classes was 0.49 to 0.62 against 0.48 to 0.69, its
-top-three files' share 0.15 to 0.23 against 0.17 to 0.31, and its share of new classes that no code
-calls 0.22 to 0.29 against 0.25 to 0.60. No prompt took its shape far from the range it shows
-without one. Three values fall just outside it: births of 0.66 and a top-three share of 0.15
-under the cost formula, and 0.22 of new classes not called under the AI reviewer. One reading is that its convention already does what the prompts ask, so there was
-nothing to move. Another is that its guide, which asks for a class per step, had already moved it
-as far as a prompt can. These data cannot tell the two apart.
+\textbf{OfficeFloor: the shape held, the amount did not.} Four analyses spoke of or acted on
+structure. Across them OfficeFloor's births were 0.56 to 0.66, against OfficeFloor's 0.48 to 0.64
+under the plain request. OfficeFloor's share of code going into new classes was 0.49 to 0.62,
+against 0.48 to 0.69 under the plain request. Its top-three files' share was 0.15 to 0.23, against
+0.17 to 0.31. Its share of new classes that no code calls was 0.22 to 0.29, against 0.25 to 0.60.
+No prompt took OfficeFloor's shape far from the range it shows without one. Three OfficeFloor
+values fall just outside that range. Under the cost formula OfficeFloor's births were 0.66 and its
+top-three share 0.15. Under the AI reviewer 0.22 of OfficeFloor's new classes were not called. One
+reading is that OfficeFloor's convention already does what the prompts ask, so there was nothing to
+move. Another is that OfficeFloor's guide, which asks for a class per step, had already moved it as
+far as a prompt can. These data cannot tell the two apart.
 % source: results/paperICSA/table6_prompts.md (OfficeFloor rows)
-OfficeFloor was not untouched. Under the cost formula it added 33.6 lines per change, below its
-plain-request range of 36.2 to 54.7, and under the cohesion prompt 63.9, above it. And its pipeline
-has a cost of its own that Spring's advice does not: the step order lives in a wiring file, and a
-change opened an existing wiring file in 0.32 to 0.57 of problems.
+OfficeFloor was not untouched. Under the cost formula OfficeFloor's agent added 33.6 lines per
+change, below its plain-request range of 36.2 to 54.7. Under the cohesion prompt it added 63.9,
+above that range. OfficeFloor's pipeline also has a cost that Spring's advice does not. The step
+order lives in a wiring file, and a change opened an existing wiring file in 0.32 to 0.57 of
+OfficeFloor's problems.
 % source: results/paperICSA/table6_prompts.md (lines added); results/freedom/REPORT.md
 % (wiring_touched, over the eight analyses)
 
-\textbf{What the model adds: births moved, gravity stayed.} The weight on mass was above one, its
-whole interval, in every condition in each style (Table~\ref{tab:prompts}). Where Spring's births
-more than tripled under the cost formula, a class that held code still drew more: 1.62 in Spring
-beside OfficeFloor's 1.71. The prompts did not switch gravity off; they let more code escape it.
+\textbf{What the model adds: births moved, gravity stayed.} The weight on mass was above one in
+every condition in each style, and so was its whole interval (Table~\ref{tab:prompts}). Under the
+cost formula Spring's births more than tripled, yet a class that held code still drew more. The
+weight was 1.62 in Spring and 1.71 in OfficeFloor. The prompts did not switch gravity off. They let
+more code escape it.
 % source: results/paperICSA/table2_holds.md (Mass weight S, Mass weight OF: every lower bound above 1
 % in the seven analyses with 9 or 10 chains a style); table6_prompts.md (Pull of mass)
-Nor did gravity separate the styles under a prompt. Spring's weight was the higher in two analyses
-of seven: one of the plain-request analyses and the AI reviewer (by 0.61 and 0.38). In the other
-five, both prompts among them, the difference's interval spans zero.
+Nor did gravity separate the styles under a prompt. Spring's weight was higher than OfficeFloor's
+in two analyses of seven. One is a plain-request analysis, where Spring's was higher by 0.61. The
+other is the AI reviewer, where Spring's was higher by 0.38. In the other five, both prompts among
+them, the interval of the difference spans zero. OfficeFloor's weight was the higher in none.
 % source: results/paperICSA/table2_holds.md (Mass weight S-OF: just-solve 08-10 00:06, 0.61 [0.25,
 % 0.97]; reviewed 09-29 09:48, 0.38 [0.07, 0.70]; impact_gated 09-01 00:45, -0.10 [-0.45, 0.26];
 % cohesion-prompt 09-16 00:27, -0.04 [-0.43, 0.36]; the other three span zero);
 % table4_summary.md (pull of mass: Spring's higher in 2 of 7)
-Set against the three plain-request analyses with chains enough to say, Spring's weight under the
-cohesion prompt (1.30) was below all three, and under the cost formula below two. OfficeFloor's was
-below only that of the 20-request stream, under every condition. But Spring's weight was also below
-two of the three where the cost was only measured afterwards and births did not move. So a lower
-pull is not the prompt's mark alone, and the conditions were separate runs, a weaker comparison than
-the two styles within one. As everywhere here, this is accumulation measured, not gravity shown as
-a cause.
+We also set each condition against the three plain-request analyses that have chains enough to
+say. Spring's weight under the cohesion prompt (1.30) was below Spring's weight in all three.
+Spring's weight under the cost formula (1.62) was below it in two of the three. OfficeFloor's
+weight, under every condition, was below only that of OfficeFloor's 20-request stream. But Spring's
+weight was also below two of the three where the cost was only measured afterwards, and there
+Spring's births did not move. So a lower pull is not the prompt's mark alone. The conditions were
+also separate runs, which is a weaker comparison than the two styles within one condition. As
+everywhere here, this is accumulation measured, not gravity shown as a cause.
 % source: results/paperICSA/table7_mass_by_condition.md (Below in: Spring 2 of 3, 3 of 3, 2 of 3,
 % 0 of 3; OfficeFloor 1 of 3 in each, the one being just-solve 08-01 13:10, the 20-request stream)
 
-\textbf{Acting afterwards moved little.} Where the prompt was the plain request and structure was
-addressed after the agent (the cost measured and a refactoring asked for, or an AI reviewer),
-Spring's births stayed at 0.14 and 0.15 and its top-three files' share at 0.67 and 0.63.
+\textbf{Acting afterwards moved little.} In two analyses the prompt was the plain request and
+structure was addressed after the agent. In one the cost was measured and a refactoring asked for.
+In the other an AI reviewer commented on structure. Spring's births stayed at 0.14 and 0.15, and
+Spring's top-three files' share at 0.67 and 0.63.
 % source: results/paperICSA/table6_prompts.md (the last two conditions)
 
 \begin{table*}[t]
 \centering
-\caption{What each condition did to each style (exploratory, post hoc). One analysis per condition,
-except the plain request (four analyses: lowest to highest). Births: share of class choices opening
-a new class. Top-3 files' share: of all added lines, wiring counted. New classes no code calls:
-share named by no other Java file when added. Old methods opened and lines added: per change. Pull of
-mass: the fitted weight on mass (Section~\ref{sec:choice}), and in how many of the three plain-request
-analyses with 9 or 10 chains a style the condition's weight lies below, by the difference's 95\% interval.}
+\caption{What each condition did to each style (exploratory, post hoc). There is one analysis per
+condition, except the plain request, which has four (shown lowest to highest). Births: share of
+class choices opening a new class. Top-3 files' share: of all added lines, wiring counted. New
+classes no code calls: share named by no other Java file when added. Old methods opened and lines
+added: per change. Pull of mass: the fitted weight on mass (Section~\ref{sec:choice}). The last
+column counts the plain-request analyses, of the three with 9 or 10 chains a style, whose weight
+the condition's weight lies below, by the 95\% interval of the difference.}
 \label{tab:prompts}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -368,22 +384,24 @@ analyses with 9 or 10 chains a style the condition's weight lies below, by the d
 \end{table*}
 
 \textbf{What is not shown.} First, that any of this is better. The pipeline built from advice
-lowers every count of concentration here, and the formula it answers is itself a target that can
-be met without better structure. Business rules in interceptors are far from Spring's convention,
-and what they cost the next reader, human or agent, is not measured. Second, that the prompt alone
-did it. The formula analysis also ran a gate on the same cost, so prompt and gate are not
-separated, and it is one analysis. Third, that dispersion spares old code: over all the analyses
-OfficeFloor's agent removed or rewrote more old lines per change than Spring's in 6 of 7.
+lowers every count of concentration here. But the formula it answers is itself a target that can
+be met without better structure. Business rules in interceptors are far from Spring's convention.
+What they cost the next reader, human or agent, is not measured. Second, that the prompt alone did
+it. The formula analysis also ran a gate on the same cost, so prompt and gate are not separated.
+It is also one analysis. Third, that dispersion spares old code. OfficeFloor's agent removed or
+rewrote more old lines per change than Spring's agent in 6 of 7 analyses.
 % source: results/paperICSA/table4_summary.md (old lines removed or rewritten per problem: lower in
 % Spring in 6 of 7)
-Fourth, why. The model reads births and the pull of mass, not yet what binds code to a class.
+Fourth, why. The model reads births and the pull of mass. It does not yet read what binds code to
+a class.
 
 \textbf{Threats.} The evidence is narrow. One agent with one model solved one stream on one small
 application, with one endpoint and up to 60 changes. Another model may answer the same prompts
-differently. The two styles are two frameworks, so style and framework idiom are not separated, and
-the agent has likely seen far more Spring code, and more Spring advice, than OfficeFloor code. Each
+differently. The two styles are two frameworks, so style and framework idiom are not separated.
+The agent has likely seen far more Spring code, and more Spring advice, than OfficeFloor code. Each
 style came with its guide. The measure of a class not called matches names as words. And the
-prompts were written for another study's purpose, not designed as doses of one instruction.
+prompts were written for another study's purpose. They were not designed as doses of one
+instruction.
 
 % ---------------------------------------------------------------------------------------------
 \section{Next: The Forces}
@@ -391,52 +409,54 @@ prompts were written for another study's purpose, not designed as doses of one i
 
 If prompts move one style and not another, the next question is what moves. A confirmatory study
 is written down, with its tests and thresholds (\texttt{PLAN.md} in the repository above). It is a
-draft until it is frozen by a time-stamped tag in the public repository, set before any of its data
-are read. The study's scripts refuse those data until the tag exists.
+draft until it is frozen by a time-stamped tag in the public repository. The tag is set before any
+of its data are read, and the study's scripts refuse those data until the tag exists.
 
 It takes the model of Section~\ref{sec:choice} further, to the forces that hold code in a class.
-Code that binds a member of its class is \emph{forced} to stay there, and sinew is where such
-bindings gather.
+Code that binds a member of its class is \emph{forced} to stay there. Sinew is where such bindings
+gather.
 
-The conditions above suggest what to ask of those forces. Does a called class, as under the
-cohesion prompt, leave sinew in its caller that an interceptor or a configured step does not? Is
-the style whose shape held the one whose new code is least forced? And does the pull of mass fall
-under a prompt when the conditions are run side by side? These are questions, not results: sinew
-and forcing are not yet read by condition.
+The conditions above suggest what to ask of those forces. Does a called class, as in Spring under
+the cohesion prompt, leave sinew in its caller that an interceptor or a configured step does not?
+Is the style whose shape held the one whose new code is least forced? And does the pull of mass
+fall under a prompt when the conditions are run side by side? These are questions, not results.
+Sinew and forcing are not yet read by condition.
 
-The confirmatory data are a larger application with many endpoints, grown from an empty base
-through 250 change requests in four stacks, and two further styles built by hand, each removing one
-architectural property, so that a property and not a framework can be shown to place the code. A
-prompt arm, the same instruction put to each style in its own terms, is the addition this paper
-argues for.
+The confirmatory data are a larger application with many endpoints. It is grown from an empty base
+through 250 change requests, in four stacks. Two further styles are built by hand, each removing
+one architectural property, so that a property and not a framework can be shown to place the code.
+This paper argues for one addition, a prompt arm. It puts the same instruction to each style in
+its own terms.
 % the plan: PLAN.md §4 (the model), §6 (the stacks and the two hand-built styles); the prompt arm
 % is proposed here and is not in the plan
 
 % ---------------------------------------------------------------------------------------------
 \section{Related Work}
 
-Erosion and decay are long studied~\cite{perry1992,desilva2012}, and decay has been measured over
+Erosion and decay are long studied~\cite{perry1992,desilva2012}. Decay has been measured over
 open-source histories~\cite{le2018}. Comparing decompositions by how each takes change is the
 field's founding comparison~\cite{parnas1972,garlan1993}. Shape and quality
 metrics~\cite{chidamber1994,lanza2006}, hotspots~\cite{tornhill2015} and architecture
 smells~\cite{mo2015} read the result of placement. Preferential attachment has been fitted to how
 classes grow, as a Yule process~\cite{turnu2011}. Studies of agents' code measure what they change
-or how it degrades~\cite{ogenrwot2026,slopcodebench}, and the study these data come from reported
-that prompting perturbs placement in one of the two styles~\cite{conserved2026}. We found no work
-that reads what an agent's new classes become under a prompt about structure, by who runs them,
-that models each placement of code as a choice among the classes of a codebase, or
-that compares architectural styles by whether a prompt moves the code out of them.
+or how it degrades~\cite{ogenrwot2026,slopcodebench}. The study these data come from reported that
+prompting perturbs placement in one of the two styles~\cite{conserved2026}. We found no work that
+does any of three things. None reads what an agent's new classes become under a prompt about
+structure, by who runs them. None models each placement of code as a choice among the classes of a
+codebase. And none compares architectural styles by whether a prompt moves the code out of them.
 
 % ---------------------------------------------------------------------------------------------
 \section{Conclusion}
 
-A style is decided once; a prompt is not. On one small application, a prompt that stated a
-structural cost took an agent's call-and-return code out of its convention and into a pipeline of
-interceptors that no code calls. A plain request for cohesion kept the style, in smaller classes
-that each change had to wire into the caller. The style built as a pipeline kept its shape under
-both, though not its amount of code. Nothing here says which outcome is better. It says a prompt can
-change the architecture in effect, that styles differ in whether it does, and that this can be
-counted. Why they differ is the next study's question, on data not yet read.
+A style is decided once. A prompt is not. On one small application, a prompt that stated a
+structural cost took an agent's Spring code out of the call-and-return convention. The code went
+into a pipeline of interceptors that no code calls. A plain request for cohesion kept Spring's
+style, in smaller classes that each change had to wire into the caller. OfficeFloor, the style
+built as a pipeline, kept its shape under both prompts, though not its amount of code. The fitted
+model says the prompts changed how often new code opened a new class, while a class that already
+held code went on drawing more in both styles. Nothing here says which outcome is better. It says a
+prompt can change the architecture in effect, that styles differ in whether it does, and that this
+can be counted. Why they differ is the next study's question, on data not yet read.
 
 \section*{Acknowledgment}
 The idea, hypotheses, design and decisions come from the author(s). An AI assistant (Claude, Anthropic)
