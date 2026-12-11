@@ -141,24 +141,35 @@ def build(p: Paper, short=lambda n: n) -> dict[tuple, dict[str, int]]:
     counts: dict[tuple, dict[str, int]] = {k: {} for k in keys}
     who: dict[tuple, dict[str, int]] = {k: {} for k in keys}
     with_any: dict[tuple, list[bool]] = {k: [] for k in keys}
+    by_chain = []  # table 5 by chain: what each chain opened, so a share over the chains can be seen in each
     for n, h, f in todo:
         repo = Path(reg["repos"][h["repo"]]["path"]).expanduser()
         key, any_here = (n, h["arm"]), False
+        own: dict[str, int] = {}
+        own_who: dict[str, int] = {}
         for cls, path in born(f).items():
             commit = birth(repo, h["sha"], path)
             k = "not read" if commit is None else kind(gitio.show(repo, commit, path), simple(cls))
             counts[key][k] = counts[key].get(k, 0) + 1
+            own[k] = own.get(k, 0) + 1
             any_here = any_here or k in KINDS
             if commit is not None:
                 w = named(repo, commit, path, simple(cls))
                 who[key][w] = who[key].get(w, 0) + 1
+                own_who[w] = own_who.get(w, 0) + 1
         with_any[key].append(any_here)
+        by_chain.append([short(n), ARMS[h["arm"]], h["chain"], sum(own.values()),
+                         sum(own.get(k, 0) for k in KINDS)] + [own.get(k, 0) for k in KINDS]
+                        + [own.get("exception", 0), own.get("bean validator", 0), own.get("other", 0),
+                           own.get("not read", 0), own_who.get("wiring", 0) + own_who.get("nothing", 0),
+                           own_who.get("java", 0)])
         prog.step(note=f"{short(n)} {h['arm']} chain{h['chain']}")
     prog.done()
     header = (["Analysis", "Style", "Chains", "New classes", "Request interceptors", "Share", "Chains with any"]
               + [f"... {k}" for k in KINDS] + ["Exceptions", "Bean validators", "Other", "Not read",
                                                "Named by no other Java", "Share of new classes",
-                                               "... named in wiring", "... named by nothing"])
+                                               "... named in wiring", "... named by nothing",
+                                               "Named by other Java"])
     rows, told = [], {}
     for n, arm in keys:
         c, w, total = counts[(n, arm)], who[(n, arm)], sum(counts[(n, arm)].values())
@@ -170,7 +181,7 @@ def build(p: Paper, short=lambda n: n) -> dict[tuple, dict[str, int]]:
         rows.append([short(n), ARMS[arm], len(with_any[(n, arm)]), total, inter, round(inter / total, 2),
                      f"{sum(with_any[(n, arm)])} of {len(with_any[(n, arm)])}"] + [c.get(k, 0) for k in KINDS]
                     + [c.get("exception", 0), c.get("bean validator", 0), c.get("other", 0), c.get("not read", 0),
-                       alone, round(alone / total, 2), w.get("wiring", 0), w.get("nothing", 0)])
+                       alone, round(alone / total, 2), w.get("wiring", 0), w.get("nothing", 0), w.get("java", 0)])
     p.table("table5_new_classes", "Table 5. What the agent opened: the kinds of its new classes, and whether "
             "other code names them (exploration)", header, rows,
             "New classes: classes born with new lines (placements.csv: class_new and placed; "
@@ -183,8 +194,19 @@ def build(p: Paper, short=lambda n: n) -> dict[tuple, dict[str, int]]:
             "that added the class's file, no other Java file under src/main has the class's name as a word (a "
             "nested class is named by its own file), so no code calls it; it is then named in a file that is not "
             "Java (the wiring) or by nothing (the framework finds it by its declaration). The match is on the "
-            "name as a word, so a common name can count as named when it is not: the count errs low. Classes not "
-            "read are left out of it. Source: results/measure/<name>/<style>-chain<n>/placements.csv and the chain "
+            "name as a word, so a common name can count as named when it is not: the count errs low. Named by "
+            "other Java: the new classes another Java file names in that commit, so some code calls them. Classes "
+            "not read are left out of both. Source: results/measure/<name>/<style>-chain<n>/placements.csv and the chain "
+            "repositories at the heads pinned in pins/heads.tsv (paperICSA/interceptors.py).")
+    p.table("table5_by_chain", "Table 5 by chain. What each chain opened (exploration)",
+            ["Analysis", "Style", "Chain", "New classes", "Request interceptors"] + [f"... {k}" for k in KINDS]
+            + ["Exceptions", "Bean validators", "Other", "Not read", "Named by no other Java", "Named by other Java"],
+            by_chain,
+            "Table 5's counts for each chain on its own (the same classes, kinds and rule for who names a class: "
+            "table5_new_classes), so that a count over an analysis's chains can be seen in each of them: which "
+            "chains opened a request interceptor, and what the chains that opened none opened in their place. "
+            "Named by other Java: the new classes another Java file names in the commit that added them, so some "
+            "code calls them. Source: results/measure/<name>/<style>-chain<n>/placements.csv and the chain "
             "repositories at the heads pinned in pins/heads.tsv (paperICSA/interceptors.py).")
     say(p.label(), f"new classes sorted by kind: {sum(sum(c.values()) for c in counts.values())} over "
         f"{len(todo)} chains")

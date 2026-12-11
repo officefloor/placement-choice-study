@@ -117,9 +117,10 @@ def build(p: Paper, classes: dict[tuple, dict[str, int]]) -> None:
             "request's in: the plain-request analyses with chains enough for an interval in which the whole "
             "interval of the condition's weight less the plain request's lies below zero (each difference: "
             "table7_mass_by_condition). The LaTeX fragment leaves out code into new classes, which the text "
-            "gives in words.")
-    shown = [[r[0] if r[1] == "Spring" else "", r[1], r[3], *r[5:]] for r in rows]
+            "gives in words, and the count against the plain request's, which the paper does not use (the "
+            "conditions were separate runs: table7_mass_by_condition).")
+    shown = [[r[0] if r[1] == "Spring" else "", r[1], r[3], *r[5:-1]] for r in rows]
     p.tex("table6_prompts", ["Told", "Style", "Births", "Top-3 files' share",
                              "New classes no code calls", "Request interceptors", "Old methods opened",
-                             "Lines added", "Pull of mass", "... below plain request's in"], shown,
-          ">{\\raggedright\\arraybackslash}p{0.17\\textwidth}l" + ">{\\raggedright\\arraybackslash}p{0.08\\textwidth}" * 8)
+                             "Lines added", "Pull of mass"], shown,
+          ">{\\raggedright\\arraybackslash}p{0.17\\textwidth}l" + ">{\\raggedright\\arraybackslash}p{0.08\\textwidth}" * 7)
