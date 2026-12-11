@@ -7,7 +7,15 @@ run in several analyses, so its cells are ranges over them; the others are one a
 
 Computes nothing new. Births are copied from results/model/<name>/point.json; the line counts from
 results/freedom/summary.csv; the new classes no code calls and the request interceptors from table 5
-(paperICSA.interceptors, in the same run).
+(paperICSA.interceptors, in the same run). The pull of mass is the fitted weight on mass in the choice
+among existing classes (results/model/<name>/fits.json).
+
+Table 7 sets each condition's pull of mass against the plain request's, per style: the condition's
+weight minus the weight of each plain-request analysis with chains enough for an interval, with the
+difference's interval (tables.weight_gap: a reading of two fits already made). Table 6 carries its
+count: in how many of those plain-request analyses the whole interval lies below zero. The
+conditions were separate runs, on Claude Code versions that differ (table 1), so a difference
+between conditions is weaker evidence than one between the styles within a condition.
 """
 
 from __future__ import annotations
@@ -41,8 +49,38 @@ def build(p: Paper, classes: dict[tuple, dict[str, int]]) -> None:
         rows = free.get(measure) or []
         return rng([rows[at[n]].get(arm) for n in ds] if rows else [])
 
+    # table 7: each condition's pull of mass against each plain-request analysis's, per style
+    base = [n for n in p.datasets if CONDITIONS.get(n, PLAIN) == PLAIN and tables.chains(p, n) >= tables.MIN_CHAINS]
+    below: dict[tuple, str] = {}
+    gaps = []
+    for cond in ORDER[1:]:
+        for n in (n for n in p.datasets if CONDITIONS.get(n) == cond):
+            for arm, label in STYLES:
+                own = tables.mass(p, n, arm)
+                ds_gaps = [tables.weight_gap(own, tables.mass(p, b, arm)) for b in base]
+                read = [g for g in ds_gaps if g]
+                below[(cond, arm)] = f"{sum(1 for g in read if g['hi'] < 0)} of {len(read)}" if read else "–"
+                gaps.append([cond, label, tables.with_interval(own)] + [tables.with_interval(g) for g in ds_gaps]
+                            + [below[(cond, arm)], f"{sum(1 for g in read if g['lo'] > 0)} of {len(read)}" if read else "–"])
+    p.table("table7_mass_by_condition", "Table 7. The pull of mass under each condition against the plain "
+            "request's (exploration)",
+            ["Told", "Style", "Pull of mass"] + [f"less {tables.short(b)}" for b in base] + ["Below in", "Above in"],
+            gaps,
+            "Pull of mass: the weight on log mass in the choice among existing classes, with size, home, sinew, "
+            "labelled home and problem relevance in the model, and its 95% cluster-robust interval "
+            "(results/model/<name>/fits.json: choice, extended). Each further column: that weight minus the same "
+            "style's weight in one plain-request analysis, with a 95% interval from the two standard errors and "
+            "the wider of the two fits' critical values (the analyses are separate runs; a reading of two fits "
+            "already made, not a new fit). The plain-request analyses are those with at least "
+            f"{tables.MIN_CHAINS} chains a style ({tables.short(base[1]) if len(base) > 1 else '–'} is the stream of "
+            "20 requests: table1_data). Below in, above in: the plain-request analyses whose whole interval lies "
+            "below, or above, zero. The conditions were run at different times on Claude Code versions that "
+            "differ (table1_data), so a difference between conditions is weaker evidence than one between the "
+            "styles within a condition (table2_holds).")
+
     header = ["Told", "Style", "Analyses", "Births", "Code into new classes", "Top-3 files' share of lines",
-              "New classes no code calls", "Request interceptors", "Old methods opened", "Lines added"]
+              "New classes no code calls", "Request interceptors", "Old methods opened", "Lines added",
+              "Pull of mass", "... below the plain request's in"]
     rows = []
     for cond in ORDER:
         ds = [n for n in p.datasets if CONDITIONS.get(n, PLAIN) == cond]
@@ -56,7 +94,10 @@ def build(p: Paper, classes: dict[tuple, dict[str, int]]) -> None:
                          lines("pos_new_class", ds, arm), lines("top3", ds, arm),
                          rng([c["uncalled"] / c["new"] for c in cl]),
                          f"{sum(c['interceptors'] for c in cl)} of {sum(c['new'] for c in cl)}" if cl else "–",
-                         lines("methods_opened", ds, arm), lines("added", ds, arm)])
+                         lines("methods_opened", ds, arm), lines("added", ds, arm),
+                         rng([tables.mass(p, n, arm).get("estimate") for n in ds
+                              if tables.chains(p, n) >= tables.MIN_CHAINS]),  # a fitted weight needs its chains
+                         below.get((cond, arm), "–")])
     p.table("table6_prompts", "Table 6. What each prompt did to each style (exploration)", header, rows,
             "One row per condition (what the agent was told beyond the change request) and style. Analyses: the "
             "analyses run under the condition; with more than one, a cell is the lowest to the highest of their "
@@ -69,9 +110,16 @@ def build(p: Paper, classes: dict[tuple, dict[str, int]]) -> None:
             "added: per problem, Java and wiring (results/freedom/summary.csv: pos_new_class, top3, methods_opened, "
             "added). New classes no code calls: share of the new classes that no other Java file names in the "
             "commit that added them, so the wiring or the framework runs them; request interceptors: of the new "
-            "classes, summed over the condition's analyses (table5_new_classes).")
-    shown = [[r[0] if r[1] == "Spring" else "", *r[1:2], *r[3:]] for r in rows]
-    p.tex("table6_prompts", ["Told", "Style", "Births", "Code into new classes", "Top-3 files' share",
+            "classes, summed over the condition's analyses (table5_new_classes). Pull of mass: the weight on log "
+            "mass in the choice among existing classes (results/model/<name>/fits.json: choice, extended; above 1, "
+            "a class chosen twice as often is more than twice as likely to be chosen again; over the analyses with "
+            f"at least {tables.MIN_CHAINS} chains a style, as a weight fitted on fewer says nothing); below the plain "
+            "request's in: the plain-request analyses with chains enough for an interval in which the whole "
+            "interval of the condition's weight less the plain request's lies below zero (each difference: "
+            "table7_mass_by_condition). The LaTeX fragment leaves out code into new classes, which the text "
+            "gives in words.")
+    shown = [[r[0] if r[1] == "Spring" else "", r[1], r[3], *r[5:]] for r in rows]
+    p.tex("table6_prompts", ["Told", "Style", "Births", "Top-3 files' share",
                              "New classes no code calls", "Request interceptors", "Old methods opened",
-                             "Lines added"], shown,
-          ">{\\raggedright\\arraybackslash}p{0.23\\textwidth}l" + ">{\\raggedright\\arraybackslash}p{0.08\\textwidth}" * 7)
+                             "Lines added", "Pull of mass", "... below plain request's in"], shown,
+          ">{\\raggedright\\arraybackslash}p{0.17\\textwidth}l" + ">{\\raggedright\\arraybackslash}p{0.08\\textwidth}" * 8)

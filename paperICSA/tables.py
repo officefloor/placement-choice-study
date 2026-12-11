@@ -116,19 +116,23 @@ def mass(p: Paper, n: str, form: str) -> dict:
     return next((t for t in fits.get("choice, extended") or [] if t["term"] == "mass"), {})
 
 
-def mass_gap(p: Paper, n: str) -> dict:
-    """Spring's weight on mass minus OfficeFloor's, with a 95% interval. The two styles' chains are
-    separate runs, so the difference's standard error is the root of the two cluster-robust variances
-    (fits.json gives each weight's ``se``). Its width is that standard error times the wider of the
-    two critical values the fits themselves used (each interval's half-width over its ``se``: they
-    depend on the number of chains), so the difference is never read more sharply than its parts.
+def weight_gap(a: dict, b: dict) -> dict:
+    """One fitted weight minus another from a separate set of chains, with a 95% interval. The two
+    fits are separate runs, so the difference's standard error is the root of the two cluster-robust
+    variances (fits.json gives each weight's ``se``). Its width is that standard error times the wider
+    of the two critical values the fits themselves used (each interval's half-width over its ``se``:
+    they depend on the number of chains), so the difference is never read more sharply than its parts.
     A reading of two fits already made, not a new fit."""
-    s, o = (mass(p, n, a) for a, _ in FORMS)
-    if any(t.get(k) is None for t in (s, o) for k in ("estimate", "se", "hi")) or not (s["se"] and o["se"]):
+    if any(t.get(k) is None for t in (a, b) for k in ("estimate", "se", "hi")) or not (a["se"] and b["se"]):
         return {}
-    d, se = s["estimate"] - o["estimate"], math.hypot(s["se"], o["se"])
-    crit = max((t["hi"] - t["estimate"]) / t["se"] for t in (s, o))
+    d, se = a["estimate"] - b["estimate"], math.hypot(a["se"], b["se"])
+    crit = max((t["hi"] - t["estimate"]) / t["se"] for t in (a, b))
     return {"estimate": d, "lo": d - crit * se, "hi": d + crit * se}
+
+
+def mass_gap(p: Paper, n: str) -> dict:
+    """Spring's weight on mass minus OfficeFloor's in one analysis, with a 95% interval (weight_gap)."""
+    return weight_gap(*(mass(p, n, a) for a, _ in FORMS))
 
 
 def with_interval(r: dict) -> str:

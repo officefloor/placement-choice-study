@@ -3,6 +3,7 @@
 % Limit: 5 pages, references included. Double-anonymous.
 % Built by paperICSA/build.sh into results/paperICSA/paper2.pdf; the table it reads is generated
 % there (table6_prompts, from results/model/, results/freedom/ and the pinned chains; never typed in).
+% The choice model (Section III) is paper.tex's, cut down to births and mass.
 % Every number in the text names its generated source in a comment beside it
 % (results/paperICSA/<file>). Rebuild, then check each quoted number against its source.
 \documentclass[conference]{IEEEtran}
@@ -41,7 +42,10 @@ adding to the controller. About a fifth of its new classes were request intercep
 framework runs and no code calls: a pipeline, built from the mainstream framework's own parts. Asked
 only to keep code cohesive, it opened small classes instead, every one called by other code, and
 each change opened more old code than before. In the configured-flow style the shape of the code
-stayed in or just beside its usual range under every prompt, though the amount written did not. The evidence does
+stayed in or just beside its usual range under every prompt, though the amount written did not.
+To read the move we model each placement of new lines as a choice among the classes of the
+codebase. The prompts moved how often new code opened a new class. The pull of a class that
+already holds code stayed strong in both styles under every prompt. The evidence does
 not show either style or either outcome to be better: what the pipeline costs is not measured, the
 cost formula is itself a target that can be met without better structure, and style is not yet
 separated from the guide it came with. A confirmatory plan, to be frozen before its data are read,
@@ -49,7 +53,7 @@ asks what forces place the code and whether they explain the move.
 \end{abstract}
 
 \begin{IEEEkeywords}
-architectural styles, architecture erosion, AI coding agents, prompts, code placement
+architectural styles, architecture erosion, AI coding agents, prompts, code placement, discrete choice
 \end{IEEEkeywords}
 
 % ---------------------------------------------------------------------------------------------
@@ -89,9 +93,10 @@ begins~\cite{perry1992,desilva2012}, at the speed an agent writes code~\cite{oge
 natural remedy is to say something about structure in the prompt. This paper asks what the agent
 then does, and finds three different answers (Fig.~\ref{fig:example}).
 
-It makes four contributions. (1) The conjecture, and what would refute it. (2) A measure that reads
-the same in both styles: the share of new classes that no code calls
-(Section~\ref{sec:styles}). (3) Early, exploratory evidence that one prompt turned call-and-return
+It makes four contributions. (1) The conjecture, and what would refute it. (2) Two ways to read
+the move in both styles alike: the share of new classes that no code calls
+(Section~\ref{sec:styles}), and a discrete-choice model of where new code is placed
+(Section~\ref{sec:choice}). (3) Early, exploratory evidence that one prompt turned call-and-return
 code into a pipeline, another kept it call-and-return in smaller classes, and neither moved the
 shape of the configured-flow style, with what this does not show (Section~\ref{sec:evidence}). (4)
 The next study: the forces that place code, to learn why (Section~\ref{sec:plan}).
@@ -189,6 +194,28 @@ configuration; it also added to an existing helper class.}
 % results/paperICSA/example_email_blocklist.md.
 \label{fig:example}
 \end{figure}
+
+% ---------------------------------------------------------------------------------------------
+\section{Placement as a Choice}
+\label{sec:choice}
+
+Counts say where the code ended up. To see what a prompt changed in how it got there, we model each
+placement as it is made. The unit is a \emph{class choice}: one class receiving new lines in one
+change. A \emph{birth} is a class choice into a class that did not exist before. For a choice
+among the classes already there we fit McFadden's conditional logit~\cite{mcfadden1974}, the model
+econometrics uses for a traveller choosing a route:
+\begin{equation}
+P(i) = \frac{\exp(\gamma\,\mathit{mass}_i + \beta^\top x_i)}{\sum_j \exp(\gamma\,\mathit{mass}_j + \beta^\top x_j)}
+\end{equation}
+over every class $j$ in the tree. The picture is gravitational. The \emph{mass} of class $i$ is the
+number $k_i$ of earlier class choices into it, entering as $\log(1+k_i)$, so with mass alone
+$P(i) \propto (1+k_i)^\gamma$: preferential attachment~\cite{barabasi1999}, which network science
+has already recast as discrete choice~\cite{overgoor2019}. A weight $\gamma$ above one means a
+class chosen twice as often is more than twice as likely to be chosen again. A class may also draw
+code for plainer reasons, so $x_i$ holds them fixed: its size, whether the change edits it, whether
+the request names or implies it (judged by a language model from class names, never code), and how
+much its members are re-used. A prompt can then act in two places. It can change how often new code
+escapes the existing classes (births), or how hard those classes pull (the weight on mass).
 
 % ---------------------------------------------------------------------------------------------
 \section{Early Evidence}
@@ -289,6 +316,29 @@ change opened an existing wiring file in 0.32 to 0.57 of problems.
 % source: results/paperICSA/table6_prompts.md (lines added); results/freedom/REPORT.md
 % (wiring_touched, over the eight analyses)
 
+\textbf{What the model adds: births moved, gravity stayed.} The weight on mass was above one, its
+whole interval, in every condition in each style (Table~\ref{tab:prompts}). Where Spring's births
+more than tripled under the cost formula, a class that held code still drew more: 1.62 in Spring
+beside OfficeFloor's 1.71. The prompts did not switch gravity off; they let more code escape it.
+% source: results/paperICSA/table2_holds.md (Mass weight S, Mass weight OF: every lower bound above 1
+% in the seven analyses with 9 or 10 chains a style); table6_prompts.md (Pull of mass)
+Nor did gravity separate the styles under a prompt. Spring's weight was the higher in two analyses
+of seven: one of the plain-request analyses and the AI reviewer (by 0.61 and 0.38). In the other
+five, both prompts among them, the difference's interval spans zero.
+% source: results/paperICSA/table2_holds.md (Mass weight S-OF: just-solve 08-10 00:06, 0.61 [0.25,
+% 0.97]; reviewed 09-29 09:48, 0.38 [0.07, 0.70]; impact_gated 09-01 00:45, -0.10 [-0.45, 0.26];
+% cohesion-prompt 09-16 00:27, -0.04 [-0.43, 0.36]; the other three span zero);
+% table4_summary.md (pull of mass: Spring's higher in 2 of 7)
+Set against the three plain-request analyses with chains enough to say, Spring's weight under the
+cohesion prompt (1.30) was below all three, and under the cost formula below two. OfficeFloor's was
+below only that of the 20-request stream, under every condition. But Spring's weight was also below
+two of the three where the cost was only measured afterwards and births did not move. So a lower
+pull is not the prompt's mark alone, and the conditions were separate runs, a weaker comparison than
+the two styles within one. As everywhere here, this is accumulation measured, not gravity shown as
+a cause.
+% source: results/paperICSA/table7_mass_by_condition.md (Below in: Spring 2 of 3, 3 of 3, 2 of 3,
+% 0 of 3; OfficeFloor 1 of 3 in each, the one being just-solve 08-01 13:10, the 20-request stream)
+
 \textbf{Acting afterwards moved little.} Where the prompt was the plain request and structure was
 addressed after the agent (the cost measured and a refactoring asked for, or an AI reviewer),
 Spring's births stayed at 0.14 and 0.15 and its top-three files' share at 0.67 and 0.63.
@@ -299,10 +349,12 @@ Spring's births stayed at 0.14 and 0.15 and its top-three files' share at 0.67 a
 \caption{What each condition did to each style (exploratory, post hoc). One analysis per condition,
 except the plain request (four analyses: lowest to highest). Births: share of class choices opening
 a new class. Top-3 files' share: of all added lines, wiring counted. New classes no code calls:
-share named by no other Java file when added. Old methods opened and lines added: per change.}
+share named by no other Java file when added. Old methods opened and lines added: per change. Pull of
+mass: the fitted weight on mass (Section~\ref{sec:choice}), and in how many of the three plain-request
+analyses with 9 or 10 chains a style the condition's weight lies below, by the difference's 95\% interval.}
 \label{tab:prompts}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \input{table6_prompts.tex}
 \end{table*}
 
@@ -315,7 +367,7 @@ separated, and it is one analysis. Third, that dispersion spares old code: over 
 OfficeFloor's agent removed or rewrote more old lines per change than Spring's in 6 of 7.
 % source: results/paperICSA/table4_summary.md (old lines removed or rewritten per problem: lower in
 % Spring in 6 of 7)
-Fourth, why. The counts say where the code went, not what drew it there.
+Fourth, why. The model reads births and the pull of mass, not yet what binds code to a class.
 
 \textbf{Threats.} The evidence is narrow. One agent with one model solved one stream on one small
 application, with one endpoint and up to 60 changes. Another model may answer the same prompts
@@ -333,19 +385,15 @@ is written down, with its tests and thresholds (\texttt{PLAN.md} in the reposito
 draft until it is frozen by a time-stamped tag in the public repository, set before any of its data
 are read. The study's scripts refuse those data until the tag exists.
 
-It models each placement of new lines as a choice among all the classes of the
-codebase~\cite{mcfadden1974}, and reads the forces behind the choice. The picture is gravitational
-and each name is a measured quantity. A \emph{birth} is new code opening a new class. A class gains
-\emph{mass} as code arrives, and mass draws more code, as in preferential
-attachment~\cite{barabasi1999}. \emph{Sinew} is the re-use of a class's members that changes keep
-returning to, and code that binds a member is \emph{forced} to stay in its class.
+It takes the model of Section~\ref{sec:choice} further, to the forces that hold code in a class.
+\emph{Sinew} is the re-use of a class's members that changes keep returning to, and code that binds
+a member is \emph{forced} to stay in its class.
 
-On these data the two styles differed consistently in births and not in the pull of mass. The
-conditions above suggest what to ask of the forces. Did the cost formula change only the birth
-rate, or also weaken the pull of the controller's mass? Does a called class, as under the cohesion
-prompt, leave sinew in its caller that an interceptor or a configured step does not? And is the
-style whose shape held the one whose new code is least forced? These are questions, not results:
-the forces are not yet read by condition.
+The conditions above suggest what to ask of those forces. Does a called class, as under the
+cohesion prompt, leave sinew in its caller that an interceptor or a configured step does not? Is
+the style whose shape held the one whose new code is least forced? And does the pull of mass fall
+under a prompt when the conditions are run side by side? These are questions, not results: sinew
+and forcing are not yet read by condition.
 
 The confirmatory data are a larger application with many endpoints, grown from an empty base
 through 250 change requests in four stacks, and two further styles built by hand, each removing one
@@ -362,10 +410,12 @@ Erosion and decay are long studied~\cite{perry1992,desilva2012}, and decay has b
 open-source histories~\cite{le2018}. Comparing decompositions by how each takes change is the
 field's founding comparison~\cite{parnas1972,garlan1993}. Shape and quality
 metrics~\cite{chidamber1994,lanza2006}, hotspots~\cite{tornhill2015} and architecture
-smells~\cite{mo2015} read the result of placement. Studies of agents' code measure what they change
+smells~\cite{mo2015} read the result of placement. Preferential attachment has been fitted to how
+classes grow, as a Yule process~\cite{turnu2011}. Studies of agents' code measure what they change
 or how it degrades~\cite{ogenrwot2026,slopcodebench}, and the study these data come from reported
 that prompting perturbs placement in one of the two styles~\cite{conserved2026}. We found no work
-that reads what an agent's new classes become under a prompt about structure, by who runs them, or
+that reads what an agent's new classes become under a prompt about structure, by who runs them,
+that models each placement of code as a choice among the classes of a codebase, or
 that compares architectural styles by whether a prompt moves the code out of them.
 
 % ---------------------------------------------------------------------------------------------
