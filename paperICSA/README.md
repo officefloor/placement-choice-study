@@ -25,6 +25,7 @@ counted, old code disturbed), and each table names its source.
 | `paper.tex` | the paper; reads the generated tables and figures |
 | `paper2.tex` | the same evidence reframed, written beside it: what a prompt about structure did to each style (a pipeline built from Spring's request interceptors under the cost formula; called classes under the cohesion prompt; OfficeFloor's shape unmoved), with the forces as the next study. One of the two is submitted |
 | `interceptors.py`, `prompts.py` | tables 5 and 6, for `paper2.tex` |
+| `example_prompts.py` | `paper2.tex`'s worked example (cp38 email-blocklist, chain 1, under three conditions): the files changed, the code its figure quotes with a check that every listing line is in the commits, and what the owner controller came to call under the cohesion prompt |
 | `refs.bib` | references (each to be checked against its source) |
 | `build.sh` | all of it, then the PDF |
 
@@ -40,6 +41,8 @@ and figure 1.
 | `table5_new_classes` | per analysis and style: the kinds of the new classes (request interceptors: body advice, filters, aspects; exceptions; bean validators), and how many no other Java names when they are born (named in the wiring, or by nothing), so no code calls them (`interceptors.py`) | `results/measure/<name>/<style>-chain<n>/placements.csv`, the chains at `pins/heads.tsv` |
 | `table6_prompts` | **`paper2.tex`'s table**: per condition (plain request, cost formula, cohesion prompt, cost measured after, AI reviewer) and style: births, code into new classes, top-3 files' share, new classes no code calls, request interceptors, old methods opened, lines added (`prompts.py`) | `point.json`, `results/freedom/summary.csv`, table 5 |
 | `example_daily_limit` | the worked example: files each form changed, new or existing, lines added, size before | the chains at `pins/heads.tsv` |
+| `example_email_blocklist`, `example_email_blocklist_code` | `paper2.tex`'s worked example: files each condition changed; the commits' code, and whether every line of the figure's listings is in it | the chains at `pins/heads.tsv`, `paperICSA/paper2.tex` |
+| `example_controller_calls` | Spring under the cohesion prompt, per chain at its head: new classes, how many the owner controller names, and (chain 1) how many its `createOwner` calls | `placements.csv`, the chains at `pins/heads.tsv` |
 | `figure1_births_concentration` | births against top-3 share: (a) of class choices, (b) of lines added to files already there; hollow markers are the two analyses whose prompt spoke of structure | `point.json`, `results/freedom/summary.csv` |
 
 Before submission: every number in the text taken from these outputs, the `[ASK]` marks settled,

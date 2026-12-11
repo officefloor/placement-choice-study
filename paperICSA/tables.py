@@ -388,8 +388,9 @@ def main() -> None:
     say("paper ICSA", f"gathering from {len(ds)} exploration data sets")
     p = ExplorationPaper(ds)
     build(p)
-    from paperICSA import example, figures, interceptors, prompts
+    from paperICSA import example, example_prompts, figures, interceptors, prompts
     example.build(p)
+    example_prompts.build(p)  # the second paper's example: its listings checked, the controller's calls
     prompts.build(p, interceptors.build(p, short))  # table 5, then table 6 from it
     later = dict(zip(p.datasets, freedom(p).get("top3_later") or []))  # panel (b): results/freedom
     figures.build(p, later)
