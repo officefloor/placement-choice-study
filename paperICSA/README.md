@@ -23,7 +23,7 @@ counted, old code disturbed), and each table names its source.
 | `example.py` | the worked example (cp19 daily-limit, chain 1 of just-solve 202608100006): what each form changed, read from the pinned chains |
 | `figures.py` | the figures |
 | `paper.tex` | the paper; reads the generated tables and figures |
-| `paper2.tex` | "The Remedy Changed the Architecture": the same evidence reframed, written beside it: what a prompt about structure did to each style (a pipeline built from Spring's request interceptors under the cost formula; called classes under the cohesion prompt; OfficeFloor's shape unmoved), read also through the choice model cut down to births and mass (the prompts moved births, the pull of mass stayed above one), with sinew and forcing as the next study. One of the two is submitted |
+| `paper2.tex` | "The Remedy Can Change the Architecture": the same evidence reframed, written beside it: what a prompt about structure did to each style (a pipeline built from Spring's request interceptors under the cost formula; called classes under the cohesion prompt; OfficeFloor's shape unmoved), read also through the choice model cut down to births and mass (the prompts moved births, the pull of mass stayed above one), with sinew and forcing as the next study. One of the two is submitted |
 | `interceptors.py`, `prompts.py` | tables 5, 6 and 7, for `paper2.tex` |
 | `example_prompts.py` | `paper2.tex`'s worked example (cp38 email-blocklist, chain 1, under three conditions): the files changed, the code its figure quotes with a check that every listing line is in the commits, and what the owner controller came to call under the cohesion prompt |
 | `refs.bib` | references (each to be checked against its source) |

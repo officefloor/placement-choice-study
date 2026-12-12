@@ -22,7 +22,7 @@
 
 \begin{document}
 
-\title{The Remedy Changed the Architecture: What Prompts About Structure Did to an AI Agent's Code
+\title{The Remedy Can Change the Architecture: What Prompts About Structure Did to an AI Agent's Code
 in Two Architectural Styles}
 
 \author{\IEEEauthorblockN{Anonymous Author(s)}
@@ -136,11 +136,16 @@ appear named when it is not.
 Spring has its own ways to run code that nothing calls. A \emph{request interceptor} is a class the
 framework runs on a request before or after the controller's method. It may be a servlet filter,
 request or response body advice, or an aspect. Interceptors exist for concerns that cut across
-requests, such as security and logging. Nothing stops a business rule being put in one. In
+requests, such as security and logging. Nothing stops a business rule being put in one. Ordinary
+Spring already has code that nothing calls. The framework runs its exception handlers, bean
+validators and transactions. So code that is run and not called is not itself a departure from
+Spring's convention. The departure is a business rule of one endpoint put where the concerns that
+cut across requests go. In
 Garlan and Shaw's terms this is implicit invocation~\cite{garlan1993}. The framework invokes a
 registered class, and no code calls it. We say pipeline where such classes run in order on one
 request, each passing it on. We count
-the new classes that are interceptors by what each declares, never by its name.
+the new classes that are interceptors by what each declares, never by its name. Exceptions and
+bean validators are counted apart.
 
 \begin{figure}[t]
 \centering
@@ -430,7 +435,10 @@ through 250 change requests, in four stacks. Two further styles are built by han
 one architectural property, so that a property and not a framework can be shown to place the code.
 That study tests the forces. It does not test this paper's conjecture, because it has no prompt
 arm. We propose one. It puts the same instruction to each style in its own terms, with the guides
-held alike. Until it is run, the conjecture stands on the evidence above.
+held alike. It also puts the opposite instruction, to keep related logic together in few classes.
+Every prompt here pushed toward the shape OfficeFloor already has. So whether OfficeFloor's shape
+holds against a prompt is untested. The opposite instruction tests it. Until the arm is run, the
+conjecture stands on the evidence above.
 % the plan: PLAN.md §4 (the model), §6 (the stacks and the two hand-built styles); the prompt arm
 % is proposed here and is not in the plan
 
