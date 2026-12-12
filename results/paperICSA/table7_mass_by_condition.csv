@@ -1,0 +1,9 @@
+Told,Style,Pull of mass,less just-solve 08-10 00:06,less just-solve 08-01 13:10,less just-solve-full 08-10 23:19,Below in,Above in
+Cost formula in the prompt,Spring,"1.62 [1.39, 1.85]","-0.39 [-0.69, -0.08]","-0.76 [-1.37, -0.14]","-0.17 [-0.49, 0.14]",2 of 3,0 of 3
+Cost formula in the prompt,OfficeFloor,"1.71 [1.44, 1.98]","0.32 [-0.09, 0.73]","-0.50 [-0.86, -0.15]","0.05 [-0.31, 0.40]",1 of 3,0 of 3
+Asked to keep code cohesive,Spring,"1.30 [1.05, 1.55]","-0.70 [-1.02, -0.38]","-1.07 [-1.69, -0.45]","-0.49 [-0.82, -0.16]",3 of 3,0 of 3
+Asked to keep code cohesive,OfficeFloor,"1.34 [1.03, 1.65]","-0.05 [-0.49, 0.39]","-0.88 [-1.26, -0.49]","-0.32 [-0.71, 0.06]",1 of 3,0 of 3
+"Cost measured after, refactor asked",Spring,"1.47 [1.19, 1.75]","-0.53 [-0.88, -0.19]","-0.90 [-1.54, -0.27]","-0.32 [-0.67, 0.04]",2 of 3,0 of 3
+"Cost measured after, refactor asked",OfficeFloor,"1.48 [1.32, 1.65]","0.09 [-0.26, 0.44]","-0.73 [-1.02, -0.45]","-0.18 [-0.47, 0.11]",1 of 3,0 of 3
+AI reviewer of structure,Spring,"1.80 [1.68, 1.92]","-0.20 [-0.43, 0.03]","-0.57 [-1.16, 0.01]","0.01 [-0.24, 0.26]",0 of 3,0 of 3
+AI reviewer of structure,OfficeFloor,"1.42 [1.13, 1.71]","0.03 [-0.40, 0.45]","-0.80 [-1.17, -0.43]","-0.24 [-0.62, 0.13]",1 of 3,0 of 3

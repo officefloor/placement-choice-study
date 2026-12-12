@@ -5,7 +5,7 @@ Top-3 share of class choices,0.37–0.92,0.24–0.39,
 "... in the fitted model, replayed",0.30–0.83,0.14–0.37,Spring higher in 8 of 8
 ... replayed with the other style's birth rate,0.15–0.36,0.26–0.71,OfficeFloor higher in 8 of 8
 "Top-3 files' share of added lines, wiring counted",0.20–0.89,0.15–0.31,higher in 7 of 7
-"The same, lines added to files already there",0.53–0.94,0.41–0.81,higher in 7 of 7
+Top-3 files' share of lines added to files already there,0.53–0.94,0.41–0.81,higher in 7 of 7
 New code per problem,,,ratio 0.73–1.02
 Lines added per problem,24.99–68.54,33.59–63.91,lower in 5 of 7
 Old lines removed or rewritten per problem,1.08–13.27,1.51–17.11,lower in 6 of 7
