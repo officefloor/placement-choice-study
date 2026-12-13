@@ -60,3 +60,12 @@ def test_new_class_kinds():
     assert namers(["a/Rule.java"], "a/Rule.java", nested=False) == "nothing"
     assert namers(["a/Advice.java"], "a/Advice.java", nested=True) == "java"
     assert namers([], "a/Rule.java", nested=False) == "nothing"
+    # when a chain's first request interceptor was born, and what its later changes opened
+    from paperICSA.interceptors import first_row
+    kinds = {"A": "other", "F": "filter", "B": "body advice", "C": "body advice", "D": "aspect", "E": "exception"}
+    at = {"A": 1, "F": 2, "B": 2, "C": 4, "D": 5, "E": 5}
+    assert first_row(kinds, at, [1, 2, 3, 4, 5, 6]) == [
+        6, 4, 2, "body advice and filter", 4, 2, 0.5, 3, 2, 0.67, 1, "2 4 5"]
+    assert first_row({"A": "other", "E": "exception"}, {"A": 1, "E": 3}, [1, 3]) is None
+    last = first_row({"F": "filter"}, {"F": 9}, [1, 9])  # born at the last change: nothing later to share
+    assert last[2] == 9 and last[4] == 0 and last[6] is None and last[9] is None

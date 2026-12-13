@@ -19,6 +19,10 @@ either named in a file that is not Java (the wiring: OfficeFloor's flow configur
 nothing (the framework finds it by its declaration, as it does a request interceptor). A nested
 class is named by its own file. The match is on the name as a word, so a class with a common name
 can be counted as named when it is not; the count of classes not called errs low.
+
+*The first request interceptor* (table 5, first interceptor): for each chain that opened any, the
+change at which its first was born, and what the chain's later changes then opened. It asks
+whether the interceptors came one by one or followed a first one that the chain already held.
 """
 
 from __future__ import annotations
@@ -95,6 +99,41 @@ def born(placements: Path) -> dict[str, str]:
                 if r["class_new"] == "True" and r["placed"] == "True"}
 
 
+def born_at(placements: Path) -> tuple[dict[str, int], list[int]]:
+    """(class -> the change (checkpoint) at which it was born with new lines, the chain's changes
+    that placed new lines, in order)."""
+    first: dict[str, int] = {}
+    changes: set[int] = set()
+    with placements.open(newline="") as f:
+        for r in csv.DictReader(f):
+            if r["placed"] != "True":
+                continue
+            changes.add(int(r["cp"]))
+            if r["class_new"] == "True":
+                first[r["cls"]] = min(int(r["cp"]), first.get(r["cls"], int(r["cp"])))
+    return first, sorted(changes)
+
+
+def first_row(kinds: dict[str, str], at: dict[str, int], changes: list[int]) -> list | None:
+    """One chain's row of the first-interceptor table, or None if it opened no request interceptor.
+    ``kinds``: class -> its kind; ``at``: class -> the change it was born at."""
+    inter = {c: at[c] for c, k in kinds.items() if k in KINDS}
+    if not inter:
+        return None
+    first = min(inter.values())
+    first_kinds = sorted({kinds[c] for c, cp in inter.items() if cp == first})
+    later = [cp for cp in changes if cp > first]
+    later_with = sorted({cp for cp in inter.values() if cp > first})
+    later_new = [c for c in kinds if at[c] > first]
+    later_inter = [c for c in later_new if kinds[c] in KINDS]
+    same = [c for c in later_inter if kinds[c] in first_kinds]
+    share = lambda a, b: round(a / b, 2) if b else None
+    return [len(changes), len(inter), first, " and ".join(first_kinds), len(later), len(later_with),
+            share(len(later_with), len(later)), len(later_new), len(later_inter),
+            share(len(later_inter), len(later_new)), len(same),
+            " ".join(str(cp) for cp in sorted(set(inter.values())))]
+
+
 def birth(repo: Path, head: str, path: str) -> str | None:
     """The commit that first added the file under ``head``."""
     added = gitio.git(repo, "log", "--diff-filter=A", "--format=%H", head, "--", path).split()
@@ -141,15 +180,19 @@ def build(p: Paper, short=lambda n: n) -> dict[tuple, dict[str, int]]:
     counts: dict[tuple, dict[str, int]] = {k: {} for k in keys}
     who: dict[tuple, dict[str, int]] = {k: {} for k in keys}
     with_any: dict[tuple, list[bool]] = {k: [] for k in keys}
+    firsts = []  # table 5, first interceptor: when a chain's first was born, and what followed it
     by_chain = []  # table 5 by chain: what each chain opened, so a share over the chains can be seen in each
     for n, h, f in todo:
         repo = Path(reg["repos"][h["repo"]]["path"]).expanduser()
         key, any_here = (n, h["arm"]), False
         own: dict[str, int] = {}
         own_who: dict[str, int] = {}
+        kinds: dict[str, str] = {}
+        at, changes = born_at(f)
         for cls, path in born(f).items():
             commit = birth(repo, h["sha"], path)
             k = "not read" if commit is None else kind(gitio.show(repo, commit, path), simple(cls))
+            kinds[cls] = k
             counts[key][k] = counts[key].get(k, 0) + 1
             own[k] = own.get(k, 0) + 1
             any_here = any_here or k in KINDS
@@ -158,6 +201,9 @@ def build(p: Paper, short=lambda n: n) -> dict[tuple, dict[str, int]]:
                 who[key][w] = who[key].get(w, 0) + 1
                 own_who[w] = own_who.get(w, 0) + 1
         with_any[key].append(any_here)
+        row = first_row(kinds, at, changes)
+        if row:
+            firsts.append([short(n), ARMS[h["arm"]], h["chain"]] + row)
         by_chain.append([short(n), ARMS[h["arm"]], h["chain"], sum(own.values()),
                          sum(own.get(k, 0) for k in KINDS)] + [own.get(k, 0) for k in KINDS]
                         + [own.get("exception", 0), own.get("bean validator", 0), own.get("other", 0),
@@ -208,6 +254,25 @@ def build(p: Paper, short=lambda n: n) -> dict[tuple, dict[str, int]]:
             "Named by other Java: the new classes another Java file names in the commit that added them, so some "
             "code calls them. Source: results/measure/<name>/<style>-chain<n>/placements.csv and the chain "
             "repositories at the heads pinned in pins/heads.tsv (paperICSA/interceptors.py).")
+    p.table("table5_first_interceptor", "Table 5, first interceptor. When a chain's first request interceptor "
+            "was born, and what followed it (exploration)",
+            ["Analysis", "Style", "Chain", "Changes", "Request interceptors", "First at change", "Kind of the first",
+             "Later changes", "... that opened a request interceptor", "Share of later changes",
+             "Later new classes", "... request interceptors", "Share of later new classes",
+             "... of the first's kind", "Changes that opened one"],
+            firsts,
+            "One row per chain that opened a request interceptor (the same classes and kinds as "
+            "table5_by_chain; a chain with none has no row). Changes: the chain's changes (checkpoints, numbered "
+            "by the request's place in the stream) that placed new lines. First at change: the change at which "
+            "the chain's first request interceptor was born; kind of the first: what was born there. Later "
+            "changes: the changes after it that placed new lines; ... that opened a request interceptor: how "
+            "many of them had a request interceptor born in them, and the share. Later new classes: the classes "
+            "born after the first's change; ... request interceptors: how many of them are request "
+            "interceptors, and the share; ... of the first's kind: how many of those are of a kind born at the "
+            "first's change. Changes that opened one: every change with a request interceptor born in it. "
+            "A later interceptor after a first one is an order in time: it does not show that the agent copied "
+            "the first. Source: results/measure/<name>/<style>-chain<n>/placements.csv (cp, class_new, placed) "
+            "and the chain repositories at the heads pinned in pins/heads.tsv (paperICSA/interceptors.py).")
     say(p.label(), f"new classes sorted by kind: {sum(sum(c.values()) for c in counts.values())} over "
         f"{len(todo)} chains")
     return told
