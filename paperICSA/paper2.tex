@@ -296,7 +296,8 @@ Four chains have two filters each, at the same two requests. One reads an idempo
 from a header. The other gives every rejection a problem-JSON body. Both cut across the endpoint's
 rules, so these eight filters are within Spring's convention.
 % source: results/paperICSA/table5_first_interceptor.md (chains 0, 5, 7 and 8: filter, changes 50 and
-% 59); the requests: the stream's checkpoints.yaml (idempotency, problem-json) The other three opened 30 to 35 new
+% 59); the requests: the stream's checkpoints.yaml (idempotency, problem-json)
+The other three opened 30 to 35 new
 classes each and no interceptor, and other Java named all but 3 of those 97.
 % source: results/paperICSA/table5_by_chain.md (impact_gated 09-01 00:45, Spring, chains 0 to 9:
 % request interceptors 2, 27, 0, 20, 0, 2, 17, 2, 2, 0; chains 2, 4 and 9: new classes 30, 35, 32,
