@@ -79,7 +79,7 @@ who co-ordinates the work~\cite{garlan1993}. A team that chooses call-and-return
 call-and-return code for the life of the system.
 
 An AI coding agent adds a second decision that is not taken once. Each change request reaches the
-agent inside a prompt, and the prompt may say more than the request.  In this case, targets on structure.
+agent inside a prompt, and the prompt may say more than the request. Here it states targets on structure.
 
 \textbf{The conjecture} this paper puts forward is that a prompt which states a
 structural target can move an agent's code out of the conventions of the style it works in. Perry and Wolf call
@@ -111,7 +111,7 @@ Each style is reached through a framework. The framework fixes the style's compo
 connectors before any application code is written.
 \emph{Call-and-return} (Spring's \texttt{@RestController}) is the mainstream style. The component is
 the class and the connectors are the method calls. Spring's convention
-gathers (concentrates) such code in controllers and services.
+gathers application code in controllers and services.
 A pipeline style is the reference (OfficeFloor's \emph{function injection}~\cite{officefloor}), as its convention disperses placement. The component is the method with connectors held in configuration. Like a
 filter in pipes-and-filters, a method does not know its neighbours~\cite{garlan1993}. OfficeFloor's convention is one single public method class per step.
 
@@ -122,13 +122,14 @@ by the framework finding it. Aspect-oriented programming names this
 \emph{obliviousness}: the code acted on does not name what acts on it~\cite{filman2000}. We count this directly. A new class is \emph{not called} when no other
 Java file names it in the commit that adds it. It is then named in the wiring, or by nothing at
 all. The measure reads the same in both styles. Even in a pipeline the share is well below 1, because
-helpers and exception classes are called in any style (0.22 to
+helpers and exception classes are called in any style (OfficeFloor's share under the prompts: 0.22 to
 0.29).
 % source: results/paperICSA/table6_prompts.md (New classes no code calls, OfficeFloor's rows under
 % the four conditions: 0.26, 0.27, 0.29, 0.22)
 
 Spring has its own ways to run code that nothing calls. A \emph{request interceptor} is a class the
-framework runs on a request before or after the controller's method. Spring documents advice as shared across controllers, and
+framework runs on a request before or after the controller's method: a servlet filter, body
+advice or an aspect. Spring documents advice as shared across controllers, and
 an aspect as a concern that cuts across classes~\cite{springdocs}. Spring's developers place
 business rules in entities and services~\cite{aniche2018}. The departure is a business rule of one endpoint put where the concerns that
 cut across requests go. Spring's base application draws the same line. Its one advice class
@@ -247,13 +248,18 @@ seven. Intervals are 95\%, with the chain as the unit.
 % source: results/paperICSA/table1_data.md (just-solve 08-08 19:20: 2 chains a style); table2_holds.md
 % and results/freedom/REPORT.md (95% intervals: cluster-robust, cluster bootstrap, chains resampled)
  Four give the \emph{plain request}. Four say or
-do something to disperse the structure. So each pushes
+do something to disperse the code. So each pushes
 Spring (under test) away from its convention and OfficeFloor (reference) toward its own. The \emph{cost formula} analysis states a cost in the prompt. Each
 function a change touches costs $\max(W,1)\cdot C\cdot\max(L,1)$. $C$ is the function's cyclomatic
 complexity, $W$ the summed complexity of the other methods of its class, and $L$ its lines added or
-edited. The costs are summed, then multiplied by the number of files touched. The \emph{cohesion} analysis asks in plain words for each piece of logic in a
+edited. The costs are summed, then multiplied by the number of files touched. A gate on the same cost
+also ran. Its line was the 95th percentile of the cost of OfficeFloor's changes under the plain
+request. It hardly acted: 2 of Spring's 600 changes and 1 of OfficeFloor's 600 crossed the line.
+% source: results/paperICSA/table8_gate.md (impact_gated 09-01 00:45: formula in the prompt of every
+% change; line 95.0; changes scored 600 and 600; over the line at the first try, Spring 2, OfficeFloor 1)
+The \emph{cohesion} analysis asks in plain words for each piece of logic in a
 small unit with a single responsibility, and for no class to become a catch-all. The other two
-give the plain request and act afterwards. In one the same cost formula gates the change once for correction. In the other an AI reviewer comments on
+give the plain request and act afterwards. In one the same cost is never stated, and a change over the same line gets one refactoring. In the other an AI reviewer comments on
 structure.
 % source: results/paperICSA/table1_data.md (chains per style: 2 to 10); the prompts are in each
 % pinned chain's evolve-results/config/config.yaml (prompt_strategies: impact_gated, cohesion-prompt)
@@ -416,7 +422,7 @@ rewrote more old lines per change than Spring's agent in 6 of 7 analyses.
 Fourth, why. The model does not yet read what binds code to a class.
 
 \textbf{Threats.} The evidence is narrow. One agent with one model solved one stream on one small
-application, with one endpoint and up to 60 changes. The conditions were separate runs on different dates, and the plain
+application, with every change made to one endpoint and up to 60 changes. The conditions were separate runs on different dates, and the plain
 requests ran on other Claude Code versions than the two prompts. So a difference between
 conditions is not the prompt's alone.
 % source: results/paperICSA/table1_data.md (Claude Code: the plain requests 2.1.220 to 2.1.233; the
@@ -445,7 +451,13 @@ paper's conjecture. We will run a prompt arm that does. Three conditions are run
 chains a style, with one model. One is the plain request. One states only a target that charges for
 touching old code, which rewards OfficeFloor's shape. One states only a target that charges for opening
 new classes, which rewards Spring's. So
-each style is pushed once with its grain and once against it, with the guides held alike. The arm
+each style is pushed once with its grain and once against it, with the guides held alike. A chain
+leaves OfficeFloor's convention when its new rules are called from existing methods and are no
+longer steps the configuration runs. The count that marks it is set when the experiment is built,
+before any run.
+% the mirror of Spring's leaving: births fall and the share of new classes no code calls falls; the
+% count is still open in PLAN.md (the prompt arm's row in section 5; section 11 rows 26 and 27)
+ The arm
 also carries the second question, where the code goes when it leaves. Our guess is toward code
 that is run and not called. An agent pressed to add code without disturbing old code reaches for
 components that a framework or a configuration runs. A style that has them takes the pressure
@@ -483,7 +495,7 @@ of ten chains. A plain request for
 cohesion kept Spring's style, in smaller classes that each change had to wire into a caller.
 OfficeFloor, the reference built as a pipeline, kept its shape under both prompts, though not its
 amount of code. Both prompts pushed toward that shape, and OfficeFloor's guide already asked
-for it, so this shows a reference holding still. So whether a style with parts that are run takes such a target inside its convention is a
+for it. That shows a reference holding still. Whether a style with parts that are run takes such a target inside its convention is a
 question here and not a finding. The fitted model says the prompts moved births, while a class that already held code went on
 drawing more in both styles. Nothing here says which outcome
 is better. It says a target stated in a prompt can change the architecture in effect, and that
