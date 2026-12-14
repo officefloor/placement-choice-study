@@ -31,6 +31,19 @@ on the total or the rate, gate 2's figure for a flat slope. The committed selfte
 Each step ends by printing the next command; steps 02, 07, 10, 11, 12 and 13 write the brief for a lab
 note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then phase 1 from step 03.**
 
+**The ICSA 2027 paper (submitted 14 December 2026):** `paperICSA/paper2.tex`, "Architectural Drift by
+Instruction", was submitted to the New and Emerging Ideas track, built at commit `b984206` (the rebuild
+is `76b3c05`); `paperICSA/paper.tex`, written beside it, was not submitted. It is exploratory, on the
+petclinic data only: a prompt that states a structural target can move an agent's code out of its
+style's conventions (under the cost formula, Spring's advice and aspects in three of ten chains), with
+OfficeFloor as the reference and a prompt arm planned to test it (PLAN.md §5 and §11 rows 26 and 27;
+still open there: what count marks a chain leaving its convention, and the wording of the two targets).
+The PDF can be replaced until 20 December 2026; notification is 19 January 2027, camera-ready
+29 January. The anonymised copy of the repository that the paper links stands as of 7 December and is
+not being updated (the paper says what it holds and what is later). Until the review is over, treat
+`paper2.tex` as submitted: change it only when the author asks, and rebuild with `paperICSA/build.sh`
+from a clean tree (`paperICSA/README.md` has the tables and their sources).
+
 ## Rules
 
 1. **The confirmatory data are locked.** Never read, fit, simulate, project or even list the
