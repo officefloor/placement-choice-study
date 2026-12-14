@@ -11,25 +11,52 @@ same problems; the forces are set against shape and code-quality metrics as fore
 - `PLAN.md`: the plan. **Draft, not registered.** Read §2 (where it came from), §3 (definitions),
   §4 (the model), §5 (data roles), §8 (phases), §10 (open decisions D1 to D11) before building.
 - `exploration/petclinic/`: the post hoc exploration the hypotheses came from (scratch scripts,
-  pure Python). Its numbers are a lead, not a result: phase 1 must reproduce them through the real
-  pipeline, or explain each difference.
+  pure Python). Its numbers are a lead, not a result: phase 1 put them through the real
+  pipeline (lab note 1: births and concentration reproduce closely; three of the exploration's rows are
+  not yet set beside the pipeline's).
 - `labnotes/`: one note per phase (convention in its README). Blog posts are drafted in `blog/`
   (gitignored) and published on the author's blog, in the author's voice.
 - `CLAUDE.local.md` (gitignored): who the author is, where things are published, and why the tracked
   files do not say. Read it with this file.
 
-**Where the study stands (30 November 2026):** phase 0 built (PLAN.md §11 row 5), and rebuilt to the
-decisions D1 to D11 (§11 rows 7 and 8: handlers removed, one core model for all code, sinew from
-re-use against chance, H4 by volume): the step scripts `step01_…` to `step13_…`, the package
-`placement_choice/`, tests, parameter recovery, the R cross-check. A review before the experiment (30 November) changed the plan and code, §11 rows 10 to 24: H3 read
-within a class, H4 a difference, the tests tried on worlds with nothing to find (`model/size.py`),
-forced read ignoring injection (MEASURE_VERSION 4), outside measures of a black hole and the God
-class as readings (H15), sinew against mass, the front end as a stratum, and **a gate after phase 1
-written before it is run (§8.5)**. Left for the author before the tag, on exploratory figures: H3's band
-(D7), whether H3 is tested on every placement or on changes to the class's own problem, the horizon
-on the total or the rate, gate 2's figure for a flat slope. The committed selftest outputs predate the rebuild: step 02 regenerates them.
+**Where the study stands (14 December 2026):** the plan is still a draft (no `plan-v1` tag). Phases 0
+and 1 are built and run; phase 2's measurement is running and in trouble.
+
+- **Phase 0, done** (lab note `labnotes/2026-12-11-phase0-building-the-pipeline.md`): the step scripts
+  `step01_…` to `step13_…`, the package `placement_choice/`, tests, parameter recovery, the R
+  cross-check; rebuilt to the decisions D1 to D11 and to the review of 30 November (PLAN.md §11 rows 7
+  to 24: handlers removed, one core model for all code, sinew from re-use against chance, H3 read within
+  a class, H4 a difference by volume, forced read ignoring injection, the gate after phase 1 written
+  before it was run, §8.5). Since then: measurement streamed one unit at a time (MEASURE_VERSION 5), a
+  guard that asks before a step runs on uncommitted code, a Java tool retried once when its JVM crashes.
+- **Phase 1, done** (lab note `labnotes/2026-12-11-phase1-petclinic-through-the-pipeline.md`,
+  `results/phase1/COMPARISON.md`): the eight petclinic analyses through the pipeline. Births are the
+  solid finding (H1 holds in every analysis; mass pulls new code in both forms). The gate (§8.5): gates
+  1 and 5 come out on their first line, each with one exception; gate 2 (the slope within a class) is
+  mixed, and the slope on a class's own problem leans negative; gate 3 (the horizon) cannot close until
+  the sinew that classes reach is reported; gate 6 (all of it roughly holds): no. Old code disturbed was
+  added as a reading (H16, row 25): OfficeFloor disturbed more, against the form expected to spare it.
+  The note asks for step 04 to be rerun clean before anything from it is quoted.
+- **Phase 2, running:** the sample is drawn (step 08, `samples/open-source-explore`).
+  `./step09_measure_histories.sh open-source-explore` was started on 12 December and is reading the 14
+  largest repositories one at a time. **No repository has been measured yet: the first three each ran
+  for 5 to 22 hours and failed** (`results/measure/open-source-explore/logs/solo.jsonl`, `solo.out`):
+  openjdk/jdk (`git diff` died with a segmentation fault), apache/hive (a ClassCastException in
+  `instrument/Pull.java`, `Pull.tokens`), OpenNMS/opennms (the JVM aborted, exit −6, after 20h48m in
+  the trees before the units). The fourth (rstudio/rstudio) was running on 14 December. These look
+  like faults in the tools on very large histories, not in the repositories: worth finding before more
+  days are spent, and before step 10.
+- **The prompt arm** (rows 26 and 27, 14 December) is planned, not built: see the next paragraph.
+
+Left for the author before the tag: H3's band (D7); whether H3 is tested on every placement or on
+changes to the class's own problem; whether one analysis in either form is enough for gate 2; the
+horizon on the total or the rate, and a reported figure for the sinew classes reach (gate 3); gate 2's
+figure for a flat slope; for the prompt arm, the count that marks a chain leaving its convention and
+the wording of the two targets. Proposed in lab note 1 and not made: fits that say "not estimable" when
+they separate, and the exploration's three missing rows beside the pipeline's.
 Each step ends by printing the next command; steps 02, 07, 10, 11, 12 and 13 write the brief for a lab
-note in `labnotes/briefs/`. **Next: `./step02_selftest.sh` (lab note 0), then phase 1 from step 03.**
+note in `labnotes/briefs/`. **Next: settle step 09's failures, let it finish (run it again to resume),
+then `./step10_model_histories.sh` (lab note 2), where gates 2 and 3 are read again.**
 
 **The ICSA 2027 paper (submitted 14 December 2026):** `paperICSA/paper2.tex`, "Architectural Drift by
 Instruction", was submitted to the New and Emerging Ideas track, built at commit `b984206` (the rebuild
