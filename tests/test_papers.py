@@ -65,7 +65,47 @@ def test_new_class_kinds():
     kinds = {"A": "other", "F": "filter", "B": "body advice", "C": "body advice", "D": "aspect", "E": "exception"}
     at = {"A": 1, "F": 2, "B": 2, "C": 4, "D": 5, "E": 5}
     assert first_row(kinds, at, [1, 2, 3, 4, 5, 6]) == [
-        6, 4, 2, "body advice and filter", 4, 2, 0.5, 3, 2, 0.67, 1, "2 4 5"]
+        6, 4, 2, "body advice and filter", 4, 2, 0.5, 3, 2, 0.67, 1, "2 4 5", "2"]
     assert first_row({"A": "other", "E": "exception"}, {"A": 1, "E": 3}, [1, 3]) is None
     last = first_row({"F": "filter"}, {"F": 9}, [1, 9])  # born at the last change: nothing later to share
     assert last[2] == 9 and last[4] == 0 and last[6] is None and last[9] is None
+
+
+def test_gate_tally():
+    """paperICSA.gate counts a change as over the line by its tries' grades, and reads whether the
+    prompt held the formula from the prompt recorded with the change."""
+    from paperICSA.gate import tally
+
+    def change(grades, refactors=0, prompt="Implement it.", **gate):
+        return {"request": {"prompt": prompt},
+                "impact_gate": {"enabled": True, "block_percentile": 95.0, "max_refactors": 3, "refactors": refactors,
+                                "attempts": [{"kind": "implement", "grade": g} for g in grades], **gate}}
+
+    t = tally([change([10.0]), change([97.0, 40.0], refactors=1), change([95.0, 99.0], refactors=1, stopped=True),
+               change([50.0], prompt="cost = max(WMC_other, 1) * CC"), {"impact_gate": {"enabled": False}}, {}])
+    assert (t["changes"], t["over_first"], t["refactors"], t["over_kept"], t["stopped"], t["formula"]) == (4, 2, 2, 1, 1, 1)
+    assert t["modes"] == {"block"} and t["lines"] == {95.0}
+    assert tally([change([96.0], enforcement="advisory")])["modes"] == {"advisory"}
+
+
+def test_tex_groups():
+    """A grouped table keeps a condition's rows together: the label spans them, the space falls between."""
+    from paperICSA.tables import tex_lines
+    rows = [["A long label", "Spring", "1"], ["", "OfficeFloor", "2"], ["B", "Spring", "3"], ["", "OfficeFloor", "4"]]
+    plain, grouped = tex_lines(["Told", "Style", "N"], rows, "lll"), tex_lines(["Told", "Style", "N"], rows, "lll", 2)
+    assert "\\addlinespace" not in "".join(plain) and plain[4] == "A long label & Spring & 1 \\\\"
+    assert grouped[4] == "\\multirow[t]{2}{=}{A long label} & Spring & 1 \\\\"
+    assert grouped[5] == " & OfficeFloor & 2 \\\\" and grouped[6] == "\\addlinespace"
+    assert sum(line == "\\addlinespace" for line in grouped) == 1  # between the groups, not after the last
+
+
+def test_base_kinds():
+    """The base application's classes that the framework runs, by what each declares."""
+    from paperICSA import interceptors
+    advice = "@ControllerAdvice\npublic class A { @ExceptionHandler void h() {} }"
+    assert interceptors.base_kind(advice, "A") == "controller advice"
+    assert interceptors.base_kind("@ControllerAdvice class B extends RequestBodyAdviceAdapter {}", "B") == "body advice"
+    assert interceptors.base_kind("@Aspect\npublic class C {}", "C") == "aspect"
+    assert interceptors.base_kind("class D implements ConstraintValidator<X, Y> {}", "D") == "bean validator"
+    assert interceptors.base_kind("@Service\npublic class E {}", "E") is None
+    assert interceptors.base_kind("class F {}", "G") is None

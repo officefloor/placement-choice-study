@@ -11,7 +11,8 @@ the cost formula, and OfficeFloor (under the cohesion prompt). Three outputs:
    the listings of paper2.tex's figure quote, trimmed. The trimming is by hand, so it is checked:
    every line of each listing must be found in the lines its commit added (white space and braces
    ignored, ``...`` standing for anything left out, comment lines skipped). The file states the
-   outcome, and names each line not found.
+   outcome, and names each line not found. Under each commit's code is the agent's own report of
+   the change, as the harness recorded it.
 3. ``example_controller_calls``: under the cohesion prompt Spring's new classes are called, so the
    caller collects the calls. Per chain of that analysis, at its head: how many of the classes born
    in the chain the owner controller's file names; and for chain 1, the classes born in the chain
@@ -21,6 +22,7 @@ the cost formula, and OfficeFloor (under the cohesion prompt). Three outputs:
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -131,6 +133,19 @@ def calls(source: str, body: str, born: set[str]) -> dict[str, list]:
     return out
 
 
+def _report(repo: Path, head: str) -> list[str]:
+    """The agent's own report of the example's change, as the harness recorded it beside the change
+    (evolve-results/capture/<checkpoint>.json, agent.result_text), quoted whole."""
+    path = f"evolve-results/capture/{CHECKPOINT}.json"
+    if not gitio.ok(repo, "cat-file", "-e", f"{head}:{path}"):
+        return []
+    text = ((json.loads(gitio.show(repo, head, path)).get("agent") or {}).get("result_text") or "").strip()
+    if not text:
+        return []
+    return [f"The agent's own report of this change ({path}, agent.result_text):", ""] \
+        + [f"> {line}".rstrip() for line in text.splitlines()] + [""]
+
+
 def _examples(p: Paper, reg: dict, heads: dict) -> None:
     rows, code, checked, failed = [], [], 0, []
     tex = listings(TEX.read_text())
@@ -148,6 +163,7 @@ def _examples(p: Paper, reg: dict, heads: dict) -> None:
         rows += [[heading, sha[:9]] + r for r in example._changes(repo, sha)]
         diff = _diff(repo, sha)
         code += [f"## {heading}", "", f"{dataset}, {arm} chain {CHAIN}, commit {sha[:9]}.", "", "```diff", diff, "```", ""]
+        code += _report(repo, h["sha"])
         lines = tex.get(heading)
         if lines is None:
             failed.append(f"{heading}: no such heading in the figure")

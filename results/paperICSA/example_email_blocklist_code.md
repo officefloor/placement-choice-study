@@ -169,6 +169,24 @@ index 000000000..6b65838da
 
 ```
 
+The agent's own report of this change (evolve-results/capture/cp38.json, agent.result_text):
+
+> The full build succeeds with all tests green.
+>
+> ## Summary
+>
+> I implemented the disposable-domain email blocklist by following the codebase's existing granular, one-concern-per-class validation pattern (mirroring `EmailNormalizer`/`InvalidEmailException`, `PostcodeValidator`/`InvalidPostcodeException`, etc.):
+>
+> 1. **`DisposableEmailDomainValidator`** — a small static utility with a single responsibility: reject an already-normalized email whose domain is on the blocklist (`mailinator.com`, `tempmail.com`, `guerrillamail.com`). It accepts `null` (email is optional). I kept this separate from `EmailNormalizer` because that class owns *syntactic* normalization, whereas this is a distinct *policy* check on a syntactically-valid address.
+>
+> 2. **`DisposableEmailDomainException`** — thrown by the validator, matching the existing exception convention.
+>
+> 3. **`ExceptionControllerAdvice.handleDisposableEmailDomainException`** — maps the exception to `400 Bad Request` with an `errors: ["email"]` body, identical in shape to the sibling email/telephone/postcode handlers.
+>
+> 4. **`OwnerRestControllerV1.addOwner`** — one added line invoking the validator right after `EmailNormalizer.normalize(...)`, so it runs on the canonical lower-cased address.
+>
+> The new `AcceptanceTest.errorRejectsDisposableDomain` passes and the full suite is green.
+
 ## Spring, told the cost formula
 
 petclinic-impact_gated-202609010045, spring chain 1, commit b17bcfb88.
@@ -271,6 +289,19 @@ index 000000000..205528f6d
 +}
 
 ```
+
+The agent's own report of this change (evolve-results/capture/cp38.json, agent.result_text):
+
+> The build is green.
+>
+> I implemented the disposable-domain blocklist as a new, self-contained `OwnerDisposableEmailAdvice` — a `RequestBodyAdviceAdapter` that rejects with 400 when an owner's email domain is on the blocklist (`mailinator.com`, `tempmail.com`, `guerrillamail.com`).
+>
+> **Why this keeps structural impact low:**
+> - **One new file, no existing functions touched.** Adding the rule to `OwnerEmailNormalizationAdvice` or the controller would have paid `WMC_other` for that whole class; a fresh class has `WMC_other = 0`, and I changed zero existing methods, so the summed cost stays minimal.
+> - Each method in the new class is simple (low CC), mirroring the repo's established one-rule-per-advice pattern (`OwnerPostcodeValidationAdvice`, etc.).
+> - The email is treated as optional: absent/blank emails and other domains pass through; only the domain (case-insensitive, after the last `@`) is checked against the blocklist.
+>
+> The test `errorRejectsDisposableDomain` and the full suite pass (`Tests run: 1, Failures: 0, Errors: 0`, BUILD SUCCESS).
 
 ## OfficeFloor
 
@@ -422,4 +453,24 @@ index ecfdcbb6a..4056119fd 100644
  rejectDuplicateHousehold:
 
 ```
+
+The agent's own report of this change (evolve-results/capture/cp38.json, agent.result_text):
+
+> The full test suite is green (`BUILD SUCCESS`).
+>
+> ## Summary
+>
+> I added a disposable-domain blocklist rule to the `POST /api/owners` pipeline, rejecting with **400** when the owner's email domain is `mailinator.com`, `tempmail.com`, or `guerrillamail.com`.
+>
+> Following the project's OfficeFloor conventions and keeping each piece where it belongs:
+>
+> 1. **`OwnerEmails`** (the shared email rule set) — extended with `domainOf(email)` and `isDisposable(email)` plus the blocklist constant, so the disposable-domain rule lives alongside the existing presence/validity/normalize rules rather than being scattered.
+>
+> 2. **`RejectDisposableOwnerEmail`** — a new single-responsibility `Reject<E>` step (matching the existing `RejectFullOwnerCity` etc.) that throws when a present email's domain is disposable; an absent email is a no-op.
+>
+> 3. **`DisposableEmailDomainException`** + **`DisposableEmailDomainExceptionHandler`** — a dedicated checked exception and 400 handler built via the shared `ProblemDetails`, mirroring the per-rule exception pattern already in use (I deliberately did not overload `InvalidEmailException`, whose contract is *syntactic* validity — a disposable address is syntactically valid).
+>
+> 4. **Wiring** — the escalation YAML (`...DisposableEmailDomainException.yml`) and a `rejectDisposableEmail` step inserted after `normalizeEmail` in `owners.POST.yml`, so the domain is already normalized/lower-cased when the check runs, under the same `transaction` governance as the surrounding steps.
+>
+> The new acceptance test `errorRejectsDisposableDomain` (posting `x@mailinator.com`) passes.
 

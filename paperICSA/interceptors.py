@@ -23,6 +23,11 @@ can be counted as named when it is not; the count of classes not called errs low
 *The first request interceptor* (table 5, first interceptor): for each chain that opened any, the
 change at which its first was born, and what the chain's later changes then opened. It asks
 whether the interceptors came one by one or followed a first one that the chain already held.
+
+*The base application* (table 9): the classes the framework runs that each style's application held
+before the first change (the commit the pinned chains start from), sorted by the same declarations.
+It shows what the codebase itself used advice, aspects, filters and bean validators for before any
+prompt, which is the convention a new class is read against.
 """
 
 from __future__ import annotations
@@ -86,6 +91,44 @@ def kind(source: str, name: str) -> str:
     return "other"
 
 
+def base_kind(source: str, name: str) -> str | None:
+    """For the base application: the kind of a class the framework runs (one of KINDS, "bean
+    validator", or "controller advice" for an advice class that is not body advice), else None."""
+    d = declared(source, name)
+    if d is None:
+        return None
+    k = kind(source, name)
+    if k in KINDS or k == "bean validator":
+        return k
+    return "controller advice" if d[1] & {"ControllerAdvice", "RestControllerAdvice"} else None
+
+
+def base_rows(reg: dict, datasets: list[str]) -> list[list]:
+    """Table 9's rows: per style and base commit (the merge-base of a pinned chain and its
+    repository's base_ref), each class under src/main that the framework runs, its kind, and how
+    many @ExceptionHandler methods it declares."""
+    bases: dict[tuple, int] = {}
+    for h in chains.read_heads():
+        if h["dataset"] in datasets and h["arm"] in ARMS:
+            repo = reg["repos"][h["repo"]]
+            path = Path(repo["path"]).expanduser()
+            base = gitio.git(path, "merge-base", h["sha"], repo["base_ref"]).strip()
+            bases[(h["arm"], path, base)] = bases.get((h["arm"], path, base), 0) + 1
+    rows = []
+    for (arm, path, base), n in sorted(bases.items(), key=lambda kv: (list(ARMS).index(kv[0][0]), kv[0][2])):
+        found = []
+        for file in gitio.ls(path, base, MAIN):
+            if not file.endswith(".java"):
+                continue
+            source = gitio.show(path, base, file)
+            k = base_kind(source, Path(file).stem)
+            if k:
+                found.append([ARMS[arm], base[:9], n, Path(file).stem, k,
+                              len(re.findall(r"@ExceptionHandler\b", _COMMENT.sub("", source)))])
+        rows += found or [[ARMS[arm], base[:9], n, "–", "none", 0]]
+    return rows
+
+
 def simple(cls: str) -> str:
     """The class's own name: .../rest/advice/OwnerAdvice.MissingException -> MissingException (a
     nested class is sorted by its own declaration, not its outer class's)."""
@@ -131,7 +174,8 @@ def first_row(kinds: dict[str, str], at: dict[str, int], changes: list[int]) -> 
     return [len(changes), len(inter), first, " and ".join(first_kinds), len(later), len(later_with),
             share(len(later_with), len(later)), len(later_new), len(later_inter),
             share(len(later_inter), len(later_new)), len(same),
-            " ".join(str(cp) for cp in sorted(set(inter.values())))]
+            " ".join(str(cp) for cp in sorted(set(inter.values()))),
+            " ".join(str(cp) for cp in sorted({cp for c, cp in inter.items() if kinds[c] == "filter"}))]
 
 
 def birth(repo: Path, head: str, path: str) -> str | None:
@@ -182,6 +226,8 @@ def build(p: Paper, short=lambda n: n) -> dict[tuple, dict[str, int]]:
     with_any: dict[tuple, list[bool]] = {k: [] for k in keys}
     firsts = []  # table 5, first interceptor: when a chain's first was born, and what followed it
     by_chain = []  # table 5 by chain: what each chain opened, so a share over the chains can be seen in each
+    from paperICSA import prompts  # which analysis stated the cost formula (the second paper's table II)
+    formula = []  # Spring's chains under the cost formula, for the second paper: paper2.tex's table II
     for n, h, f in todo:
         repo = Path(reg["repos"][h["repo"]]["path"]).expanduser()
         key, any_here = (n, h["arm"]), False
@@ -209,8 +255,18 @@ def build(p: Paper, short=lambda n: n) -> dict[tuple, dict[str, int]]:
                         + [own.get("exception", 0), own.get("bean validator", 0), own.get("other", 0),
                            own.get("not read", 0), own_who.get("wiring", 0) + own_who.get("nothing", 0),
                            own_who.get("java", 0)])
+        if prompts.CONDITIONS.get(n) == prompts.FORMULA and h["arm"] == "spring":
+            formula.append([str(h["chain"]), sum(own.values()), own.get("body advice", 0), own.get("aspect", 0),
+                            own.get("filter", 0), own_who.get("wiring", 0) + own_who.get("nothing", 0),
+                            str(row[2]) if row else "–"])
         prog.step(note=f"{short(n)} {h['arm']} chain{h['chain']}")
     prog.done()
+    if formula:  # the same counts as table5_by_chain and table5_first_interceptor, cut to what the paper
+        # shows and turned on its side (a column per chain), which takes fewer lines of the page
+        formula.sort(key=lambda r: int(r[0]))
+        names = ["Chain", "New classes", "Body advice", "Aspects", "Filters", "No code calls", "First at change"]
+        side = [[name] + [r[i] for r in formula] for i, name in enumerate(names)]
+        p.tex("table5_formula_chains", side[0], side[1:], "l" + "r" * len(formula))
     header = (["Analysis", "Style", "Chains", "New classes", "Request interceptors", "Share", "Chains with any"]
               + [f"... {k}" for k in KINDS] + ["Exceptions", "Bean validators", "Other", "Not read",
                                                "Named by no other Java", "Share of new classes",
@@ -259,7 +315,7 @@ def build(p: Paper, short=lambda n: n) -> dict[tuple, dict[str, int]]:
             ["Analysis", "Style", "Chain", "Changes", "Request interceptors", "First at change", "Kind of the first",
              "Later changes", "... that opened a request interceptor", "Share of later changes",
              "Later new classes", "... request interceptors", "Share of later new classes",
-             "... of the first's kind", "Changes that opened one"],
+             "... of the first's kind", "Changes that opened one", "... a filter"],
             firsts,
             "One row per chain that opened a request interceptor (the same classes and kinds as "
             "table5_by_chain; a chain with none has no row). Changes: the chain's changes (checkpoints, numbered "
@@ -269,10 +325,25 @@ def build(p: Paper, short=lambda n: n) -> dict[tuple, dict[str, int]]:
             "many of them had a request interceptor born in them, and the share. Later new classes: the classes "
             "born after the first's change; ... request interceptors: how many of them are request "
             "interceptors, and the share; ... of the first's kind: how many of those are of a kind born at the "
-            "first's change. Changes that opened one: every change with a request interceptor born in it. "
+            "first's change. Changes that opened one: every change with a request interceptor born in it; ... a "
+            "filter: those of them with a filter born in it (a filter at a request that cuts across the "
+            "endpoint's rules is within Spring's convention, so the filters are told apart from the rest). "
             "A later interceptor after a first one is an order in time: it does not show that the agent copied "
             "the first. Source: results/measure/<name>/<style>-chain<n>/placements.csv (cp, class_new, placed) "
             "and the chain repositories at the heads pinned in pins/heads.tsv (paperICSA/interceptors.py).")
+    p.table("table9_base_application", "Table 9. The classes the framework runs in each style's application "
+            "before the first change (exploration)",
+            ["Style", "Base commit", "Pinned chains from it", "Class", "Kind", "Exception handlers"],
+            base_rows(reg, p.datasets),
+            "One row per class under src/main of the application as it stood before the first change (the "
+            "merge-base of each pinned chain and its repository's base_ref in runs.yaml; pinned chains from it: "
+            "how many start there) that the framework runs: a request interceptor (the kinds of "
+            "table5_new_classes, by what the class declares), a bean validator (implements ConstraintValidator), "
+            "or controller advice that is not body advice (@ControllerAdvice or @RestControllerAdvice). "
+            "Exception handlers: the @ExceptionHandler methods the class declares. A style with no such class "
+            "has one row saying none. What a class is for beyond its kind is read from its name and source, not "
+            "computed. Source: the chain repositories at the heads pinned in pins/heads.tsv "
+            "(paperICSA/interceptors.py).")
     say(p.label(), f"new classes sorted by kind: {sum(sum(c.values()) for c in counts.values())} over "
         f"{len(todo)} chains")
     return told

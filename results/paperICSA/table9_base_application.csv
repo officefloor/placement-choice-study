@@ -1,0 +1,9 @@
+Style,Base commit,Pinned chains from it,Class,Kind,Exception handlers
+Spring,25112acf7,59,ExceptionControllerAdvice,controller advice,4
+Spring,25112acf7,59,PetAgeValidator,bean validator,0
+Spring,25112acf7,59,CallMonitoringAspect,aspect,0
+Spring,47c0b533e,12,ExceptionControllerAdvice,controller advice,4
+Spring,47c0b533e,12,PetAgeValidator,bean validator,0
+Spring,47c0b533e,12,CallMonitoringAspect,aspect,0
+OfficeFloor,0c5469c4d,12,PetAgeValidator,bean validator,0
+OfficeFloor,ee199b9b0,59,PetAgeValidator,bean validator,0

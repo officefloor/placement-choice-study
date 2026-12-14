@@ -1,0 +1,5 @@
+Analysis,Style,Chains,Formula in the prompt of,Line (percentile),Mode,Refactorings allowed,Changes scored,Over the line at the first try,Share,Chains with any,Refactorings run,Kept while over the line,Chains stopped
+impact_gated 09-01 00:45,Spring,10,every change,95.0,block,3,600,2,0.003,2 of 10,2,0,0
+impact_gated 09-01 00:45,OfficeFloor,10,every change,95.0,block,3,600,1,0.002,1 of 10,1,0,0
+impact_gated 09-03 17:57,Spring,10,no change,95.0,advisory,1,600,171,0.285,10 of 10,171,106,0
+impact_gated 09-03 17:57,OfficeFloor,10,no change,95.0,advisory,1,600,24,0.04,10 of 10,24,8,0
