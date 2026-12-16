@@ -125,10 +125,18 @@ def _nloc(row: dict) -> int:
         return 0
 
 
-def schedule(rows: list[dict], workers: int, solo_nloc: int = SOLO_NLOC) -> tuple[list[dict], list[list[dict]]]:
+def resumable(full_name: str) -> bool:
+    """A repository whose run stopped and left its finished stages to resume (measure.Stages)."""
+    return (paths.WORK / "history" / full_name.replace("/", "__") / "stages.json").is_file()
+
+
+def schedule(rows: list[dict], workers: int, solo_nloc: int = SOLO_NLOC,
+             resume: set[str] = frozenset()) -> tuple[list[dict], list[list[dict]]]:
     """Largest first: repositories at or above ``solo_nloc`` are read one at a time, in descending
-    size; the rest are shared round-robin between ``workers`` so each gets a mix of the largest left."""
-    ordered = sorted(rows, key=lambda r: (-_nloc(r), r["full_name"]))
+    size; the rest are shared round-robin between ``workers`` so each gets a mix of the largest left.
+    Those in ``resume`` (a stopped run left work to resume) go first in their group, so the work kept
+    is used before another run can stop."""
+    ordered = sorted(rows, key=lambda r: (r["full_name"] not in resume, -_nloc(r), r["full_name"]))
     solo = [r for r in ordered if _nloc(r) >= solo_nloc]
     rest = [r for r in ordered if _nloc(r) < solo_nloc]
     workers = max(1, int(workers))
@@ -240,7 +248,7 @@ def measure_dataset(reg: dict, dataset: str, force: bool = False, workers: int =
         (logs / "earlier").mkdir(exist_ok=True)
         old.rename(logs / "earlier" / f"{stamp}-{old.name}")
     if left:
-        solo, parts = schedule(left, workers)
+        solo, parts = schedule(left, workers, resume={r["full_name"] for r in left if resumable(r["full_name"])})
         counts["solo"], counts["workers"] = len(solo), len(parts)
         solo_left: set[str] = set()
         if solo:

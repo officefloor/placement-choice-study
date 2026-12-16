@@ -41,3 +41,11 @@ def test_missing_nloc_is_small_and_workers_at_least_one():
     solo, parts = schedule(rows, workers=0, solo_nloc=1)
     assert solo == []
     assert [[r["full_name"] for r in part] for part in parts] == [["unknown"]]
+
+
+def test_a_repository_left_to_resume_goes_first_in_its_group():
+    rows = [{"full_name": "big", "nloc": 900}, {"full_name": "mid", "nloc": 500},
+            {"full_name": "s1", "nloc": 10}, {"full_name": "s2", "nloc": 20}]
+    solo, parts = schedule(rows, 1, solo_nloc=400, resume={"mid", "s1"})
+    assert [r["full_name"] for r in solo] == ["mid", "big"]
+    assert [r["full_name"] for r in parts[0]] == ["s1", "s2"]
