@@ -1114,7 +1114,7 @@ public final class Pull {
 				Path root = Path.of(r[1]);
 				List<Path> files;
 				try (var s = Files.walk(root)) {
-					files = s.filter(p -> p.toString().endsWith(".java")).sorted().toList();
+					files = s.filter(p -> p.toString().endsWith(".java") && Files.isRegularFile(p)).sorted().toList();
 				}
 				int methods = 0, positions = 0, problems = 0, largest = 0;
 				for (Path p : files) {
@@ -1482,7 +1482,7 @@ public final class Pull {
 					continue;
 				}
 				try (var files = Files.walk(root)) {
-					for (Path p : files.filter(x -> x.toString().endsWith(".java")).sorted().toList()) {
+					for (Path p : files.filter(x -> x.toString().endsWith(".java") && Files.isRegularFile(x)).sorted().toList()) {
 						String rel = root.relativize(p).toString();
 						List<String> problems = new ArrayList<>();
 						F f = file(rel, p, problems, r[0]);
@@ -1553,7 +1553,7 @@ public final class Pull {
 		List<String> out = new ArrayList<>();
 		List<Path> files;
 		try (var s = Files.walk(root)) {
-			files = s.filter(p -> p.toString().endsWith(".java")).sorted().toList();
+			files = s.filter(p -> p.toString().endsWith(".java") && Files.isRegularFile(p)).sorted().toList();
 		}
 		List<Shaped> parsed = new ArrayList<>();
 		Set<String> appMethods = new HashSet<>();

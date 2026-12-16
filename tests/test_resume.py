@@ -1,0 +1,185 @@
+"""A measurement that stops resumes after the last stage it finished (17 December 2026: apache/hive was
+stopped by the machine running out of memory after 20 hours, and the run started again from nothing)."""
+
+import json
+import subprocess
+from collections import namedtuple
+from pathlib import Path
+
+import pytest
+
+from placement_choice import measure, progress, tools
+
+
+def _git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _repo(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "t@t")
+    _git(repo, "config", "user.name", "t")
+    shas = []
+    for n, body in enumerate(["class A {}\n", "class A { int x; }\n", "class A { int x; int y; }\n"]):
+        (repo / "src").mkdir(exist_ok=True)
+        (repo / "src" / "A.java").write_text(body)
+        if n == 1:
+            (repo / "src" / "B.java").write_text("class B {}\n")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-q", "-m", f"c{n}")
+        shas.append(_git(repo, "rev-parse", "HEAD"))
+    units = [measure.Unit(1, shas[1], shas[0]), measure.Unit(2, shas[2], shas[1])]
+    return repo, units
+
+
+class _Fake:
+    """The Java tools, counted; ``fail`` makes one of them stop the run once."""
+
+    def __init__(self, monkeypatch, fail=None):
+        self.calls = {"refactorings": 0, "pull": 0, "places": 0, "shape": 0, "ck": 0, "pmd": 0}
+        self.fail = fail
+
+        def listed(listing):
+            return [l.split("\t")[0] for l in Path(listing).read_text().splitlines() if l.strip()]
+
+        def run(name):
+            self.calls[name] += 1
+            if self.fail == name:
+                self.fail = None
+                raise RuntimeError(f"{name} stopped")
+
+        def refactorings(repo, units, out):
+            run("refactorings")
+            out.write_text("")
+
+        def pull(manifest_path, hints, out):
+            run("pull")
+            out.write_text("")
+
+        def places(listing, out):
+            run("places")
+            out.write_text("".join(json.dumps({"unit": u, "path": "src/A.java", "classes": []}) + "\n"
+                                   for u in listed(listing)))
+
+        def shape(listing, out):
+            run("shape")
+            out.write_text("")
+
+        def ck_many(trees, workers=4):
+            run("ck")
+            return {u: {("src/A.java", "A"): {"ck_cbo": 1.0}} for u in trees}
+
+        def pmd_many(trees):
+            run("pmd")
+            return {u: {} for u in trees}
+
+        for name, f in (("refactorings", refactorings), ("pull", pull), ("places", places), ("shape", shape),
+                        ("ck_many", ck_many), ("pmd_many", pmd_many)):
+            monkeypatch.setattr(tools, name, f)
+
+
+@pytest.fixture(autouse=True)
+def _quiet_timings(monkeypatch, tmp_path):
+    monkeypatch.setattr(progress, "TIMINGS", tmp_path / "timings.json")
+
+
+def _measure(repo, units, work, out):
+    return measure.measure(repo, units, work, out, root=".", keep=tools.production, full=False,
+                           metrics_at={2}, ck_workers=1)
+
+
+def _tables(out):
+    return {p.name: p.read_text() for p in sorted(out.iterdir()) if p.suffix in (".csv", ".json")}
+
+
+@pytest.mark.parametrize("stopped_in, rerun", [
+    ("pull", {"refactorings", "pull", "places", "shape", "ck", "pmd"}),
+    ("places", {"places", "shape", "ck", "pmd"}),
+    ("shape", {"shape", "ck", "pmd"}),
+    ("ck", {"ck", "pmd"}),
+])
+def test_a_stopped_run_resumes_after_its_last_finished_stage(monkeypatch, tmp_path, stopped_in, rerun):
+    repo, units = _repo(tmp_path)
+    clean = _Fake(monkeypatch)
+    _measure(repo, units, tmp_path / "w0", tmp_path / "o0")
+    want = _tables(tmp_path / "o0")
+
+    fake = _Fake(monkeypatch, fail=stopped_in)
+    with pytest.raises(RuntimeError):
+        _measure(repo, units, tmp_path / "w", tmp_path / "o")
+    before = dict(fake.calls)
+    counts = _measure(repo, units, tmp_path / "w", tmp_path / "o")
+    again = {k for k in fake.calls if fake.calls[k] > before[k]}
+    assert again == rerun
+    assert _tables(tmp_path / "o") == want
+    kept = {"pull": set(), "places": {"instrument"}, "shape": {"instrument", "places"},
+            "ck": {"instrument", "places", "shape"}}[stopped_in]
+    assert set(counts["resumed"]) == kept
+    assert clean.calls  # the clean run's tools were the fakes too
+
+
+def test_a_folder_from_other_inputs_is_cleared(monkeypatch, tmp_path):
+    repo, units = _repo(tmp_path)
+    fake = _Fake(monkeypatch, fail="ck")
+    with pytest.raises(RuntimeError):
+        _measure(repo, units, tmp_path / "w", tmp_path / "o")
+    (tmp_path / "w" / "stray").write_text("x")
+    before = dict(fake.calls)
+    counts = measure.measure(repo, units, tmp_path / "w", tmp_path / "o", root=".", keep=tools.production,
+                             full=False, metrics_at={1, 2}, ck_workers=1)      # other trees for CK
+    assert all(fake.calls[k] == before[k] + 1 for k in ("refactorings", "pull", "places", "shape"))
+    assert counts["resumed"] == {}
+    assert not (tmp_path / "w" / "stray").exists()
+
+
+def test_java_files_skip_a_directory_named_like_one(tmp_path):
+    (tmp_path / "odd.java").mkdir()
+    (tmp_path / "odd.java" / "In.java").write_text("class In {}\n")
+    (tmp_path / "A.java").write_text("class A {}\n")
+    assert [p.relative_to(tmp_path).as_posix() for p in tools.java_files(tmp_path)] == ["A.java", "odd.java/In.java"]
+
+
+def test_prune_leaves_a_directory_named_like_a_java_file(tmp_path):
+    t = measure.Trees.__new__(measure.Trees)
+    t.keep = lambda p: p.startswith("keep/")
+    (tmp_path / "x.java").mkdir()
+    (tmp_path / "x.java" / "Gone.java").write_text("")
+    (tmp_path / "keep").mkdir()
+    (tmp_path / "keep" / "Kept.java").write_text("")
+    t._prune(tmp_path)
+    assert (tmp_path / "keep" / "Kept.java").exists() and not (tmp_path / "x.java" / "Gone.java").exists()
+
+
+def test_make_room_clears_other_stopped_folders_oldest_first(monkeypatch, tmp_path):
+    import os
+    base = tmp_path / "history"
+    for k, name in enumerate(["old", "newer", "current"]):
+        (base / name).mkdir(parents=True)
+        os.utime(base / name, (1000 + k, 1000 + k))
+    free = {"gb": 40}
+    Usage = namedtuple("Usage", "total used free")
+
+    def usage(_):
+        return Usage(0, 0, free["gb"] * 2**30)
+
+    real_rmtree = measure.shutil.rmtree
+
+    def rmtree(d, ignore_errors=False):
+        free["gb"] += 70
+        real_rmtree(d, ignore_errors=ignore_errors)
+
+    monkeypatch.setattr(measure.shutil, "disk_usage", usage)
+    monkeypatch.setattr(measure.shutil, "rmtree", rmtree)
+    measure.make_room(base / "current", need_gb=100)
+    assert sorted(p.name for p in base.iterdir()) == ["current", "newer"]
+
+
+def test_ck_and_pmd_results_come_back_as_saved(tmp_path):
+    ck_at = {"cp1": {("a/A.java", "A"): {"ck_cbo": 2.0, "ck_tcc": None}}, "cp2": None, "cp3": {}}
+    pmd_at = {"cp1": {("a/A.java", "A"): {"pmd_god_class": True, "pmd_data_class": False}}, "cp2": {}, "cp3": {}}
+    measure.save_quality(tmp_path / "q.json", ck_at, pmd_at)
+    assert measure.load_quality(tmp_path / "q.json") == (ck_at, pmd_at)
+    measure.save_quality(tmp_path / "q.json", ck_at, None)
+    assert measure.load_quality(tmp_path / "q.json") == (ck_at, None)

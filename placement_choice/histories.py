@@ -233,8 +233,12 @@ def measure_dataset(reg: dict, dataset: str, force: bool = False, workers: int =
     counts = {"repositories": len(rows), "to_read": len(left), "solo": 0, "solo_nloc": SOLO_NLOC,
               "workers": 0, "retried_alone": 0, "failed": 0}
     logs = paths.RESULTS / "measure" / dataset / "logs"
-    for old in logs.glob("*.jsonl") if logs.exists() else []:
-        old.unlink()
+    # The last run's logs are kept under logs/earlier/, stamped, so its failures stay on record (they
+    # were deleted until 17 December 2026); the sampler starts each run with empty ones.
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    for old in sorted([*logs.glob("*.jsonl"), *logs.glob("*.out")]) if logs.exists() else []:
+        (logs / "earlier").mkdir(exist_ok=True)
+        old.rename(logs / "earlier" / f"{stamp}-{old.name}")
     if left:
         solo, parts = schedule(left, workers)
         counts["solo"], counts["workers"] = len(solo), len(parts)

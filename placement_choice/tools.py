@@ -37,6 +37,12 @@ def production(path: str) -> bool:
     return path.endswith(".java") and not _TEST.search(path)
 
 
+def java_files(tree: Path) -> list[Path]:
+    """The .java files under ``tree``, sorted. A directory whose name ends in .java (openjdk has
+    them) is not a file and is skipped."""
+    return sorted(p for p in Path(tree).rglob("*.java") if p.is_file())
+
+
 def java(*args: str, heap_mb: int | None = None) -> None:
     # A JVM that dies by a signal (a crash in its own JIT compiler: SIGSEGV reported as SIGABRT, -6)
     # is retried once: the tools are deterministic, so a second run writes the same output. Its crash
@@ -184,15 +190,21 @@ def _num(x) -> float | None:
 
 
 def ck(tree: Path) -> dict[tuple[str, str], dict] | None:
-    """(path, simple class name) -> CK's class metrics. None if CK did not run."""
+    """(path, simple class name) -> CK's class metrics. None if CK did not run (or failed); empty for a
+    tree with no Java."""
     jar = paths.LIB / "ck.jar"
-    if not jar.is_file() or not any(tree.rglob("*.java")):
+    if not jar.is_file():
         return None
+    if not java_files(tree):
+        return {}
     with tempfile.TemporaryDirectory(prefix="ck_") as out:
         p = subprocess.run(["java", "-jar", str(jar), str(tree), "false", "0", "false", out + os.sep],
                            capture_output=True, text=True)
         f = Path(out) / "class.csv"
         if p.returncode != 0 or not f.is_file():
+            # its CK columns are left blank; said, so a JVM out of memory does not pass unseen
+            print(f"  CK failed on {tree} (exit {p.returncode}); its CK columns are blank: "
+                  f"{(p.stderr or '').strip()[-300:]}", flush=True)
             return None
         res = {}
         with f.open(encoding="utf-8", errors="replace") as fh:
@@ -215,7 +227,7 @@ def pmd_many(trees: dict[str, Path]) -> dict[str, dict[tuple[str, str], dict]] |
     """``pmd`` over many trees in one run (one JVM): unit -> (path, class) -> verdicts."""
     binary = paths.LIB / "pmd" / "bin" / "pmd"
     ruleset = paths.ROOT / "instrument" / "pmd-metrics.xml"
-    files = [p for t in trees.values() for p in sorted(Path(t).rglob("*.java"))]
+    files = [p for t in trees.values() for p in java_files(Path(t))]
     if not binary.is_file():
         return None
     if not files:
@@ -257,7 +269,10 @@ def pmd_many(trees: dict[str, Path]) -> dict[str, dict[tuple[str, str], dict]] |
 
 
 def ck_many(trees: dict[str, Path], workers: int = 4) -> dict[str, dict | None]:
-    """``ck`` over many trees, ``workers`` at a time."""
+    """``ck`` over many trees, ``workers`` at a time. Each CK is a JVM holding a whole tree, and every
+    JVM a history step starts gets the heap the step sets (JAVA_TOOL_OPTIONS, most of the machine), so
+    histories run CK one at a time: four at once on apache/hive's trees ran the machine out of memory
+    (17 December 2026). Chains' trees are small, so they keep four."""
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(workers) as ex:
         return dict(zip(trees, ex.map(lambda t: ck(Path(t)), trees.values())))

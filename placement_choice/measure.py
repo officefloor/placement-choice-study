@@ -34,6 +34,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -137,7 +138,6 @@ def instrument_changes(repo: Path, units: list[Unit], root: str, keep, work: Pat
         manifest_path.write_text("\n")            # the old empty join's blank line
     ref_path = work / "refactorings.jsonl"
     tools.refactorings(repo, [(u.tag, u.commit) for u in units if not u.noop], ref_path)
-    breakups = []
     hints_path = work / "hints.tsv"
     n_hints = 0
     with hints_path.open("w") as hf:
@@ -146,7 +146,6 @@ def instrument_changes(repo: Path, units: list[Unit], root: str, keep, work: Pat
                 for h in tools.hints(f):
                     hf.write(h + "\n")
                     n_hints += 1
-                breakups.extend(breakup_rows([f]))
         if wiring_root:
             for u in units:
                 if not u.noop:
@@ -157,7 +156,17 @@ def instrument_changes(repo: Path, units: list[Unit], root: str, keep, work: Pat
             hf.write("\n")
     pull_path = work / "pull.jsonl"
     tools.pull(manifest_path, hints_path, pull_path)
-    return pull_path, breakups
+    return pull_path, breakups_of(ref_path)
+
+
+def breakups_of(ref_path: Path) -> list[dict]:
+    """The breakup rows of every unit's refactorings, in unit order (read again when the instrument's
+    stage is resumed)."""
+    rows = []
+    for _, found in tools.grouped_jsonl(ref_path):
+        for f in found:
+            rows.extend(breakup_rows([f]))
+    return rows
 
 
 # ---------------------------------------------------------------- outside measures of a black hole
@@ -217,29 +226,35 @@ class Trees:
     history is read once and not once per commit."""
 
     def __init__(self, repo: Path, units: list[Unit], root: str, keep, work: Path, full: bool,
-                 wiring_root: str | None):
+                 wiring_root: str | None, stages: "Stages | None" = None):
         self.repo, self.root, self.keep, self.work, self.full = repo, root, keep, work, full
         self.units = [u for u in units if not u.noop]
         listing, shapes = [], []
         self.removed: dict[str, list[str]] = {}
+        # Resumed with both Java passes done, the trees on disk are those they read: only the files
+        # each unit removes are worked out again (git), nothing is written.
+        write = stages is None or not (stages.done("places") and stages.done("shape"))
         prev = None
         for u in self.units:
             d = work / u.tag / ("prior" if full else "delta")
+            if write and d.exists():
+                shutil.rmtree(d)                 # a tree half written by a run that stopped
             if full:
-                gitio.extract(repo, u.parent, root if root not in ("", ".") else "", d)
-                self._prune(d)
+                if write:
+                    gitio.extract(repo, u.parent, root if root not in ("", ".") else "", d)
+                    self._prune(d)
                 gone = []
             elif prev is None:
-                ps = [p for p in gitio.ls(repo, u.parent) if keep(p)]
-                gitio.materialise_many(repo, u.parent, ps, d)
+                if write:
+                    ps = [p for p in gitio.ls(repo, u.parent) if keep(p)]
+                    gitio.materialise_many(repo, u.parent, ps, d)
                 gone = []
             elif prev == u.parent:
-                d.mkdir(parents=True, exist_ok=True)
                 gone = []
             else:
                 pairs = changed(repo, prev, u.parent, root, keep)
-                gitio.materialise_many(repo, u.parent, [n for _, n in pairs if n], d)
-                d.mkdir(parents=True, exist_ok=True)
+                if write:
+                    gitio.materialise_many(repo, u.parent, [n for _, n in pairs if n], d)
                 gone = [o for o, n in pairs if o and o != n]
             d.mkdir(parents=True, exist_ok=True)     # a unit whose tree did not change has an empty delta
             self.removed[u.tag] = gone
@@ -251,11 +266,16 @@ class Trees:
         (work / "shape.tsv").write_text("\n".join(shapes) + "\n")
         self.places_path = work / "places.jsonl"
         self.shape_path = work / "shape.jsonl"
-        tools.places(work / "places.tsv", self.places_path)
-        tools.shape(work / "shape.tsv", self.shape_path)
+        for name, run, path in (("places", tools.places, self.places_path), ("shape", tools.shape, self.shape_path)):
+            if stages is not None and stages.done(name):
+                continue
+            path.unlink(missing_ok=True)
+            run(work / f"{name}.tsv", path)
+            if stages is not None:
+                stages.mark(name)
 
     def _prune(self, d: Path) -> None:
-        for p in list(d.rglob("*.java")):
+        for p in tools.java_files(d):
             if not self.keep(str(p.relative_to(d))):
                 p.unlink()
 
@@ -473,19 +493,112 @@ def placement_rows(records: list[dict], places_by_unit: dict[str, dict], intrude
 
 # ---------------------------------------------------------------- one chain or history
 
+def fingerprint(units: list[Unit], root: str, keep, full: bool, wiring_root: str | None,
+                metrics_at: set[int] | None) -> str:
+    """What the resumable stages' outputs depend on: the units (commits), what is read of each tree,
+    the measure's version, and the code that writes the stages: the Java tools (their jars and
+    sources) and the Python that feeds them (tools, gitio, chains). A change to measure.py that
+    changes what these stages write is a new MEASURE_VERSION, as it always was."""
+    code = {}
+    for f in (paths.ROOT / "instrument" / "Pull.java", paths.ROOT / "instrument" / "pmd-metrics.xml",
+              paths.LIB / "officefloorslim.jar", paths.LIB / "ck.jar",
+              Path(tools.__file__), Path(gitio.__file__), Path(chains.__file__)):
+        code[f.name] = manifest.sha256(f) if f.is_file() else None
+    src = paths.ROOT / "refactor" / "src"
+    code["refactor/src"] = manifest.tree_hash(src) if src.exists() else None
+    pmd = paths.LIB / "pmd"
+    code["pmd"] = sorted(x.name for x in (pmd / "lib").glob("pmd-core-*.jar")) if pmd.exists() else None
+    doc = {"measure_version": MEASURE_VERSION, "code": code, "root": root,
+           "keep": getattr(keep, "__qualname__", repr(keep)), "full": full, "wiring_root": wiring_root,
+           "metrics_at": None if metrics_at is None else sorted(metrics_at),
+           "units": [[u.n, u.commit, u.parent, u.noop] for u in units]}
+    return hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
+
+
+class Stages:
+    """The long stages of one measurement, kept in its working folder so a stopped run resumes.
+
+    ``stages.json`` holds the fingerprint of what the stages read and, per stage finished, the study
+    commit it ran at and when. A folder whose fingerprint differs (or has none) is cleared: nothing is
+    reused that a different input or different code wrote. A stage is marked only after its output is
+    whole, so a stage that was stopped part-way is run again from its start. What was reused is
+    returned in ``resumed`` and goes into the manifest (CLAUDE.md rule 2)."""
+
+    FILE = "stages.json"
+
+    def __init__(self, work: Path, fp: str, label: str = "measure"):
+        self.work, self.fp = work, fp
+        old = None
+        try:
+            old = json.loads((work / self.FILE).read_text())
+        except (OSError, ValueError):
+            pass
+        if old is not None and old.get("fingerprint") == fp and old.get("done"):
+            self._done = dict(old["done"])
+            print(f"[{label}] resuming: {', '.join(self._done)} kept from the run that stopped "
+                  f"({', '.join(sorted({v['commit'][:9] for v in self._done.values()}))})", flush=True)
+        else:
+            if work.exists():
+                shutil.rmtree(work)
+            self._done = {}
+        work.mkdir(parents=True, exist_ok=True)
+        self.resumed = {k: dict(v) for k, v in self._done.items()}
+        self._save()
+
+    def done(self, stage: str) -> bool:
+        return stage in self._done
+
+    def mark(self, stage: str) -> None:
+        c = manifest.commit()
+        self._done[stage] = {"commit": c["commit"], "dirty": c["dirty"],
+                             "finished_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        self._save()
+
+    def _save(self) -> None:
+        tmp = self.work / (self.FILE + ".tmp")
+        tmp.write_text(json.dumps({"fingerprint": self.fp, "done": self._done}, indent=1) + "\n")
+        os.replace(tmp, self.work / self.FILE)
+
+
+def save_quality(path: Path, ck_at: dict, pmd_at: dict | None) -> None:
+    enc = lambda m: None if m is None else [[p, c, v] for (p, c), v in sorted(m.items())]
+    doc = {"ck": {u: enc(m) for u, m in ck_at.items()},
+           "pmd": None if pmd_at is None else {u: enc(m) for u, m in pmd_at.items()}}
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(doc))
+    os.replace(tmp, path)
+
+
+def load_quality(path: Path) -> tuple[dict, dict | None]:
+    dec = lambda l: None if l is None else {(p, c): v for p, c, v in l}
+    doc = json.loads(path.read_text())
+    return ({u: dec(m) for u, m in doc["ck"].items()},
+            None if doc["pmd"] is None else {u: dec(m) for u, m in doc["pmd"].items()})
+
+
 def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, keep, full: bool,
-            wiring_root: str | None = None, metrics_at: set[int] | None = None) -> dict:
+            wiring_root: str | None = None, metrics_at: set[int] | None = None, ck_workers: int = 4) -> dict:
     """Every table of one chain or history, written to ``out``. ``metrics_at``: the units whose tree
-    CK and PMD read (None: every unit)."""
-    if work.exists():
-        shutil.rmtree(work)
-    work.mkdir(parents=True)
+    CK and PMD read (None: every unit). ``ck_workers``: CK runs at once (tools.ck_many).
+
+    The long stages (the instrument, the places and shape passes, CK and PMD) are resumable: each
+    leaves its output in ``work`` and is marked done (``Stages``), so a run that stops (out of memory,
+    a crash, the machine) starts again after the last stage it finished, as long as nothing it read
+    has changed. The tables are written afresh each time."""
     label = f"measure {out.parent.name}/{out.name}"
+    stages = Stages(work, fingerprint(units, root, keep, full, wiring_root, metrics_at), label)
     live = sum(1 for u in units if not u.noop)
-    with phase(label, f"the instrument and RefactoringMiner over {live} changes", items=live, kind="instrument"):
-        pull_path, breakups = instrument_changes(repo, units, root, keep, work, wiring_root)
-    with phase(label, f"the trees before {live} units (classes and shape)", items=live, kind="trees"):
-        trees = Trees(repo, units, root, keep, work, full, wiring_root)
+    if stages.done("instrument"):
+        pull_path, breakups = work / "pull.jsonl", breakups_of(work / "refactorings.jsonl")
+    else:
+        with phase(label, f"the instrument and RefactoringMiner over {live} changes", items=live, kind="instrument"):
+            pull_path, breakups = instrument_changes(repo, units, root, keep, work, wiring_root)
+        stages.mark("instrument")
+    # the estimate for the trees is of both passes: a run that resumes between them records no time
+    both = not stages.done("places") and not stages.done("shape")
+    with phase(label, f"the trees before {live} units (classes and shape)", items=live,
+               kind="trees" if both else None):
+        trees = Trees(repo, units, root, keep, work, full, wiring_root, stages)
     texts: dict[tuple[str, str], list[str]] = {}
     dirs = {u.tag: work / u.tag / ("prior" if full else "delta") for u in trees.units}
 
@@ -500,12 +613,24 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
                 texts[key] = raw.decode("iso-8859-1").splitlines()
         return texts[key]
 
-    # CK and PMD over every tree they read, in one batch (PMD in one JVM, CK four at a time)
-    read_at = {u.tag: (dirs[u.tag] if full else _whole_tree(repo, u, root, keep, work))
-               for u in trees.units if metrics_at is None or u.n in metrics_at}
-    with phase(label, f"CK and PMD over {len(read_at)} trees", items=len(read_at), kind="ck and pmd"):
-        ck_at = tools.ck_many(read_at)
-        pmd_at = tools.pmd_many(read_at)
+    # CK and PMD over every tree they read, in one batch (PMD in one JVM, CK ``ck_workers`` at a time)
+    read_tags = [u.tag for u in trees.units if metrics_at is None or u.n in metrics_at]
+    quality_path = work / "quality.json"
+    if stages.done("ck and pmd"):
+        ck_at, pmd_at = load_quality(quality_path)
+    else:
+        read_at = {u.tag: (dirs[u.tag] if full else _whole_tree(repo, u, root, keep, work))
+                   for u in trees.units if u.tag in read_tags}
+        with phase(label, f"CK and PMD over {len(read_at)} trees", items=len(read_at), kind="ck and pmd"):
+            ck_at = tools.ck_many(read_at, workers=ck_workers)
+            pmd_at = tools.pmd_many(read_at)
+        save_quality(quality_path, ck_at, pmd_at)
+        stages.mark("ck and pmd")
+        if not full:
+            for d in read_at.values():           # the whole trees are read once, and are large
+                shutil.rmtree(d, ignore_errors=True)
+    read_at = set(read_tags)
+    ck_failed = sum(1 for t in read_tags if ck_at.get(t) is None)
     tables = Progress(label, total=len(trees.units), unit="units tabled", every=30)
     pull_in = _Groups(pull_path)
     intrusion = lines.Intrusions()
@@ -599,7 +724,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
         "records": n_records, "hosts": len(placements), "problems": problem_count,
         "problem_examples": problem_examples}, indent=1) + "\n")
     return {"units": len(units), "placements": len(placements), "class_rows": class_count,
-            "classes_sha256": classes_sha256}
+            "classes_sha256": classes_sha256, "ck_failed": ck_failed, "resumed": stages.resumed}
 
 
 ENCAPSULATION = ("fields", "state_fields", "private_members", "state_links")
@@ -619,6 +744,8 @@ SINEW_FIELDS = ["cp", "cls", "sinew", "gained", "changes", "placed_changes", "co
 
 def _whole_tree(repo: Path, u: Unit, root: str, keep, work: Path) -> Path:
     d = work / u.tag / "whole"
+    if d.exists():
+        shutil.rmtree(d)                         # half extracted by a run that stopped
     gitio.extract(repo, u.parent, root if root not in ("", ".") else "", d)
     for p in list(d.rglob("*")):
         if p.is_file() and not keep(str(p.relative_to(d))):
@@ -775,9 +902,33 @@ def measure_repo(clone: Path, out: Path, spec: dict, split: float) -> dict:
         return {"units": 0}
     at = metric_units(units, split)
     work = paths.WORK / "history" / out.name
-    counts = measure(clone, units, work, out, root=".", keep=tools.production, full=False, metrics_at=at)
+    make_room(work)
+    # A run that stops leaves ``work`` for the next to resume (Stages); a finished one clears it.
+    counts = measure(clone, units, work, out, root=".", keep=tools.production, full=False, metrics_at=at,
+                     ck_workers=1)
     shutil.rmtree(work, ignore_errors=True)
     return counts
+
+
+ROOM_GB = 100       # free space wanted before a history starts: openjdk's folder passed 55 GB
+
+
+def make_room(keep: Path, need_gb: float = ROOM_GB) -> None:
+    """Clear the folders other stopped histories left for resuming, oldest first, until ``need_gb``
+    is free (each starts afresh if it is read again). ``keep`` (the history about to be read) stays."""
+    base = keep.parent
+    if not base.exists():
+        return
+    free = lambda: shutil.disk_usage(base).free / 2**30
+    others = sorted((d for d in base.iterdir() if d.is_dir() and d != keep), key=lambda d: d.stat().st_mtime)
+    for d in others:
+        if free() >= need_gb:
+            break
+        print(f"  {free():.0f} GB free: clearing {d.name}'s folder kept for resuming (it starts afresh if read again)",
+              flush=True)
+        shutil.rmtree(d, ignore_errors=True)
+    if free() < need_gb:
+        print(f"  only {free():.0f} GB free (wanted {need_gb:.0f} GB): a large history may fill the disk", flush=True)
 
 
 def main() -> None:
