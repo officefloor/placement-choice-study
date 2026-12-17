@@ -176,6 +176,19 @@ def test_make_room_clears_other_stopped_folders_oldest_first(monkeypatch, tmp_pa
     assert sorted(p.name for p in base.iterdir()) == ["current", "newer"]
 
 
+def test_make_room_leaves_a_folder_another_worker_is_measuring(monkeypatch, tmp_path):
+    import os
+    base = tmp_path / "history"
+    for name in ("busy", "stale", "current"):
+        (base / name).mkdir(parents=True)
+    (base / "busy.pid").write_text(f"{os.getpid()}\n")          # a live process: in use
+    (base / "stale.pid").write_text("999999999\n")               # no such process: a run that died
+    Usage = namedtuple("Usage", "total used free")
+    monkeypatch.setattr(measure.shutil, "disk_usage", lambda _: Usage(0, 0, 0))
+    measure.make_room(base / "current", need_gb=100)
+    assert sorted(p.name for p in base.iterdir() if p.is_dir()) == ["busy", "current"]
+
+
 def test_ck_and_pmd_results_come_back_as_saved(tmp_path):
     ck_at = {"cp1": {("a/A.java", "A"): {"ck_cbo": 2.0, "ck_tcc": None}}, "cp2": None, "cp3": {}}
     pmd_at = {"cp1": {("a/A.java", "A"): {"pmd_god_class": True, "pmd_data_class": False}}, "cp2": {}, "cp3": {}}
@@ -183,3 +196,84 @@ def test_ck_and_pmd_results_come_back_as_saved(tmp_path):
     assert measure.load_quality(tmp_path / "q.json") == (ck_at, pmd_at)
     measure.save_quality(tmp_path / "q.json", ck_at, None)
     assert measure.load_quality(tmp_path / "q.json") == (ck_at, None)
+
+
+# ---- anonymous classes (17 December 2026: apache/hive's re-placements; PLAN.md §11 row 28)
+
+_BEFORE = """package p;
+class Outer {
+    int count;
+    void wire() {
+        register(new Runnable() { public void run() { System.out.println("first handler here"); count++; } });
+        register(new Runnable() { public void run() { System.out.println("second handler here"); count--; } });
+        register(new Runnable() { public void run() { System.out.println("third handler here"); count = 0; } });
+    }
+    void register(Runnable r) { r.run(); }
+}
+"""
+_AFTER = """package p;
+class Outer {
+    int count;
+    void wire() {
+        register(new Runnable() { public void run() { System.out.println("first handler here"); count++; } });
+        register(new Runnable() { public void run() { System.out.println("inserted handler now"); count += 7; } });
+        register(new Runnable() { public void run() { System.out.println("second handler here"); count--; } });
+        register(new Runnable() { public void run() { System.out.println("third handler here"); count = 0;
+            System.out.println("a line added to the third"); } });
+    }
+    void register(Runnable r) { r.run(); }
+}
+"""
+
+
+@pytest.mark.skipif(not (measure.paths.ROOT / "instrument" / "classes" / "Pull.class").exists(),
+                    reason="the instrument is not compiled (step01)")
+def test_anonymous_classes_of_one_kind_are_paired_by_their_text(tmp_path):
+    (tmp_path / "b").mkdir(); (tmp_path / "a").mkdir()
+    (tmp_path / "b" / "Outer.java").write_text(_BEFORE)
+    (tmp_path / "a" / "Outer.java").write_text(_AFTER)
+    m = tmp_path / "manifest.tsv"
+    m.write_text(f"cp1\tsrc/p/Outer.java\t{tmp_path / 'b' / 'Outer.java'}\t{tmp_path / 'a' / 'Outer.java'}\tsrc/p/Outer.java\n")
+    h = tmp_path / "hints.tsv"
+    h.write_text("\n")
+    out = tmp_path / "pull.jsonl"
+    tools.pull(m, h, out)
+    hosts = [r for r in tools.jsonl(out) if r["kind"] == "host"]
+    runs = [r for r in hosts if r["name"] == "run"]
+    new = [r for r in runs if r["host_new"]]
+    assert len(new) == 1 and new[0]["moved_rm"] + new[0]["moved_text"] == 0     # the inserted one: new code
+    changed = [r for r in runs if not r["host_new"]]
+    assert len(changed) == 1 and changed[0]["added"] == 1                         # the third: one line added
+    assert changed[0]["moved_rm"] + changed[0]["moved_text"] == 0
+    assert all(not r["class_new"] for r in runs)
+
+
+def test_an_anonymous_class_is_folded_into_the_class_around_it():
+    assert measure.class_key("src/p/Outer.java", "Outer.new Runnable") == "src/p/Outer"
+    assert measure.class_key("src/p/Outer.java", "Outer.Inner.new Visitor") == "src/p/Outer.Inner"
+    assert measure.class_key("src/p/Outer.java", "Outer$Inner") == "src/p/Outer.Inner"
+    assert measure.simple("Outer.new Runnable") == "Outer"
+
+
+@pytest.mark.skipif(not (measure.paths.ROOT / "instrument" / "classes" / "Pull.class").exists(),
+                    reason="the instrument is not compiled (step01)")
+def test_enum_constant_bodies_are_paired_by_their_text(tmp_path):
+    before = """package p;
+enum Kind {
+    INT { boolean check(String s) { return s.matches("[0-9]+ digits only"); } },
+    TEXT { boolean check(String s) { return s.length() < 4000 && !s.isEmpty(); } };
+    abstract boolean check(String s);
+}
+"""
+    after = before.replace('return s.length() < 4000 && !s.isEmpty(); }',
+                           'String t = s.strip();\n            return t.length() < 4000 && !s.isEmpty(); }')
+    (tmp_path / "b").mkdir(); (tmp_path / "a").mkdir()
+    (tmp_path / "b" / "Kind.java").write_text(before)
+    (tmp_path / "a" / "Kind.java").write_text(after)
+    m = tmp_path / "manifest.tsv"
+    m.write_text(f"cp1\tsrc/p/Kind.java\t{tmp_path / 'b' / 'Kind.java'}\t{tmp_path / 'a' / 'Kind.java'}\tsrc/p/Kind.java\n")
+    (tmp_path / "hints.tsv").write_text("\n")
+    tools.pull(m, tmp_path / "hints.tsv", tmp_path / "pull.jsonl")
+    hosts = [r for r in tools.jsonl(tmp_path / "pull.jsonl") if r["kind"] == "host"]
+    assert [(r["host_new"], r["moved_rm"] + r["moved_text"]) for r in hosts] == [(False, 0)]
+    assert not [r for r in tools.jsonl(tmp_path / "pull.jsonl") if r["kind"] == "removed"]

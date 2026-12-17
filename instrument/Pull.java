@@ -101,7 +101,7 @@ import net.officefloor.sinewslim.javaparser.ParsedFile;
 public final class Pull {
 
 	/** Bump whenever a field's meaning changes. */
-	static final int VERSION = 20;
+	static final int VERSION = 21;       // 21: methods sharing a type and signature paired by their text (pairAlike)
 
 	/** A removed position's text must be at least this long to mark an added one as moved. */
 	static final int MOVED_MIN_CHARS = 12;
@@ -308,9 +308,19 @@ public final class Pull {
 			return best;
 		}
 
+		/** The method's type as it was named before: its owner's earlier name, and for a method of an
+		 * anonymous class in it (``Outer.new X``) the same anonymous part after that name. Before VERSION
+		 * 21 an anonymous method was looked up under its owner's bare name, so it never found its earlier
+		 * version and read as new in every change to its file. */
 		String beforeTypeName(M m) {
 			T b = m.owner == null ? null : typeMatch.get(m.owner);
-			return b == null ? m.type : b.name;
+			if (b == null || m.type.equals(m.owner.name)) {
+				return b == null ? m.type : b.name;
+			}
+			if (m.type.startsWith(m.owner.name + ".")) {
+				return b.name + m.type.substring(m.owner.name.length());
+			}
+			return m.type;
 		}
 
 		void matchMethods() {
@@ -323,21 +333,42 @@ public final class Pull {
 					}
 				}
 			}
-			Map<String, M> byKey = new HashMap<>();
+			// Methods that share a type name and signature (the methods of several anonymous classes of
+			// one kind in a file, all named "Outer.new X"; an enum's constant bodies) are paired with each
+			// other by the text they share, nearest in the file first, not all to one (before VERSION 21
+			// only the last before-method of a key was kept, so the others read as new methods whose
+			// unchanged lines matched removed text: apache/hive's re-placements, 17 December 2026).
+			Map<String, List<M>> byKey = new HashMap<>(), afterByKey = new HashMap<>();
 			Map<String, List<M>> byName = new HashMap<>(), afterByName = new HashMap<>();
 			for (M b : before) {
-				byKey.put(b.key(), b);
+				byKey.computeIfAbsent(b.key(), k -> new ArrayList<>()).add(b);
 				byName.computeIfAbsent(b.type + "#" + b.name, k -> new ArrayList<>()).add(b);
 			}
 			for (M m : after) {
 				afterByName.computeIfAbsent(beforeTypeName(m) + "#" + m.name, k -> new ArrayList<>()).add(m);
+				if (!match.containsKey(m)) {
+					afterByKey.computeIfAbsent(beforeTypeName(m) + "#" + m.signature, k -> new ArrayList<>()).add(m);
+				}
+			}
+			Map<M, M> byKeyMatch = new IdentityHashMap<>();
+			for (Map.Entry<String, List<M>> e : afterByKey.entrySet()) {
+				List<M> bs = new ArrayList<>();
+				for (M b : byKey.getOrDefault(e.getKey(), List.of())) {
+					if (!match.containsValue(b)) {
+						bs.add(b);
+					}
+				}
+				pairAlike(e.getValue(), bs, byKeyMatch);
 			}
 			for (M m : after) {
 				if (match.containsKey(m)) {
 					continue;
 				}
 				String type = beforeTypeName(m);
-				M b = byKey.get(type + "#" + m.signature);
+				M b = byKeyMatch.get(m);
+				if (b == null && byKey.containsKey(type + "#" + m.signature)) {
+					continue;                    // its key's before-methods are all paired with others
+				}
 				if (b == null) {
 					List<M> cands = byName.get(type + "#" + m.name);
 					if (cands != null && cands.size() == 1 && afterByName.get(type + "#" + m.name).size() == 1) {
@@ -346,6 +377,52 @@ public final class Pull {
 				}
 				if (b != null && !match.containsValue(b)) {
 					match.put(m, b);
+				}
+			}
+		}
+
+		/**
+		 * Pairs after-methods with before-methods of one key: one each, the unique pair at once; otherwise
+		 * greedily by the positions' texts they share (a multiset), ties to the nearest in order within
+		 * its file. Unpaired after-methods are new; unpaired before-methods were removed.
+		 */
+		static void pairAlike(List<M> as, List<M> bs, Map<M, M> out) {
+			if (as.isEmpty() || bs.isEmpty()) {
+				return;
+			}
+			if (as.size() == 1 && bs.size() == 1) {
+				out.put(as.get(0), bs.get(0));
+				return;
+			}
+			List<long[]> pairs = new ArrayList<>();      // shared, -distance, i, j
+			for (int i = 0; i < as.size(); i++) {
+				Map<String, Integer> ta = new HashMap<>();
+				for (String t : as.get(i).texts) {
+					ta.merge(t, 1, Integer::sum);
+				}
+				for (int j = 0; j < bs.size(); j++) {
+					Map<String, Integer> left = new HashMap<>(ta);
+					long shared = 0;
+					for (String t : bs.get(j).texts) {
+						Integer n = left.get(t);
+						if (n != null && n > 0) {
+							shared++;
+							left.put(t, n - 1);
+						}
+					}
+					double ra = as.size() == 1 ? 0 : (double) i / (as.size() - 1);
+					double rb = bs.size() == 1 ? 0 : (double) j / (bs.size() - 1);
+					pairs.add(new long[] { shared, -Math.round(Math.abs(ra - rb) * 1_000_000), i, j });
+				}
+			}
+			pairs.sort((x, y) -> x[0] != y[0] ? Long.compare(y[0], x[0])
+					: x[1] != y[1] ? Long.compare(y[1], x[1]) : x[2] != y[2] ? Long.compare(x[2], y[2]) : Long.compare(x[3], y[3]));
+			boolean[] usedA = new boolean[as.size()], usedB = new boolean[bs.size()];
+			for (long[] p : pairs) {
+				int i = (int) p[2], j = (int) p[3];
+				if (!usedA[i] && !usedB[j]) {
+					usedA[i] = usedB[j] = true;
+					out.put(as.get(i), bs.get(j));
 				}
 			}
 		}

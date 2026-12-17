@@ -41,7 +41,9 @@ from pathlib import Path
 from . import chains, cores, gitio, lines, manifest, paths, registry, stream, tools
 from .progress import Progress, phase
 
-MEASURE_VERSION = 5          # 5: the per-unit streams (places, shape, pull, refactorings) are read one
+MEASURE_VERSION = 6          # 6: an anonymous class folded into the class around it (class_key), and
+                             #    methods sharing a type and signature paired by their text (Pull VERSION 21)
+                             # 5: the per-unit streams (places, shape, pull, refactorings) are read one
                              #    unit at a time, so a long history is never held whole; and
                              #    choice_class reads the tree before the unit (histories), not the final tree
                              # 2: the encapsulation and link weight of each class (H10), bystanders;
@@ -69,12 +71,22 @@ class Unit:
         return f"cp{self.n}"
 
 
+_ANONYMOUS = re.compile(r"\.new .*$")
+
+
+def named(type_: str | None) -> str:
+    """The named class a method's code is in: an anonymous class (the instrument's ``Outer.new X``) is
+    folded into the class around it, whose file it lives in and whose fields it uses; nobody can choose
+    it by name as the place for code (PLAN.md §11 row 28)."""
+    return _ANONYMOUS.sub("", (type_ or "").replace("$", "."))
+
+
 def class_key(path: str | None, type_: str | None) -> str:
-    return f"{os.path.dirname(path or '')}/{(type_ or '').replace('$', '.')}"
+    return f"{os.path.dirname(path or '')}/{named(type_)}"
 
 
 def simple(type_: str | None) -> str:
-    return (type_ or "").replace("$", ".").split(".")[-1]
+    return named(type_).split(".")[-1]
 
 
 def gini(xs: list[float]) -> float:
@@ -352,7 +364,7 @@ def class_shape(shapes: dict[str, list[dict]], text_of) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for r, c in zip(methods, cog):
         k = class_key(r["path"], r["type"])
-        o = out.setdefault(k, {"path": r["path"], "type": r["type"], "methods": 0, "size": 0, "largest": 0,
+        o = out.setdefault(k, {"path": r["path"], "type": named(r["type"]), "methods": 0, "size": 0, "largest": 0,
                                "s1_long": 0, "s2_stuck": 0, "s3_junctions": 0, "s4_outliers": 0, "s4_max_z": 0.0,
                                "cognitive": 0.0, "_pos": []})
         zr = round(z(c), 4)
@@ -902,12 +914,27 @@ def measure_repo(clone: Path, out: Path, spec: dict, split: float) -> dict:
         return {"units": 0}
     at = metric_units(units, split)
     work = paths.WORK / "history" / out.name
-    make_room(work)
-    # A run that stops leaves ``work`` for the next to resume (Stages); a finished one clears it.
-    counts = measure(clone, units, work, out, root=".", keep=tools.production, full=False, metrics_at=at,
-                     ck_workers=1)
-    shutil.rmtree(work, ignore_errors=True)
+    work.parent.mkdir(parents=True, exist_ok=True)
+    pid = work.parent / f"{work.name}.pid"       # in use: make_room in another worker leaves it alone
+    pid.write_text(f"{os.getpid()}\n")
+    try:
+        make_room(work)
+        # A run that stops leaves ``work`` for the next to resume (Stages); a finished one clears it.
+        counts = measure(clone, units, work, out, root=".", keep=tools.production, full=False, metrics_at=at,
+                         ck_workers=1)
+        shutil.rmtree(work, ignore_errors=True)
+    finally:
+        pid.unlink(missing_ok=True)
     return counts
+
+
+def _in_use(d: Path) -> bool:
+    """A folder another worker is measuring now (its pid file names a live process)."""
+    try:
+        os.kill(int((d.parent / f"{d.name}.pid").read_text().strip()), 0)
+        return True
+    except (OSError, ValueError):
+        return False
 
 
 ROOM_GB = 100       # free space wanted before a history starts: openjdk's folder passed 55 GB
@@ -920,7 +947,8 @@ def make_room(keep: Path, need_gb: float = ROOM_GB) -> None:
     if not base.exists():
         return
     free = lambda: shutil.disk_usage(base).free / 2**30
-    others = sorted((d for d in base.iterdir() if d.is_dir() and d != keep), key=lambda d: d.stat().st_mtime)
+    others = sorted((d for d in base.iterdir() if d.is_dir() and d != keep and not _in_use(d)),
+                    key=lambda d: d.stat().st_mtime)
     for d in others:
         if free() >= need_gb:
             break

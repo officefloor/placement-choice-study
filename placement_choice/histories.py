@@ -8,11 +8,12 @@ commit). The lock applies to every route: a confirmation sample is not drawn, co
 the registration.
 
 Measuring: the sampler's ``run`` clones each usable repository whole at its pinned commit, calls
-``measure repo`` on it, and deletes the clone. The largest repositories (``SOLO_NLOC`` source lines
-and above) are read one at a time first, so one measurement has the machine; then ``workers``
-repositories are read at once, each worker's Java held to its share of the memory (the machine has
-14 GB: keep this small). A repository that fails the parallel phase is read again alone; what still
-fails is listed in failed.txt. A finished repository whose manifest predates the measurement version
+``measure repo`` on it, and deletes the clone. Smallest first (17 December 2026: so results come
+early and a fault shows in hours, not after a day on openjdk): the repositories below ``SOLO_NLOC``
+source lines are read ``workers`` at once, each worker's Java held to its share of the memory (the
+machine has 14 GB: keep this small), and one that fails is read again alone; then the largest are
+read one at a time, smallest of them first, so one measurement has the machine. What still fails is
+listed in failed.txt. A finished repository whose manifest predates the measurement version
 is read again, so a change in the measurement cannot leave old rows in place.
 
 A confirmation sample drops any repository also in a sample named in its ``drop_overlap_with`` when it
@@ -132,11 +133,11 @@ def resumable(full_name: str) -> bool:
 
 def schedule(rows: list[dict], workers: int, solo_nloc: int = SOLO_NLOC,
              resume: set[str] = frozenset()) -> tuple[list[dict], list[list[dict]]]:
-    """Largest first: repositories at or above ``solo_nloc`` are read one at a time, in descending
-    size; the rest are shared round-robin between ``workers`` so each gets a mix of the largest left.
+    """Smallest first: repositories at or above ``solo_nloc`` are read one at a time, in ascending
+    size; the rest are shared round-robin between ``workers``, smallest first, so each gets a mix.
     Those in ``resume`` (a stopped run left work to resume) go first in their group, so the work kept
-    is used before another run can stop."""
-    ordered = sorted(rows, key=lambda r: (r["full_name"] not in resume, -_nloc(r), r["full_name"]))
+    is used before another run can stop. (measure_dataset reads the shared group before the solo.)"""
+    ordered = sorted(rows, key=lambda r: (r["full_name"] not in resume, _nloc(r), r["full_name"]))
     solo = [r for r in ordered if _nloc(r) >= solo_nloc]
     rest = [r for r in ordered if _nloc(r) < solo_nloc]
     workers = max(1, int(workers))
@@ -250,16 +251,6 @@ def measure_dataset(reg: dict, dataset: str, force: bool = False, workers: int =
     if left:
         solo, parts = schedule(left, workers, resume={r["full_name"] for r in left if resumable(r["full_name"])})
         counts["solo"], counts["workers"] = len(solo), len(parts)
-        solo_left: set[str] = set()
-        if solo:
-            # Alone: the JVM gets the full share -- the shape pass over a very large tree can need
-            # more than the two-worker heap (LearningJDK needed over 4.4 GB) -- and the Python has
-            # the rest, with no second measurement competing for it.
-            _write(logs / "solo.csv", solo)
-            _wait([_run(dataset, logs / "solo.csv", "solo", heap_mb(1))], dataset, len(rows), todo,
-                  f"{len(solo)} at or above {SOLO_NLOC:,} lines, one at a time", ["solo"])
-            left = todo()
-            solo_left = {r["full_name"] for r in left}      # already had the machine to themselves
         if parts:
             procs = []
             tags = [f"part{k:02d}" for k in range(len(parts))]
@@ -270,13 +261,22 @@ def measure_dataset(reg: dict, dataset: str, force: bool = False, workers: int =
             _wait(procs, dataset, len(rows), todo,
                   f"{len(parts)} worker{'s' if len(parts) > 1 else ''}", tags)
             left = todo()
-            retry = [r for r in left if r["full_name"] not in solo_left]
+            big = {r["full_name"] for r in solo}
+            retry = [r for r in left if r["full_name"] not in big]
             if retry and len(parts) > 1:
                 counts["retried_alone"] = len(retry)
                 _write(logs / "alone.csv", retry)
                 _wait([_run(dataset, logs / "alone.csv", "alone", heap_mb(1))], dataset, len(rows), todo,
                       f"retrying {len(retry)} alone", ["alone"])
                 left = todo()
+        if solo:
+            # Alone: the JVM gets the full share -- the shape pass over a very large tree can need
+            # more than the two-worker heap (LearningJDK needed over 4.4 GB) -- and the Python has
+            # the rest, with no second measurement competing for it.
+            _write(logs / "solo.csv", solo)
+            _wait([_run(dataset, logs / "solo.csv", "solo", heap_mb(1))], dataset, len(rows), todo,
+                  f"{len(solo)} at or above {SOLO_NLOC:,} lines, one at a time, smallest first", ["solo"])
+            left = todo()
     counts["failed"] = len(left)
     out = paths.RESULTS / "measure" / dataset
     (out / "failed.txt").write_text("".join(r["full_name"] + "\n" for r in left))

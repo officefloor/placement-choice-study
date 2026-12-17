@@ -5,14 +5,14 @@ def _row(name: str, nloc) -> dict:
     return {"full_name": name, "nloc": str(nloc)}
 
 
-def test_largest_read_alone_then_the_rest_by_workers():
+def test_largest_read_alone_and_the_rest_by_workers_smallest_first():
     """3 December 2026: camel and soot were each killed while another huge repository shared the 14 GB
-    machine. The largest go one at a time, then the rest share the machine."""
+    machine, so the largest go one at a time. 17 December 2026: smallest first, so results come early."""
     rows = [_row("small-a", 10), _row("large-a", 500), _row("small-b", 30),
             _row("large-b", 200), _row("small-c", 20)]
     solo, parts = schedule(rows, workers=2, solo_nloc=100)
-    assert [r["full_name"] for r in solo] == ["large-a", "large-b"]
-    assert [[r["full_name"] for r in part] for part in parts] == [["small-b", "small-a"], ["small-c"]]
+    assert [r["full_name"] for r in solo] == ["large-b", "large-a"]
+    assert [[r["full_name"] for r in part] for part in parts] == [["small-a", "small-b"], ["small-c"]]
     assert sorted(r["full_name"] for r in solo + [x for p in parts for x in p]) == \
         sorted(r["full_name"] for r in rows)
 
@@ -28,11 +28,11 @@ def test_all_small_or_all_large():
     small = [_row("a", 1), _row("b", 2)]
     solo, parts = schedule(small, workers=2, solo_nloc=100)
     assert solo == []
-    assert [[r["full_name"] for r in part] for part in parts] == [["b"], ["a"]]
+    assert [[r["full_name"] for r in part] for part in parts] == [["a"], ["b"]]
 
     large = [_row("a", 200), _row("b", 300)]
     solo, parts = schedule(large, workers=2, solo_nloc=100)
-    assert [r["full_name"] for r in solo] == ["b", "a"]
+    assert [r["full_name"] for r in solo] == ["a", "b"]
     assert parts == []
 
 
