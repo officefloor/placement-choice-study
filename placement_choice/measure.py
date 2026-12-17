@@ -41,7 +41,9 @@ from pathlib import Path
 from . import chains, cores, gitio, lines, manifest, paths, registry, stream, tools
 from .progress import Progress, phase
 
-MEASURE_VERSION = 7          # 7: paths with non-ASCII characters read as they are (git quoted them);
+MEASURE_VERSION = 8          # 8: a folder named ``it`` is a test folder only as ``src/it`` (it is
+                             #    Italy's package root); renamed paths read whole when commits are chosen
+                             # 7: paths with non-ASCII characters read as they are (git quoted them);
                              #    the members of other application classes each host's code uses (foreign)
                              # 6: an anonymous class folded into the class around it (class_key), and
                              #    methods sharing a type and signature paired by their text (Pull VERSION 21)
@@ -878,7 +880,7 @@ def history_units(repo: Path, head: str = "HEAD", max_units: int | None = None, 
         n = 0
         for line in stat.splitlines():
             parts = line.split("\t")
-            if len(parts) == 3 and parts[0].isdigit() and tools.production(gitio.unquote(parts[2]).split(" => ")[-1].rstrip("}")):
+            if len(parts) == 3 and parts[0].isdigit() and tools.production(tools.renamed_to(gitio.unquote(parts[2]))):
                 n += int(parts[0]) + int(parts[1])
         if not 0 < n <= max_lines:
             continue

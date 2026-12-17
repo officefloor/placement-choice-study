@@ -29,12 +29,28 @@ FIELD_RENAME = re.compile(r"^Rename Attribute (\w+) : .*? to (\w+) : ")
 METHOD_NAME = re.compile(r"(\w+)\(")
 SAME_METHOD_LEFT = {"original method declaration", "source method declaration before extraction",
                     "target method declaration before inline"}
-_TEST = re.compile(r"(^|/)(src/test|tests?|testing|it|androidTest|jmh)(/|$)", re.I)
+#: A test directory. Maven's integration tests are ``src/it``; a folder named ``it`` elsewhere is
+#: usually a Java package (Italy's domain: ``it/gmariotti/...``), so only ``src/it`` counts (17 December
+#: 2026: gabrielemariotti/changeloglib read as all test code).
+_TEST = re.compile(r"(^|/)(src/test|src/it|tests?|testing|androidTest|jmh)(/|$)", re.I)
 
 
 def production(path: str) -> bool:
     """A production Java file: a .java file not under a test directory."""
     return path.endswith(".java") and not _TEST.search(path)
+
+
+_RENAME_PART = re.compile(r"\{([^{}]*) => ([^{}]*)\}")
+
+
+def renamed_to(path: str) -> str:
+    """The path after a rename as ``git log --numstat`` writes it: ``a/{b => c}/D.java`` is
+    ``a/c/D.java``, ``a/{ => c}/D.java`` is ``a/c/D.java``, and ``a.java => b.java`` is ``b.java``."""
+    if " => " not in path:
+        return path
+    if "{" in path:
+        return re.sub(r"/{2,}", "/", _RENAME_PART.sub(lambda m: m.group(2), path))
+    return path.split(" => ")[-1]
 
 
 def java_files(tree: Path) -> list[Path]:

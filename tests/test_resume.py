@@ -356,3 +356,38 @@ def test_a_placement_says_which_members_of_other_classes_it_uses(tmp_path):
                                       "Order#total()", "OrderRepo#save()"]
     assert (row["foreign_members"], row["foreign_classes"]) == (6, 5)
     assert row["binding_class"] == 3                   # its own: count, repo, size()
+
+
+# ---- test folders and renamed paths (17 December 2026: gabrielemariotti/changeloglib, package it.gmariotti)
+
+def test_a_package_named_it_is_production_and_src_it_is_a_test_folder():
+    assert tools.production("ChangeLogDemo/src/main/java/it/gmariotti/changelog/Utils.java")
+    assert tools.production("src/main/java/com/x/A.java")
+    for p in ("src/it/java/FooIT.java", "module/src/test/java/A.java", "tests/A.java", "app/src/androidTest/A.java"):
+        assert not tools.production(p), p
+
+
+def test_a_renamed_path_is_read_whole():
+    assert tools.renamed_to("src/{changelibs => changelog}/demo/U.java") == "src/changelog/demo/U.java"
+    assert tools.renamed_to("a/{ => b}/C.java") == "a/b/C.java"
+    assert tools.renamed_to("a/{b => }/C.java") == "a/C.java"
+    assert tools.renamed_to("Old.java => New.java") == "New.java"
+    assert tools.renamed_to("plain/A.java") == "plain/A.java"
+    assert not tools.production(tools.renamed_to("src/{main => test}/java/A.java"))   # moved into tests
+
+
+def test_a_commit_renaming_into_a_test_folder_is_not_counted(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q"); _git(repo, "config", "user.email", "t@t"); _git(repo, "config", "user.name", "t")
+    (repo / "README").write_text("x\n")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "root")      # a unit needs a parent
+    (repo / "src" / "main" / "java").mkdir(parents=True)
+    body = "class A {\n" + "".join(f"  int f{i}() {{ return {i}; }}\n" for i in range(30)) + "}\n"
+    (repo / "src" / "main" / "java" / "A.java").write_text(body)
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "c0")
+    (repo / "src" / "test" / "java").mkdir(parents=True)
+    _git(repo, "mv", "src/main/java/A.java", "src/test/java/A.java")
+    (repo / "src" / "test" / "java" / "A.java").write_text(body.replace("return 3;", "return 33;"))
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "c1")
+    assert [u.label for u in measure.history_units(repo)] == [_git(repo, "rev-parse", "HEAD~1")[:12]]
