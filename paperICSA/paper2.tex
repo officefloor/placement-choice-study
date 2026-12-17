@@ -44,8 +44,10 @@ to disperse its code. The reference is a pipeline style whose convention already
 (functions joined by configured flow, OfficeFloor). Told a
 cost formula that charges a change for the class it touches, Spring's agent made 61 of
 Spring's 344 new classes advice and aspects around the controller, all in three of ten chains. Asked in plain words to keep code cohesive, Spring's agent placed code in smaller classes that each change had to call. OfficeFloor's shape stayed in or just
-beside its usual range, as a reference should: every prompt pushed toward that shape and none against it. Nothing here shows either style or outcome to be better. We give two ways to count the move
-and the study that will test it.
+beside its usual range, as a reference should: every prompt pushed toward that shape and none against it. Nothing here shows either style or outcome to be better. We give two ways to count the move.
+One, new as far as we know, models each placement of new code as a choice among classes. It
+measures how the architecture takes new code, not the quality of a class. We also give the study
+that will test the conjecture.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -62,8 +64,7 @@ complexity~\cite{slopcodebench}.
 % complexity, not lines in classes, so it is cited for the direction and not as this paper's measure
 In the runs studied here, Spring's agent was given a REST application and a stream of plain-English
 change requests. It put most of the new code into the controller~\cite{conserved2026}. This is how
-architecture erosion begins~\cite{perry1992,desilva2012}, at the speed an agent writes
-code~\cite{ogenrwot2026}.
+architectural erosion begins~\cite{perry1992,desilva2012}, at an agent's speed~\cite{ogenrwot2026}.
 
 The natural remedy is a prompt that asks for the code to be dispersed. That remedy has been
 measured by amount. Explicit quality guidance cut agents' initial erosion by up to a third and left
@@ -79,7 +80,7 @@ who co-ordinates the work~\cite{garlan1993}. A team that chooses call-and-return
 call-and-return code for the life of the system.
 
 An AI coding agent adds a second decision that is not taken once. Each change request reaches the
-agent inside a prompt, and the prompt may say more than the request. Here it states targets on structure.
+agent inside a prompt, and the prompt may say more than the request: here, targets on structure.
 
 \textbf{The conjecture} this paper puts forward is that a prompt which states a
 structural target can move an agent's code out of the conventions of the style it works in. Perry and Wolf call
@@ -98,8 +99,8 @@ and reviewed as one.
 
 This paper makes four contributions. (1) The conjecture, and what would refute it. (2) Two ways to read
 the move that work alike in both styles. One is the share of new classes that no code calls
-(Section~\ref{sec:styles}). The other is a discrete-choice model of where new code is placed
-(Section~\ref{sec:choice}). (3) Early, exploratory evidence, with what it does not show
+(Section~\ref{sec:styles}). The other, new as far as we know, models each placement of new code
+as a choice among the classes of the codebase (Section~\ref{sec:choice}). (3) Early, exploratory evidence, with what it does not show
 (Section~\ref{sec:evidence}). (4) Two next studies: the forces that place code, to learn why, and a prompt
 arm that tests the conjecture (Section~\ref{sec:plan}).
 
@@ -113,7 +114,7 @@ connectors before any application code is written.
 the class and the connectors are the method calls. Spring's convention
 gathers application code in controllers and services.
 A pipeline style is the reference (OfficeFloor's \emph{function injection}~\cite{officefloor}), as its convention disperses placement. The component is the method with connectors held in configuration. Like a
-filter in pipes-and-filters, a method does not know its neighbours~\cite{garlan1993}. OfficeFloor's convention is one single public method class per step.
+filter, a method does not know its neighbours~\cite{garlan1993}. OfficeFloor's convention is a one-method class per step.
 
 \textbf{Called or run.} The difference that matters here is who starts a new class's code. In
 call-and-return some existing code must call it. Adding a class therefore also means opening the
@@ -196,7 +197,7 @@ rejectDisposableEmail:
 agent solved it (comments, imports, helpers and exception classes trimmed). Under the cohesion
 prompt, Spring's new class is called from the controller. Under the cost formula, Spring's new
 class is body advice. The framework runs it and no code names it. OfficeFloor's step is named only
-by the flow configuration. OfficeFloor's agent also added to an existing helper class.}
+in the flow. OfficeFloor's agent also added to an existing helper class.}
 % source: the pinned chains (pins/heads.tsv), chain 1 of each: Spring, petclinic-cohesion-prompt-
 % 202609160027, commit b7be213a2 (cp38); Spring, petclinic-impact_gated-202609010045, commit
 % b17bcfb88 (cp38); OfficeFloor, petclinic-cohesion-prompt-202609160027, commit 623cad705 (cp38).
@@ -219,12 +220,21 @@ gravitational. The \emph{mass} of class $i$ is $\log(1+k_i)$, where $k_i$ counts
 choices into it. With mass alone and weight $\gamma$, $P(i) \propto (1+k_i)^\gamma$. This is
 preferential attachment~\cite{barabasi1999}, already recast as discrete
 choice~\cite{overgoor2019}. Any weight above zero means the rich get richer. Above one, they do so more than in
-proportion. Four other terms are
+proportion. The weights describe the architecture, not the quality of any class. They say where a
+style lets new code go: into new components, or into those that already hold code. Births alone separate the two
+styles here (Table~\ref{tab:prompts}).
+% source: results/paperICSA/table6_prompts.md (Plain request, births: Spring 0.04-0.14, OfficeFloor
+% 0.48-0.64); the pull of mass does not separate them (table2_holds.md, Mass weight S-OF)
+They read the
+style in effect from what was done, with no stated model of the architecture~\cite{murphy1995},
+and they put both styles on one scale. Discrete choice has
+been fitted to which library developers adopt~\cite{ma2022uptake}. We found none fitted to where
+code is placed. Four other terms are
 held fixed so that mass is not credited with what they explain: the class's size, the
 re-use of its members, whether the change edits it, and whether the request is about it (a
 language model's judgement from class names). A prompt can then act in two
-places. It can change how often new code escapes the existing classes (births). Or it can change
-how hard those classes pull (the weight on mass).
+places. It can change how often new code escapes the existing classes (births), or how hard
+those classes pull (the weight on mass).
 
 % ---------------------------------------------------------------------------------------------
 \section{Early Evidence}
@@ -238,8 +248,7 @@ Claude Opus 4.8. Claude Code's version is the same for both styles in each analy
 Each codebase carries a short guide the agent reads. Spring's guide says to follow ordinary Spring
 conventions. OfficeFloor's guide is the project's published guide for agents, which asks for one
 small function class per step. Hence, OfficeFloor's agent is told about structure in every condition,
-the plain request included, and Spring's agent is not. No comparison of the styles here is free
-of that difference.
+the plain request included, and Spring's agent is not. No comparison here is free of it.
 
 There are eight analyses. Each is a set of chains (2 to 10 a style)
 run under one condition, the same for both styles. A chain is one independent run of the
@@ -368,7 +377,7 @@ chain's 25 to 57 new classes.
 % (methods_opened, cohesion-prompt-202609160027: diff 0.44 [0.26, 0.64]); results/paperICSA/
 % example_controller_calls.md (chain 1: called in createOwner 19; named by the controller 4 to 25,
 % new classes 25 to 57, over the 10 chains)
-The prompt also cost code. Lines added per change rose above the plain range in both styles (68.5 in
+The prompt also cost code: lines added per change rose above the plain range (68.5 in
 Spring, 63.9 in OfficeFloor).
 % source: results/paperICSA/table6_prompts.md (lines added)
 
