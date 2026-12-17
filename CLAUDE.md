@@ -60,7 +60,9 @@ then `./step10_model_histories.sh` (lab note 2), where gates 2 and 3 are read ag
 
 **The ICSA 2027 paper (submitted 14 December 2026):** `paperICSA/paper2.tex`, "Architectural Drift by
 Instruction", was submitted to the New and Emerging Ideas track, built at commit `b984206` (the rebuild
-is `76b3c05`); `paperICSA/paper.tex`, written beside it, was not submitted. It is exploratory, on the
+is `76b3c05`), and replaced on 17 December 2026 by the version built at `9e2896a` (its text is
+`c0b6f78`: the choice model claimed as new and as a measure of the architecture, not of code quality;
+Ma, Mockus et al. cited; seven trims to keep 5 pages); `paperICSA/paper.tex`, written beside it, was not submitted. It is exploratory, on the
 petclinic data only: a prompt that states a structural target can move an agent's code out of its
 style's conventions (under the cost formula, Spring's advice and aspects in three of ten chains), with
 OfficeFloor as the reference and a prompt arm planned to test it (PLAN.md §5 and §11 rows 26 and 27;
