@@ -30,6 +30,18 @@ classes become black holes, where shape does not.
 The vocabulary is physical on purpose (§3): births, mass, sinew, forcing, the loop, the event
 horizon. Each word is a measured quantity.
 
+**Others' use of the words.** Two papers at ICSA 2026 (New and Emerging Ideas) use them in other
+senses. Zabardast, Paudel and Gonzalez-Huerta, *The Dependency Black Hole* (arXiv 2606.25949), name a
+shape found in the dependencies of 267 microservices in one industrial product: a dense core of
+dependency magnets, a transitional region drawn toward it, and an outer region of lightly connected
+services. Theirs is a static shape of dependencies between services; the black hole here is a class
+past the horizon of the loop between sinew and forcing, read from where new code is placed. Their
+shape supports that concentration forms a core; it is not this mechanism. Meawad, *Design-First
+Governance for Reliable AI-Assisted Software Development* (Distinguished Paper), calls the structural
+constraints that steer an agent *architectural gravity*: a force put in by design, and a good one.
+Gravity here is the measured pull of mass (§3), and it is what concentrates code. Each paper of this
+study that uses the words cites both and says how its sense differs.
+
 **The encapsulation, not the code block (§11 row 23).** A method is a block of code: a coherent
 section of the solution, the essential complexity of the problem. Whether an agent piles its code
 into one method or wraps each block in a method of its own is its own arbitrary choice: breaking a
@@ -361,6 +373,7 @@ Both papers cite the report, so the hypotheses' exploratory origin is on the rec
 | **D9** | Whether mass enters H2 | **Decided (§11 row 7):** no. H2 is read on size alone; mass stays in the model and is reported as a secondary reading |
 | **D10** | Whether S2 or H12 also enters paper A's family | **Decided (§11 row 7):** no. Paper A is about the physics; paper B sets the forces against the literature's shape and quality measures, the ui forecast among its data sets. No result counts in both |
 | **D11** | Exploratory agent data with many endpoints | **Moot (§11 row 7):** handlers are removed from the study, and with them H6 and H14 |
+| **D12** | A capturing class: envy as a marker of a black hole (§11 row 29) | **Open: to look into after step 10.** Envy is read from one change, where sinew needs many (most classes of a short history are too early to tell), so it may mark a black hole more easily. Envy alone marks misplaced code, not capture: a black hole keeps taking code over time, and a class that coordinates others (a service, a controller) is envious by its role. The candidate: a **capturing class** has at least N placements and its share of envious code, among placements that use members at all, stays above a level while it keeps gaining mass; read within a form and with injected fields set apart. To judge it beside the sinew black hole, not in its place: whether the two find the same classes, and which better forecasts the outside measures of a black hole (breakups and fix commits, row 12). After step 10, the author sets N and the level from what phase 2 shows, and decides before the tag whether it sits beside the sinew black hole as a hypothesis (tested on the confirmation data) or stays a reading. Shaped by petclinic and the first repositories of `open-source-explore`. |
 
 ## 11. Amendments
 
