@@ -1,15 +1,15 @@
 # Brief for lab note 0: building the pipeline
 
-Generated 2026-12-04 by `python -m placement_choice.brief 0` at commit 7dcb6a182. Regenerated each time; quote only numbers below, and name the file each came from.
+Generated 2026-12-14 by `python -m placement_choice.brief 0` at commit 73396e14f. Regenerated each time; quote only numbers below, and name the file each came from.
 
 ## 1. What was run
 
 | Output | Step | Date | Commit | Clean | Seeds |
 |---|---|---|---|---|---|
-| `results/selftest/crosscheck` | R cross-check | 2026-12-04T07:11 | 7dcb6a182 | yes | {"synthetic": 7} |
-| `results/selftest` | selftest | 2026-12-04T07:11 | 7dcb6a182 | yes | {} |
-| `results/selftest/recovery` | parameter recovery | 2026-12-04T04:35 | 7dcb6a182 | yes | {"recovery": 20261129} |
-| `results/selftest/size` | the tests where there is nothing to find | 2026-12-04T07:11 | 7dcb6a182 | yes | {"size": 20261130} |
+| `results/selftest/crosscheck` | R cross-check | 2026-12-14T10:08 | 73396e14f | yes | {"synthetic": 7} |
+| `results/selftest` | selftest | 2026-12-14T10:08 | 73396e14f | yes | {} |
+| `results/selftest/recovery` | parameter recovery | 2026-12-14T09:03 | 73396e14f | yes | {"recovery": 20261129} |
+| `results/selftest/size` | the tests where there is nothing to find | 2026-12-14T10:08 | 73396e14f | yes | {"size": 20261130} |
 
 ## 2. What was found (generated tables to quote)
 
@@ -20,9 +20,8 @@ Source: `results/selftest/TESTS.md`
 #### Tests
 
 ```
-.[11:44:02] tests (a dot per test passed): tests: still running, 3m00s elapsed, 0s past the estimate
-..................................[11:50:02] tests (a dot per test passed): tests: still running, 9m00s elapsed, 6m00s past the estimate
-.............                         [100%]
+.[16:42:34] tests (a dot per test passed): tests: still running, 1m00s elapsed, about 5m05s left (~16:47)
+......................................................                  [100%]
 =============================== warnings summary ===============================
 tests/test_analyse.py::test_analysis_runs_and_reads_every_hypothesis
   /home/daniel/placement-choice-study/placement_choice/model/fitting.py:221: RuntimeWarning: overflow encountered in exp
@@ -33,7 +32,7 @@ tests/test_analyse.py::test_analysis_runs_and_reads_every_hypothesis
     pr = 1 / (1 + np.exp(-(X @ beta)))
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-48 passed, 2 warnings in 579.94s (0:09:39)
+55 passed, 2 warnings in 148.17s (0:02:28)
 ```
 
 ### Parameter recovery

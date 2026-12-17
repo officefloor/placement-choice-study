@@ -1,9 +1,9 @@
 {
  "step": "relevance judge",
  "command": "python -m /home/daniel/placement-choice-study/placement_choice/relevance.py --dataset petclinic-just-solve-202608011310",
- "date": "2026-12-05T01:46:36+00:00",
+ "date": "2026-12-14T13:08:04+00:00",
  "study": {
-  "commit": "c62fc02377bfb418028f952dbe8708bba8d14140",
+  "commit": "73396e14fb9e2245248ff7cb8da44cdcd754edf1",
   "dirty": false,
   "tags": []
  },

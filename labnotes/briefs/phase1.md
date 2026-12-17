@@ -1,6 +1,6 @@
 # Brief for lab note 1: petclinic through the pipeline
 
-Generated 2026-12-05 by `python -m placement_choice.brief 1` at commit c62fc0237. Regenerated each time; quote only numbers below, and name the file each came from.
+Generated 2026-12-15 by `python -m placement_choice.brief 1` at commit 73396e14f. Regenerated each time; quote only numbers below, and name the file each came from.
 
 ## 1. What was run
 

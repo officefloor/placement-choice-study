@@ -1,9 +1,9 @@
 {
  "step": "selftest",
  "command": "python -m /home/daniel/placement-choice-study/placement_choice/manifest.py results/selftest selftest",
- "date": "2026-12-04T07:11:19+00:00",
+ "date": "2026-12-14T10:08:09+00:00",
  "study": {
-  "commit": "7dcb6a1823df55c082c3d76af655e90f4b4a58bc",
+  "commit": "73396e14fb9e2245248ff7cb8da44cdcd754edf1",
   "dirty": false,
   "tags": []
  },
@@ -21,7 +21,7 @@
  "settings": {},
  "inputs": {},
  "outputs": {
-  "TESTS.md": "775c88ee7413caa65f573af3f9372f848f194771199f043eb873d0ae5ff87fc0",
+  "TESTS.md": "f014260122158a0a38b2c0e7a85de4c8a7e3dfa371b41e38247cf4d5f754bd0b",
   "crosscheck/CROSSCHECK.md": "bb414ab343ed4eb170aa05a3d822cfc3588e3a68e9284c96c37c08c77d4ea82d",
   "crosscheck/crosscheck.json": "49961632dbf103d90f77e3b4377407fe0f1b5004623462f2297b735e1006bdbd",
   "crosscheck/data.csv": "4f100b6a23f86469a45803e659b1b3a6cc67492ce254b65a0334665ee60371a7",

@@ -1,9 +1,9 @@
 {
  "step": "the tests where there is nothing to find",
  "command": "python -m /home/daniel/placement-choice-study/placement_choice/model/size.py --replications 100",
- "date": "2026-12-04T07:11:12+00:00",
+ "date": "2026-12-14T10:08:05+00:00",
  "study": {
-  "commit": "7dcb6a1823df55c082c3d76af655e90f4b4a58bc",
+  "commit": "73396e14fb9e2245248ff7cb8da44cdcd754edf1",
   "dirty": false,
   "tags": []
  },
