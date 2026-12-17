@@ -101,7 +101,8 @@ import net.officefloor.sinewslim.javaparser.ParsedFile;
 public final class Pull {
 
 	/** Bump whenever a field's meaning changes. */
-	static final int VERSION = 21;       // 21: methods sharing a type and signature paired by their text (pairAlike)
+	static final int VERSION = 22;       // 22: binding_foreign, the members of other types a run uses
+	                                     // 21: methods sharing a type and signature paired by their text (pairAlike)
 
 	/** A removed position's text must be at least this long to mark an added one as moved. */
 	static final int MOVED_MIN_CHARS = 12;
@@ -737,6 +738,9 @@ public final class Pull {
 				ti.retainAll(preInjected);
 				s.append(",\"binding_field_injected\":").append(strs(ti));
 				s.append(",\"binding_class_method\":").append(strs(tc));
+				Set<String> tx = new TreeSet<>();
+				foreign(m, from, to, ownVars, preFields, tx);
+				s.append(",\"binding_foreign\":").append(strs(tx));
 				s.append(",\"utility\":").append(strs(tu));
 				s.append(",\"tok_binding_method\":").append(km.size());
 				s.append(",\"tok_binding_class\":").append(kf.size() + kc.size());
@@ -1060,6 +1064,73 @@ public final class Pull {
 					tc.add(mc.getNameAsString());
 				}
 			}
+		}
+
+		/**
+		 * The members of other types the run's lines use (PLAN.md §11 row 29), as {@code Type#member} with
+		 * the type's simple name: a call or field read on a parameter, local or field of the class whose
+		 * declared type is known ({@code order.total()}, {@code this.repo.save(x)}), or on a type by name
+		 * ({@code Utils.format(x)}, {@code Kind.TEXT}). A call on the result of another call is not
+		 * followed (its type is not known here). Which of these types are classes of the application
+		 * (and not the code's own class) is decided where the tree's classes are known (measure.py).
+		 */
+		static void foreign(M m, int from, int to, Set<String> ownVars, Set<String> fields, Set<String> out) {
+			int lo = m.lines[from], hi = m.lines[to];
+			Map<String, String> vt = varTypes(m.node);
+			Map<String, String> ft = m.owner == null ? Map.of() : m.owner.fieldTypes;
+			for (Node n : m.node.findAll(Node.class)) {
+				int line = n.getBegin().map(p -> p.line).orElse(-1);
+				if (line < lo || line > hi) {
+					continue;
+				}
+				if (n instanceof MethodCallExpr mc && mc.getScope().isPresent()) {
+					String t = scopeType(mc.getScope().get(), vt, ft, ownVars, fields);
+					if (t != null) {
+						out.add(t + "#" + mc.getNameAsString() + "()");
+					}
+				} else if (n instanceof FieldAccessExpr fa && !(fa.getScope() instanceof ThisExpr)) {
+					String t = scopeType(fa.getScope(), vt, ft, ownVars, fields);
+					if (t != null) {
+						out.add(t + "#" + fa.getNameAsString());
+					}
+				}
+			}
+		}
+
+		/** Whether a field access is part of a qualified name written in code (java.util...). */
+		static boolean isPackage(FieldAccessExpr fa) {
+			Node s = fa.getScope();
+			while (s instanceof FieldAccessExpr f) {
+				s = f.getScope();
+			}
+			return s instanceof NameExpr ne && PACKAGE_ROOTS.contains(ne.getNameAsString());
+		}
+
+		/** The simple declared type of a scope: a parameter or local, a field of the class (bare or
+		 * {@code this.x}), or a type written by name. Null when it is not known. */
+		static String scopeType(Node s, Map<String, String> vt, Map<String, String> ft, Set<String> ownVars,
+				Set<String> fields) {
+			String raw = null;
+			if (s instanceof NameExpr ne) {
+				String x = ne.getNameAsString();
+				if (ownVars.contains(x)) {
+					raw = vt.get(x);
+				} else if (fields.contains(x) || ft.containsKey(x)) {
+					raw = ft.get(x);
+				} else if (Character.isUpperCase(x.charAt(0))) {
+					raw = x;                       // a type by name: a static member
+				}
+			} else if (s instanceof FieldAccessExpr fa && fa.getScope() instanceof ThisExpr) {
+				raw = ft.get(fa.getNameAsString());
+			} else if (s instanceof FieldAccessExpr fa && isPackage(fa)
+					&& Character.isUpperCase(fa.getNameAsString().charAt(0))) {
+				raw = fa.getNameAsString();        // java.util.Collections.sort(...): the type by its full name
+			}
+			if (raw == null || raw.equals("var")) {
+				return null;
+			}
+			String t = raw.replaceAll("<.*", "").replace("[]", "").replace("...", "");
+			return t.isEmpty() ? null : t.substring(t.lastIndexOf('.') + 1);
 		}
 
 		/** Whether the parent of n has an added token of its own (not inside one of its children). */

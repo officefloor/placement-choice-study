@@ -41,7 +41,9 @@ from pathlib import Path
 from . import chains, cores, gitio, lines, manifest, paths, registry, stream, tools
 from .progress import Progress, phase
 
-MEASURE_VERSION = 6          # 6: an anonymous class folded into the class around it (class_key), and
+MEASURE_VERSION = 7          # 7: paths with non-ASCII characters read as they are (git quoted them);
+                             #    the members of other application classes each host's code uses (foreign)
+                             # 6: an anonymous class folded into the class around it (class_key), and
                              #    methods sharing a type and signature paired by their text (Pull VERSION 21)
                              # 5: the per-unit streams (places, shape, pull, refactorings) are read one
                              #    unit at a time, so a long history is never held whole; and
@@ -112,7 +114,8 @@ def changed(repo: Path, a: str, b: str, root: str, keep) -> list[tuple[str | Non
     pairs = []
     args = ["diff", "--name-status", "-M", a, b] + (["--", root] if root not in ("", ".") else [])
     for line in gitio.git(repo, *args).splitlines():
-        parts = line.split("\t")
+        status, *names = line.split("\t")
+        parts = [status] + [gitio.unquote(x) for x in names]
         status = parts[0]
         if status.startswith("R"):
             old, new = parts[1], parts[2]
@@ -134,7 +137,7 @@ def instrument_changes(repo: Path, units: list[Unit], root: str, keep, work: Pat
     JSONL for the per-unit pass. Returns ``pull.jsonl`` and the breakup rows."""
     manifest_path = work / "manifest.tsv"
     n_rows = 0
-    with manifest_path.open("w") as mf:
+    with manifest_path.open("w", encoding="utf-8") as mf:
         for u in units:
             if u.noop:
                 continue
@@ -152,7 +155,7 @@ def instrument_changes(repo: Path, units: list[Unit], root: str, keep, work: Pat
     tools.refactorings(repo, [(u.tag, u.commit) for u in units if not u.noop], ref_path)
     hints_path = work / "hints.tsv"
     n_hints = 0
-    with hints_path.open("w") as hf:
+    with hints_path.open("w", encoding="utf-8") as hf:
         for _, found in tools.grouped_jsonl(ref_path):
             for f in found:
                 for h in tools.hints(f):
@@ -274,8 +277,8 @@ class Trees:
             listing.append(f"{u.tag}\t{d}")
             shapes.append(f"{u.tag}\t{d}\t{injected or '-'}")
             prev = u.parent
-        (work / "places.tsv").write_text("\n".join(listing) + "\n")
-        (work / "shape.tsv").write_text("\n".join(shapes) + "\n")
+        (work / "places.tsv").write_text("\n".join(listing) + "\n", encoding="utf-8")
+        (work / "shape.tsv").write_text("\n".join(shapes) + "\n", encoding="utf-8")
         self.places_path = work / "places.jsonl"
         self.shape_path = work / "shape.jsonl"
         for name, run, path in (("places", tools.places, self.places_path), ("shape", tools.shape, self.shape_path)):
@@ -455,12 +458,25 @@ def choice_class(r: dict, members_field: list[str], injected: list[str], members
                if simple(c["name"]) != here and need <= set(c.get("injected_types", [])))
 
 
+def application_types(places: dict) -> set[str]:
+    """The simple names of the classes in a tree (its places): the application's own types."""
+    return {simple(c["name"]) for f in places.values() for c in f.get("classes", [])}
+
+
 def placement_rows(records: list[dict], places_by_unit: dict[str, dict], intruded: dict) -> list[dict]:
     rows = []
+    app: dict[str, set[str]] = {}
     for r in records:
         if r["kind"] != "host":
             continue
         runs = r["runs"]
+        if r["unit"] not in app:
+            app[r["unit"]] = application_types(places_by_unit.get(r["unit"], {}))
+        here_ = simple(r.get("before_type") or r["type"])
+        # the members of other classes of the application the code uses (PLAN.md §11 row 29): beside
+        # binding_class (its own class's), the two sides of locality; libraries are left out
+        foreign = sorted({v for x in runs for v in x.get("binding_foreign", [])
+                          if v.split("#")[0] in app[r["unit"]] and v.split("#")[0] != here_})
         tf = sorted({v for x in runs for v in x["binding_field"]})
         ti = sorted({v for x in runs for v in x.get("binding_field_injected", [])})
         tc = sorted({v for x in runs for v in x["binding_class_method"]})
@@ -499,6 +515,8 @@ def placement_rows(records: list[dict], places_by_unit: dict[str, dict], intrude
             "binding_method": len(tm), "binding_class": len(tf) + len(tc),
             "members": " ".join(tf + [m + "()" for m in tc]),
             "fields_visible": visible, "bystanders": max(0, visible - used),
+            "foreign_members": len(foreign), "foreign_classes": len({v.split("#")[0] for v in foreign}),
+            "foreign": " ".join(foreign),
         })
     return rows
 
@@ -745,7 +763,7 @@ QUALITY = ("ck_cbo", "ck_wmc", "ck_rfc", "ck_lcom_star", "ck_tcc", "ck_fanin", "
 PLACEMENT_FIELDS = ["cp", "cls", "path", "type", "signature", "host_new", "class_new", "injected", "pre_positions",
                     "added", "moved", "removed", "edits", "replacement", "placed", "intrudes", "new_lines_simple",
                     "new_lines", "choice_class", "forced", "held_by", "forced_necessity", "params_injected", "binding_method", "binding_class", "members",
-                    "fields_visible", "bystanders"]
+                    "fields_visible", "bystanders", "foreign_members", "foreign_classes", "foreign"]
 CLASS_FIELDS = ["cp_from", "cp_to", "cls", "path", "type", "methods", "size", "largest_share", "s1_long", "s2_stuck",
                 "s3_junctions", "s4_outliers", "s4_max_z", "s5_gini", "cognitive", "calls_out", "calls_in",
                 *ENCAPSULATION, "link_weight",
@@ -860,7 +878,7 @@ def history_units(repo: Path, head: str = "HEAD", max_units: int | None = None, 
         n = 0
         for line in stat.splitlines():
             parts = line.split("\t")
-            if len(parts) == 3 and parts[0].isdigit() and tools.production(parts[2].split(" => ")[-1].rstrip("}")):
+            if len(parts) == 3 and parts[0].isdigit() and tools.production(gitio.unquote(parts[2]).split(" => ")[-1].rstrip("}")):
                 n += int(parts[0]) + int(parts[1])
         if not 0 < n <= max_lines:
             continue

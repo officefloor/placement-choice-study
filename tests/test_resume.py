@@ -277,3 +277,82 @@ enum Kind {
     hosts = [r for r in tools.jsonl(tmp_path / "pull.jsonl") if r["kind"] == "host"]
     assert [(r["host_new"], r["moved_rm"] + r["moved_text"]) for r in hosts] == [(False, 0)]
     assert not [r for r in tools.jsonl(tmp_path / "pull.jsonl") if r["kind"] == "removed"]
+
+
+# ---- paths with non-ASCII characters (17 December 2026: zaiyunduan123/Java-Summarize's 集合类)
+
+def test_a_non_ascii_path_is_read_as_it_is(tmp_path):
+    from placement_choice import gitio
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q"); _git(repo, "config", "user.email", "t@t"); _git(repo, "config", "user.name", "t")
+    (repo / "README").write_text("x\n")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "c0")
+    d = repo / "src" / "集合类"
+    d.mkdir(parents=True)
+    (d / "Collections.java").write_text("class Collections {\n  int size() {\n    return 1;\n  }\n}\n")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "c1")
+    c0, c1 = _git(repo, "rev-parse", "HEAD~1"), _git(repo, "rev-parse", "HEAD")
+    path = "src/集合类/Collections.java"
+    assert gitio.ls(repo, c1) == ["README", path]
+    assert measure.changed(repo, c0, c1, ".", tools.production) == [(None, path)]
+    units = measure.history_units(repo)
+    assert [u.commit for u in units] == [c1]           # counted as a change to production Java
+    gitio.materialise_many(repo, c1, [path], tmp_path / "out")
+    assert (tmp_path / "out" / path).read_text().startswith("class Collections")
+
+
+def test_a_path_git_still_quotes_is_unquoted():
+    from placement_choice import gitio
+    assert gitio.unquote('"src/a\\"b/\\351\\233\\206.java"') == 'src/a"b/集.java'
+    assert gitio.unquote('"tab\\there.java"') == "tab\there.java"
+    assert gitio.unquote("plain/集合类/A.java") == "plain/集合类/A.java"
+
+
+# ---- the members of other classes a placement uses (PLAN.md §11 row 29)
+
+_SHOP_BEFORE = """package p;
+class Shop {
+    private OrderRepo repo;
+    private int count;
+    int size() { return count; }
+}
+"""
+_SHOP_AFTER = """package p;
+import java.util.List;
+class Shop {
+    private OrderRepo repo;
+    private int count;
+    int size() { return count; }
+    double total(Order order, List<Item> items) {
+        double t = order.total() + order.discount;
+        for (Item i : items) { t += i.price(); }
+        this.repo.save(order);
+        count = count + size();
+        String s = Format.money(t) + java.util.Locale.US + Kind.TEXT + Shop.NAME;
+        java.util.Collections.sort(items);
+        return t;
+    }
+}
+"""
+
+
+@pytest.mark.skipif(not (measure.paths.ROOT / "instrument" / "classes" / "Pull.class").exists(),
+                    reason="the instrument is not compiled (step01)")
+def test_a_placement_says_which_members_of_other_classes_it_uses(tmp_path):
+    (tmp_path / "b").mkdir(); (tmp_path / "a").mkdir()
+    (tmp_path / "b" / "Shop.java").write_text(_SHOP_BEFORE)
+    (tmp_path / "a" / "Shop.java").write_text(_SHOP_AFTER)
+    m = tmp_path / "manifest.tsv"
+    m.write_text(f"cp1\tsrc/p/Shop.java\t{tmp_path / 'b' / 'Shop.java'}\t{tmp_path / 'a' / 'Shop.java'}\tsrc/p/Shop.java\n")
+    (tmp_path / "hints.tsv").write_text("\n")
+    tools.pull(m, tmp_path / "hints.tsv", tmp_path / "pull.jsonl")
+    records = tools.jsonl(tmp_path / "pull.jsonl")
+    places = {f"src/p/{n}.java": {"classes": [{"name": n}]} for n in ("Shop", "Order", "OrderRepo", "Item", "Format", "Kind")}
+    rows = measure.placement_rows(records, {"cp1": places}, {})
+    row = next(r for r in rows if r["signature"].startswith("total("))
+    # libraries (List, Locale, Collections) and the class's own members are not foreign
+    assert row["foreign"].split() == ["Format#money()", "Item#price()", "Kind#TEXT", "Order#discount",
+                                      "Order#total()", "OrderRepo#save()"]
+    assert (row["foreign_members"], row["foreign_classes"]) == (6, 5)
+    assert row["binding_class"] == 3                   # its own: count, repo, size()

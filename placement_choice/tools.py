@@ -125,7 +125,7 @@ def refactorings(repo: Path, units: list[tuple[str, str]], out: Path) -> None:
         _touch(out)
         return
     listing = out.with_suffix(".tsv")
-    listing.write_text("".join(f"{u}\t{c}\n" for u, c in units))
+    listing.write_text("".join(f"{u}\t{c}\n" for u, c in units), encoding="utf-8")
     java("-cp", paths.REFACTOR_CP, "Refactorings", str(repo), str(listing), str(out))
     _touch(out)
 
