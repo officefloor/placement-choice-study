@@ -67,3 +67,57 @@ def test_front_ends_are_strata_and_read_apart(tmp_path):
     assert point["H1 log odds ratio of birth (angular)"] < 0 and "sinew slope [spring] (tanstack)" in point
     rows = analyse.hypotheses(DS, point, {}, SETTINGS, registered=False, front=analyse.front_ends(arms))
     assert any(r["what"].endswith("tanstack only") and r["family"] == "reading" for r in rows)
+
+
+HIST = {"name": "synthetic-history", "kind": "history", "role": "exploration"}
+
+
+def _histories(tmp_path):
+    """Three long histories (40 units) and three short ones (10), read as one data set of histories."""
+    truths = {"long": Truth(checkpoints=40), "short": Truth(checkpoints=10)}
+    root = dataset(tmp_path, truths, 3, seed=11)
+    every = [load_cluster(p, "history", split=0.6) for p in sorted(root.glob("*-chain*"))]
+    return every, [c for c in every if "long-" in c.name]
+
+
+def test_short_histories_are_left_out_of_the_readings_made_per_history(tmp_path):
+    """PLAN.md §11 row 30: the pooled fits use every history; concentration, the black holes and the
+    forecasts only those with at least 20 units. Chains are never cut."""
+    every, long = _histories(tmp_path)
+    assert {len(c.units) for c in every} == {40, 10}
+    settings = {**SETTINGS, "history_min_units": 20}
+    assert analyse.long_enough(HIST, every, settings) == long
+    assert analyse.long_enough(DS, every, settings) == every
+    assert analyse.min_units(SETTINGS) == analyse.MIN_UNITS == 20
+    both = analyse.stats(HIST, {"history": every}, settings)
+    only = analyse.stats(HIST, {"history": long}, settings)
+    for k in ("top-3 share [history]", "effective classes [history]", "method-level top-3 share [history]",
+              "evolving classes early [history]", "evolving classes too early to tell [history]"):
+        assert both[k] == only[k], k
+    from placement_choice.model import parts
+    assert both["birth rate [history]"] == parts.birth_rate(every)["all"] != only["birth rate [history]"]
+    _, fa, _ = analyse.forecasts(HIST, {"history": every}, settings, 2, 4)
+    _, fl, _ = analyse.forecasts(HIST, {"history": long}, settings, 2, 4)
+    assert fa == fl
+
+
+def test_short_histories_counted_by_tier(tmp_path, monkeypatch):
+    """Every measured repository is counted, those with no units among them (the model never loads them)."""
+    from placement_choice import histories
+    root = tmp_path / "measure"
+    for name, n in (("a__long", 25), ("b__short", 5), ("c__none", None), ("d__long", 30)):
+        d = root / name
+        d.mkdir(parents=True)
+        (d / "manifest.json").write_text("{}")
+        if n is not None:
+            (d / "units.csv").write_text("cp,commit\n" + "".join(f"{i},x\n" for i in range(n)))
+    (root / "e__unfinished").mkdir()                                  # no manifest: not measured yet
+    sample = tmp_path / "sample.csv"
+    sample.write_text("full_name,tier\na/long,high\nb/short,low\nc/none,low\nd/long,low\n")
+    monkeypatch.setattr(histories, "sample_csv", lambda name: sample)
+    got = analyse.short_histories(HIST, SETTINGS, root)
+    assert got["min_units"] == 20
+    assert got["by tier"] == {"high": {"measured": 1, "below the minimum": 0, "no units": 0},
+                              "low": {"measured": 3, "below the minimum": 2, "no units": 1}}
+    assert got["all"] == {"measured": 4, "below the minimum": 2, "no units": 1}
+    assert analyse.short_histories(DS, SETTINGS, root) is None

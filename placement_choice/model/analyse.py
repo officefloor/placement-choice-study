@@ -28,6 +28,55 @@ OUT = paths.RESULTS / "model"
 GAIN = "metrics' gain share"
 KINDS = ("gas", "single", "several", "early")
 
+#: PLAN.md §11 row 30: a reading made per history needs a history of at least this many units (commits
+#: as merged that change at most 200 lines of production Java). runs.yaml ``model: history_min_units``
+#: overrides it. Chains are never cut: the agent runs are all long.
+MIN_UNITS = 20
+
+
+def min_units(settings: dict) -> int:
+    return int(settings.get("history_min_units", MIN_UNITS))
+
+
+def long_enough(ds: dict, clusters: list[Cluster], settings: dict) -> list[Cluster]:
+    """The histories long enough for the readings made per history (PLAN.md §11 row 30): the horizon's
+    black holes (H4's shares, H10, the kinds of class), concentration, and everything read from the
+    forecast split (S2, H12, S3, H15's outside measures, the God-class reading). The fits pooled over
+    placements (births, the choice, forcing and its slopes, the loop, the horizon's own fit) use every
+    history: a short one adds only the little evidence it holds. Chains are returned whole."""
+    if ds.get("kind") != "history":
+        return clusters
+    m = min_units(settings)
+    return [c for c in clusters if len(c.units) >= m]
+
+
+def short_histories(ds: dict, settings: dict, root: Path | None = None) -> dict | None:
+    """The histories below the minimum, by the sample's tier (PLAN.md §11 row 30): every repository
+    measured, including those that gave no unit or no class choice, which the model never loads."""
+    if ds.get("kind") != "history":
+        return None
+    from .. import histories
+    root = root or paths.RESULTS / "measure" / ds["name"]
+    tier = {}
+    sample = histories.sample_csv(ds["name"])
+    if sample.exists():
+        with sample.open() as f:
+            tier = {r["full_name"].replace("/", "__"): r.get("tier") or "" for r in csv.DictReader(f)}
+    m = min_units(settings)
+    by: dict[str, dict[str, int]] = {}
+    for d in sorted(p for p in root.iterdir() if p.is_dir() and (p / "manifest.json").exists()) if root.exists() else []:
+        units = d / "units.csv"
+        n = 0
+        if units.exists():
+            with units.open() as f:
+                n = sum(1 for _ in csv.DictReader(f))
+        t = by.setdefault(tier.get(d.name, "") or "unknown", {"measured": 0, "below the minimum": 0, "no units": 0})
+        t["measured"] += 1
+        t["below the minimum"] += n < m
+        t["no units"] += n == 0
+    total = {k: sum(t[k] for t in by.values()) for k in ("measured", "below the minimum", "no units")}
+    return {"min_units": m, "by tier": dict(sorted(by.items())), "all": total}
+
 
 # ---------------------------------------------------------------- the point statistics
 
@@ -370,17 +419,18 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
         out[f"home by label [{a}]"] = _mean([(not c.born) and c.feats["home_label"][c.chosen_index] > 0 for c in lab])
         added = [np.mean(list(x.added.values())) for x in cl if x.added]
         out[f"new positions per problem [{a}]"] = _mean(added)
-        con = [parts.concentration([c.cls for c in x.choices]) for x in cl]
+        lg = long_enough(ds, cl, settings)                     # readings made per history (row 30)
+        con = [parts.concentration([c.cls for c in x.choices]) for x in lg]
         out[f"top-3 share [{a}]"] = _mean([k["top3"] for k in con])
         out[f"effective classes [{a}]"] = _mean([k["effective"] for k in con])
         out[f"accretion after birth [{a}]"] = accretion(cl)
         for k, v in births_by_kind(cl).items():
             out[f"{k} [{a}]"] = v
-        for k, v in method_level(cl).items():
-            out[f"{k} [{a}]"] = v
-        for k, v in kinds(cl, lambda c: c.evolving()).items():
+        out[f"new lines into new methods [{a}]"] = method_level(cl)["new lines into new methods"]
+        out[f"method-level top-3 share [{a}]"] = method_level(lg)["method-level top-3 share"]
+        for k, v in kinds(lg, lambda c: c.evolving()).items():
             out[f"evolving classes {k} [{a}]"] = v
-        s3 = forecast.cross_lag(cl)
+        s3 = forecast.cross_lag(lg)
         out[f"S3 forces first [{a}]"] = s3.get("difference")
         out[f"S3 size follows the forces [{a}]"] = s3.get("size difference")
     present = [a for a in names if arms.get(a)]
@@ -398,22 +448,25 @@ def stats(ds: dict, arms: dict[str, list[Cluster]], settings: dict) -> dict[str,
         ha = parts.horizon(parts.fit_forcing(arms[a]), arms[a], share)
         out[f"horizon of its own [{a}]"] = ha if math.isfinite(ha) else None
     for a in present:
-        g = growth(arms[a], h)
+        # the horizon is fitted on every placement above; its black holes are read on the histories long
+        # enough to build one (row 30). Sinew against mass is read per class, on every history.
+        lg = long_enough(ds, arms[a], settings)
+        g = growth(lg, h)
         for k, v in g.items():
             out[f"{k} [{a}]"] = v
         out[f"H10 fill ratio [{a}]"] = _ratio(g["fields gained per choice, black holes"], g["fields gained per choice, others"])
         out[f"H10 link-weight ratio [{a}]"] = _ratio(g["link weight gained per choice, black holes"],
                                                      g["link weight gained per choice, others"])
-        for k, v in {**fates(arms[a], h), **god_classes(arms[a], h), **sinew_check(arms[a], h),
-                     **sinew_gate(arms[a])}.items():
+        for k, v in {**fates(lg, h), **god_classes(lg, h), **sinew_check(arms[a], h),
+                     **sinew_gate(lg)}.items():
             out[f"{k} [{a}]"] = v
-        ph = parts.past_horizon(arms[a], h)
+        ph = parts.past_horizon(lg, h)
         out[f"black-hole volume share [{a}]"] = ph["volume share"]
         out[f"evolving classes past the horizon [{a}]"] = ph["share"]
         out[f"receiving classes past the horizon [{a}]"] = ph["share of receiving"]
         out[f"largest black hole's share [{a}]"] = ph["largest share"]
         out[f"new lines swallowed [{a}]"] = ph["new lines swallowed"]
-        for k, v in kinds(arms[a], lambda c: {x for x in c.evolving() if math.isfinite(h) and c.sinew_end.get(x, 0) >= h}).items():
+        for k, v in kinds(lg, lambda c: {x for x in c.evolving() if math.isfinite(h) and c.sinew_end.get(x, 0) >= h}).items():
             out[f"black holes {k} [{a}]"] = v
     if ds.get("extra_form") and len(present) >= 2:
         X = names[0]
@@ -895,6 +948,8 @@ def forecasts(ds: dict, arms: dict[str, list[Cluster]], settings: dict, seed: in
     forces = [f for f in CORE if f != "size"]
     n_sims = int(settings.get("simulations", 200)) // 4 or 10
     specs = forecast.model_specs(CORE)
+    # every forecast cuts a history in two: only the histories long enough are read (PLAN.md §11 row 30)
+    arms = {a: lg for a, cl in arms.items() if (lg := long_enough(ds, cl, settings))}
     total = sum(len(specs) + n_sims * len(cl) + B for cl in arms.values())
     prog = Progress(f"analyse {ds['name']}", total=total,
                     unit="forecast steps (model fits, simulated futures, resamples)", every=30)
@@ -968,7 +1023,7 @@ def fmt(v, digits=2):
 
 
 def report(ds: dict, out: Path, point: dict, hyp: list[dict], fits: dict, sim: dict, shp: dict, fc: dict,
-           settings: dict, registered: bool, counts: dict) -> str:
+           settings: dict, registered: bool, counts: dict, short: dict | None = None) -> str:
     L = [f"# {ds['name']}: the model", "",
          f"Role: **{ds['role']}**. " + ("Readings are verdicts (registered)." if registered else
                                         "Before the registration: every reading is exploratory, not a verdict."),
@@ -977,7 +1032,16 @@ def report(ds: dict, out: Path, point: dict, hyp: list[dict], fits: dict, sim: d
          "", "## The data", ""]
     for a, c in counts.items():
         L.append(f"- {a}: {c['clusters']} {'repositories' if ds['kind'] == 'history' else 'chains'}, "
-                 f"{c['choices']} class choices of new lines, {c['births']} births, {c['forced']} forced")
+                 f"{c['choices']} class choices of new lines, {c['births']} births, {c['forced']} forced"
+                 + (f"; {c['long enough']} with at least {short['min_units']} units" if short and "long enough" in c else ""))
+    if short:
+        L += ["", f"**Short histories** (PLAN.md §11 row 30): the fits pooled over placements use every history; "
+              f"the readings made per history (black holes past the horizon, H4's shares, H10, the kinds of class, "
+              f"concentration, and everything read from the split: S2, H12, S3, the outside measures, God classes) use "
+              f"only those with at least {short['min_units']} units.", "",
+              "| Tier | Measured | Below the minimum | Of those, no units at all |", "|---|---|---|---|"]
+        for t, v in [*short["by tier"].items(), ("all", short["all"])]:
+            L.append(f"| {t} | {v['measured']} | {v['below the minimum']} | {v['no units']} |")
     L += ["", "Settings (the decisions of PLAN.md §10 at their values): " +
           ", ".join(f"{k} = {v}" for k, v in settings.items())]
     titles = {"paper A": "Paper A: tested (Holm over H1, H3, H4)", "paper B": "Paper B: tested (Holm over S2, H12)",
@@ -1085,6 +1149,12 @@ def write(ds: dict, arms: dict[str, list[Cluster]], settings: dict, out: Path, B
     counts = {a: {"clusters": len(cl), "choices": sum(len(c.choices) for c in cl),
                   "births": sum(ch.born for c in cl for ch in c.choices),
                   "forced": sum(ch.forced for c in cl for ch in c.choices)} for a, cl in arms.items()}
+    short = None
+    if ds["kind"] == "history":
+        settings = {**settings, "history_min_units": min_units(settings)}    # recorded in the manifest and report
+        for a, cl in arms.items():
+            counts[a]["long enough"] = len(long_enough(ds, cl, settings))
+        short = short_histories(ds, settings)
     label = f"analyse {name}"
     say(label, ", ".join(f"{a}: {c['clusters']} {'repositories' if ds['kind'] == 'history' else 'chains'}, "
                          f"{c['choices']} class choices" for a, c in counts.items()))
@@ -1132,11 +1202,11 @@ def write(ds: dict, arms: dict[str, list[Cluster]], settings: dict, out: Path, B
                            extrasaction="ignore")
         w.writeheader()
         w.writerows(hyp)
-    report(ds, out, point, hyp, fits, sim, shp, fc, settings, registered, counts)
+    report(ds, out, point, hyp, fits, sim, shp, fc, settings, registered, counts, short)
     manifest.write(out, "model analyse", inputs={"measure": paths.RESULTS / "measure" / name},
                    seeds={"bootstrap": seed, "simulation": seed + 1, "forecast": seed + 2},
                    settings={**settings, "bootstrap_draws": B, "relevance judged": judged},
-                   extra={"counts": counts, "registered": registered})
+                   extra={"counts": counts, "registered": registered, **({"short histories": short} if short else {})})
     return out
 
 
