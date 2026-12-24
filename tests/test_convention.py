@@ -118,3 +118,49 @@ def test_tables_without_declarations_say_so(tmp_path):
     arms = {"a": [load_cluster(p, "a", convention=Convention()) for p in sorted(root.iterdir())]}
     assert not any(c.declared for c in arms["a"])
     assert "not measured" in convention.reading(arms, 5, 1, analyse.bootstrap, analyse.interval)["note"]
+
+
+# ---- reading c: salience (sessions.py)
+
+def test_salience_finds_the_read_term_and_the_pull_of_mass_on_looking(tmp_path):
+    clusters, _ = _synthetic(tmp_path, Convention(min_role_classes=1), chains=4)
+    assert all(c.sessions and all(c.sessions.values()) for c in clusters)
+    assert any(ch.read is not None and ch.read.sum() > 0 for c in clusters for ch in c.choices if not ch.born)
+    st = convention.stats({"a": clusters})
+    assert st["a: salience, read"] > 0                       # drawn at 0.9
+    assert st["a: salience, read on log(1 + mass)"] > 0       # drawn at 0.6
+    assert st["a: salience, chance read at mass 16"] > st["a: salience, chance read at mass 0"]
+    assert st["a: salience, mass ratio"] is not None
+    v = convention.reading({"a": clusters}, 10, 1, analyse.bootstrap, analyse.interval)["a"]
+    assert v["salience"]["coverage"]["share"] == pytest.approx(1.0)
+    assert "read" in [t["term"] for t in v["salience"]["with read"]]
+    text = "\n".join(convention.report_lines({"a": v}, analyse.fmt))
+    assert "A bound, not a separation" in text
+
+
+def test_without_sessions_salience_is_not_available(tmp_path):
+    root = dataset(tmp_path, {"a": Truth(convention={**CONVENTION, "read": None}, checkpoints=30)}, 2, 5)
+    clusters = [load_cluster(p, "a", convention=Convention(min_role_classes=1)) for p in sorted(root.iterdir())]
+    assert not any(c.sessions for c in clusters)
+    st = convention.stats({"a": clusters})
+    assert not any("salience" in k for k in st)
+    v = convention.reading({"a": clusters}, 5, 1, analyse.bootstrap, analyse.interval)["a"]
+    assert "not available" in v["salience"]["note"]
+
+
+def test_a_read_file_marks_every_class_it_holds(tmp_path):
+    clusters, root = _synthetic(tmp_path, Convention(min_role_classes=1), chains=1)
+    d = sorted(root.iterdir())[0]
+    rows = (d / "classes.csv").read_text().splitlines()
+    head = rows[0].split(",")
+    pi, ci = head.index("path"), head.index("cls")
+    first_cp = rows[1].split(",")[0]
+    # a nested class in C0's file: same path, its own key
+    nested = rows[1].split(",")
+    nested[ci], nested[pi] = "pkg/C0.Inner", "pkg/C0.java"
+    (d / "classes.csv").write_text("\n".join(rows + [",".join(nested)]) + "\n")
+    (d / "reads.csv").write_text("cp,path\n" + "".join(f"{cp},pkg/C0.java\n" for cp in range(1, 41)))
+    c = load_cluster(d, "a", convention=Convention(min_role_classes=1))
+    ch = next(ch for ch in c.choices if not ch.born and str(ch.cp) == first_cp and "pkg/C0.Inner" in ch.cand)
+    got = {n for n, r in zip(ch.cand, ch.read) if r}
+    assert got == {"pkg/C0", "pkg/C0.Inner"}

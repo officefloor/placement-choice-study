@@ -90,6 +90,8 @@ class Choice:
     kin_beside: np.ndarray | None = None                 # the same under the other kind (kind_params flipped)
     kinds: frozenset = frozenset()                       # the kinds of this choice's new code
     rival: bool = False                                  # another class of the chosen class's role was in the tree
+    read: np.ndarray | None = None                       # per candidate, its file read before the first edit (c);
+                                                         # None: no session parsed for the unit
 
     @property
     def late(self) -> bool:
@@ -133,6 +135,7 @@ class Cluster:
     declared: bool = False
     kind_counts: dict = field(default_factory=dict)
     seconds: list = field(default_factory=list)
+    sessions: dict = field(default_factory=dict)    # unit -> its agent session was found and parsed (reading c)
 
     def training(self) -> "Cluster":
         """The cluster up to the split: its choices before split_cp."""
@@ -201,6 +204,9 @@ class _ClassTable:
         self.decl_idx = array("i")
         self.decl_vals: list[tuple[str, ...]] = []
         self.declared = False
+        # each row's file (reading c: a class is read when its file is), interned
+        self.path_idx = array("i")
+        self.path_vals: list[str] = []
         if not path.exists() or path.stat().st_size == 0:
             return
         index: dict[str, str] = {}
@@ -213,6 +219,8 @@ class _ClassTable:
             god_i, data_i = at["pmd_god_class"], at["pmd_data_class"]
             self.declared = all(f in at for f in _DECL_FIELDS)
             decl_i = [at[f] for f in _DECL_FIELDS] if self.declared else []
+            path_i = at.get("path")
+            path_at: dict[str, int] = {}
             for row in reader:
                 cls = index.setdefault(row[cls_i], row[cls_i])
                 i = len(self.cp_from)
@@ -229,7 +237,10 @@ class _ClassTable:
                 if decl_i:
                     t = tuple(row[j] for j in decl_i)
                     self.decl_idx.append(decl_at.setdefault(t, len(decl_at)))
+                if path_i is not None:
+                    self.path_idx.append(path_at.setdefault(row[path_i], len(path_at)))
         self.decl_vals = [t for t, _ in sorted(decl_at.items(), key=lambda kv: kv[1])]
+        self.path_vals = [t for t, _ in sorted(path_at.items(), key=lambda kv: kv[1])] if path_i is not None else []
         self.order = sorted(range(len(self.cp_from)), key=self.cp_from.__getitem__)
         for v in self.by_cls.values():
             v.sort(key=self.cp_from.__getitem__)
@@ -391,6 +402,13 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
         kinds_at = lambda i: held_kinds[ct.decl_idx[i]]
     kind_counts: dict[str, int] = {}
     seconds: list[dict] = []
+    # reading c: the files each unit's agent session printed before its first edit (sessions.py)
+    parsed: dict[int, bool] = {}
+    reads_at: dict[int, set[str]] = {}
+    if conv is not None and (d / "sessions.json").exists() and ct.path_vals:
+        parsed = {int(k): bool(v.get("parsed")) for k, v in json.loads((d / "sessions.json").read_text()).items()}
+        for r in _read(d / "reads.csv"):
+            reads_at.setdefault(int(r["cp"]), set()).add(r["path"])
     seen_in_tree: set[str] = set()
     first_tree = True
 
@@ -519,6 +537,9 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
             for r in roles_all:
                 role_n[r] = role_n.get(r, 0) + 1
             pos = {n: i for i, n in enumerate(names)}
+            got = reads_at.get(cp, set())
+            read_all = (np.array([ct.path_vals[ct.path_idx[cands[n].i]] in got for n in names], float)
+                        if parsed.get(cp) else None)
         idx = list(range(len(names)))
         if alt_sample and len(names) > alt_sample + len(chosen) and rng is not None:
             others = [i for i in idx if names[i] not in chosen]
@@ -545,6 +566,7 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
                 ch.kin_beside = kin_b[idx].astype(np.float32)
                 ch.kinds = frozenset(info["kinds"])
                 ch.rival = not born and role_n.get(roles_all[pos[c]], 0) >= 2
+                ch.read = None if read_all is None else read_all[idx].astype(np.float32)
         for c in chosen:
             mass[c] = mass.get(c, 0) + 1
         pb = placed_by.setdefault(cp, {})
@@ -583,7 +605,8 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
     return Cluster(str(d), arm, last, choices, sinew_end, sinew_at, start, added, units, split_cp=split_cp,
                    snapshot=snapshot, series=series, edits_at=edits_at, size_end=size_end, kind_end=kind_end,
                    births=births, methods=methods, touched=touched, breakups=breakups, god_end=god_end,
-                   uses=uses, members=members, declared=conv is not None, kind_counts=kind_counts, seconds=seconds)
+                   uses=uses, members=members, declared=conv is not None, kind_counts=kind_counts, seconds=seconds,
+                   sessions=parsed)
 
 
 def load_dataset(ds: dict, settings: dict, relevance: dict | None = None, seed: int = 0) -> dict[str, list[Cluster]]:

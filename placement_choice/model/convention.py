@@ -22,6 +22,16 @@ hypothesis). Each form is read alike.
 - The share of new-lines placements whose kind is ``plain`` (where it is near 1, kin says little and
   the role carries the reading).
 
+- **(c) Salience**, on runs that kept the agent's sessions (sessions.py: a class is read when the
+  session printed its file before its first edit). A read term added to (a)'s refit: mass's weight
+  with it over without it, on the units with a session; the read term's own weight; and the chance a
+  class is read on its mass, a binary logit on log(1 + mass) over the candidates of those units (a
+  slope above 0: agents look most at the classes that already took most code), reported with the
+  chance at mass 0, 1, 4 and 16. Coverage: the share of a form's units whose session was found and
+  parsed. **The bound**, as the row states: agents read a class because they mean to change it as well
+  as before choosing it, so reading only what was read before the first edit bounds the pull of
+  looking; it does not separate it from the choice. Histories keep no sessions: (c) is not available.
+
 Role, kind and kin are formed in data.py (``role_of``, ``kind_of``, ``method_kinds``) from the raw
 declarations the measurement records (MEASURE_VERSION 9). Tables measured before it carry none: the
 readings then say so.
@@ -66,15 +76,15 @@ def reference_role(clusters: list[Cluster]) -> str | None:
     return max(sorted(n), key=n.get) if n else None
 
 
-def role_matrix(clusters: list[Cluster], where=None, ref: str | None = None, kin: str = "kin"):
+def role_matrix(clusters: list[Cluster], where=None, ref: str | None = None, kin: str = "kin", read: bool = False):
     """The refit's long data: the core forces (as part 2 reads them), kin and a constant per role
     (indicators, against ``ref``). Candidates of a role no choice here took are left out (see the module
     docstring). Returns X, names, group, chosen, cluster, and how many candidate rows were left out."""
     groups = _groups(clusters, where)
     taken = {chs[0].roles[ch.chosen_index] for _, chs in groups for ch in chs}
     roles = sorted(r for r in taken if r != ref)
-    names = list(CORE) + ["kin"] + [f"role:{r}" for r in roles]
-    col = {r: len(CORE) + 1 + j for j, r in enumerate(roles)}
+    names = list(CORE) + ["kin"] + (["read"] if read else []) + [f"role:{r}" for r in roles]
+    col = {r: len(CORE) + 1 + int(read) + j for j, r in enumerate(roles)}
     Xs, gs, ys, cl = [], [], [], []
     dropped = 0
     for g, (c, chs) in enumerate(groups):
@@ -87,6 +97,8 @@ def role_matrix(clusters: list[Cluster], where=None, ref: str | None = None, kin
         for j, f in enumerate(CORE):
             X[:, j] = transform(f, first.feats[f])
         X[:, len(CORE)] = np.log1p(np.clip(np.asarray(getattr(first, kin), float), 0, None))
+        if read:
+            X[:, len(CORE) + 1] = np.asarray(first.read, float)
         for i, r in enumerate(first.roles):
             if r in col:
                 X[i, col[r]] = 1.0
@@ -103,10 +115,10 @@ def role_matrix(clusters: list[Cluster], where=None, ref: str | None = None, kin
 
 
 def fit_role(clusters: list[Cluster], where=None, ref: str | None = None,
-             kin: str = "kin") -> tuple[fitting.Fit | None, int]:
+             kin: str = "kin", read: bool = False) -> tuple[fitting.Fit | None, int]:
     """Part 2 with role constants and kin beside the core forces (reading a); ``kin="kin_beside"``:
-    kin under the other kind (the reading beside it)."""
-    X, names, g, y, cl, dropped = role_matrix(clusters, where, ref, kin)
+    kin under the other kind (the reading beside it); ``read``: with the read term (reading c)."""
+    X, names, g, y, cl, dropped = role_matrix(clusters, where, ref, kin, read)
     if len(g) == 0:
         return None, dropped
     keep = usable(X, g, names)
@@ -159,6 +171,40 @@ def seconds_reading(clusters: list[Cluster], core: fitting.Fit | None) -> dict:
     return {"n": n, "pairs": pairs, "observed": obs / n if n else None, "predicted": pred / n if n else None}
 
 
+def with_sessions(clusters: list[Cluster]) -> bool:
+    return any(c.sessions for c in clusters)
+
+
+def _sessioned(ch) -> bool:
+    return ch.read is not None
+
+
+SALIENCE_MASS = (0, 1, 4, 16)
+
+
+def read_on_mass(clusters: list[Cluster]) -> fitting.Fit | None:
+    """Reading c: the chance a candidate's file was read before the first edit, on log(1 + its mass),
+    over the candidates of each unit with a session (once a unit, as the choice reads them)."""
+    X, y, cl = [], [], []
+    for c, chs in _groups(clusters, _sessioned):
+        first = chs[0]
+        X.append(np.column_stack([np.ones(len(first.cand)), np.log1p(np.asarray(first.feats["mass"], float))]))
+        y.append(np.asarray(first.read, float))
+        cl.append(np.full(len(first.cand), c.name, dtype=object))
+    if not X:
+        return None
+    y = np.concatenate(y)
+    if y.min() == y.max():
+        return None
+    return fitting.logit(np.vstack(X), y, np.concatenate(cl), ["one", "mass"])
+
+
+def coverage(clusters: list[Cluster]) -> dict:
+    units = sum(len(c.units) for c in clusters)
+    parsed = sum(sum(1 for v in c.sessions.values() if v) for c in clusters)
+    return {"units": units, "sessions parsed": parsed, "share": parsed / units if units else None}
+
+
 def plain_share(clusters: list[Cluster]) -> float | None:
     tot = sum(v for c in clusters for v in c.kind_counts.values())
     return sum(c.kind_counts.get("plain", 0) for c in clusters) / tot if tot else None
@@ -188,6 +234,17 @@ def stats(arms: dict[str, list[Cluster]]) -> dict[str, float | None]:
         out[f"{a}: mass, with role and kin (rival)"] = r1
         out[f"{a}: mass ratio (rival)"] = _ratio(r1, r0)
         out[f"{a}: kin (rival)"] = _coef(role_r, "kin")
+        if with_sessions(cl):
+            without, _ = fit_role(cl, where=_sessioned, ref=ref)
+            withr, _ = fit_role(cl, where=_sessioned, ref=ref, read=True)
+            out[f"{a}: salience, mass ratio"] = _ratio(_coef(withr, MASS), _coef(without, MASS))
+            out[f"{a}: salience, read"] = _coef(withr, "read")
+            lg = read_on_mass(cl)
+            out[f"{a}: salience, read on log(1 + mass)"] = _coef(lg, "mass")
+            if lg is not None:
+                for m in SALIENCE_MASS:
+                    out[f"{a}: salience, chance read at mass {m}"] = float(
+                        fitting.predict_logit(lg, np.array([1.0, np.log1p(m)])))
         sec = seconds_reading(cl, core)
         out[f"{a}: second, observed"] = sec["observed"]
         out[f"{a}: second, predicted"] = sec["predicted"]
@@ -229,7 +286,12 @@ def reading(arms: dict[str, list[Cluster]], B: int, seed: int, bootstrap, interv
                                         for c in cl for k in c.kind_counts}.items(), key=lambda kv: -kv[1])[:15]),
                   "candidates of roles never chosen, left out": dropped,
                   "second classes": sec["pairs"], "second choices": sec["n"],
-                  "readings": rows, "with role and kin": role.table() if role else None}
+                  "readings": rows, "with role and kin": role.table() if role else None,
+                  "salience": ({"coverage": coverage(cl),
+                                "with read": (lambda f: f.table() if f else None)(
+                                    fit_role(cl, where=_sessioned, ref=ref, read=True)[0])}
+                               if with_sessions(cl) else
+                               {"note": "not available: no agent sessions were kept (a history keeps none)"})}
     return out
 
 
@@ -255,11 +317,21 @@ def report_lines(conv: dict, fmt) -> list[str]:
               f"role `{v['reference role']}`; {v['candidates of roles never chosen, left out']} candidate rows of roles "
               f"never chosen left out; {v['second classes']} second classes of a role, {v['second choices']} later "
               f"choices among them.", "", "| Reading | Estimate | 95% interval |", "|---|---|---|"]
-        order = ["mass ratio", "mass ratio, kind beside"]
+        order = ["mass ratio", "mass ratio, kind beside", "salience, mass ratio"]
         rows = sorted(v["readings"].items(), key=lambda kv: (order.index(kv[0]) if kv[0] in order else len(order)))
         for k, r in rows:
             if k.endswith("kind beside"):
                 k = f"{k} ({v['kind beside']})"
             L.append(f"| {k} | {fmt(r['estimate'])} | {fmt(r['lo'])} to {fmt(r['hi'])} |")
+        sal = v["salience"]
+        if "note" in sal:
+            L += ["", f"Salience (c): {sal['note']}."]
+        else:
+            cv = sal["coverage"]
+            L += ["", f"Salience (c): sessions found and parsed for {cv['sessions parsed']} of {cv['units']} units "
+                  f"({fmt(cv['share'])}). The read rows above: mass's weight with the read term over without it, on "
+                  "those units; the read term's weight; the chance a class is read, a logit on log(1 + mass). A bound, "
+                  "not a separation: agents read a class because they mean to change it as well as before choosing "
+                  "it, so what was read before the first edit bounds the pull of looking."]
         L.append("")
     return L
