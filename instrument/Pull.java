@@ -101,7 +101,9 @@ import net.officefloor.sinewslim.javaparser.ParsedFile;
 public final class Pull {
 
 	/** Bump whenever a field's meaning changes. */
-	static final int VERSION = 22;       // 22: binding_foreign, the members of other types a run uses
+	static final int VERSION = 23;       // 23: the raw declarations of class and method (PLAN.md §11 row 31): annotations,
+	                                     //     supertypes and kind of declaration, read in Python as role and kind
+	                                     // 22: binding_foreign, the members of other types a run uses
 	                                     // 21: methods sharing a type and signature paired by their text (pairAlike)
 
 	/** A removed position's text must be at least this long to mark an added one as moved. */
@@ -163,7 +165,7 @@ public final class Pull {
 	/** A type: its fields, the names of its methods, and which of its fields hold injected dependencies. */
 	record T(String file, String name, int origLine, Set<String> fields, Set<String> utilities, Set<String> methods,
 			Set<String> injected, Set<String> constants, Map<String, String> fieldTypes, Set<String> supers,
-			Map<String, String> fieldAccess) {
+			Map<String, String> fieldAccess, Set<String> annotations, String decl) {
 
 		/** The fields the class holds: state, injected dependencies and constants (not utilities). */
 		int held() {
@@ -623,6 +625,14 @@ public final class Pull {
 			Set<String> introduced = new TreeSet<>(ownVars);
 			introduced.removeAll(preAll);
 			s.append(",\"introduced_method\":").append(strs(introduced));
+			// the raw declarations (PLAN.md §11 row 31): the receiving method's annotations and its
+			// parameters', its class's annotations, supertypes and kind of declaration; role and kind are
+			// formed from them in Python, so the definition can change without measuring again
+			s.append(",\"method_annotations\":").append(strs(annotationNames(m.node)));
+			s.append(",\"param_annotations\":").append(strs(paramAnnotationNames(m.node)));
+			s.append(",\"class_annotations\":").append(m.owner == null ? "[]" : strs(m.owner.annotations));
+			s.append(",\"class_supers\":").append(m.owner == null ? "[]" : strs(m.owner.supers));
+			s.append(",\"class_decl\":").append(m.owner == null ? "null" : q(m.owner.decl));
 
 			// runs of added logic: added positions that are neither moved nor organisation
 			int nOrganisation = 0;
@@ -1644,7 +1654,9 @@ public final class Pull {
 							});
 							classes.append(classes.length() > 0 ? "," : "").append("{\"name\":").append(q(t.name()))
 									.append(",\"injected_types\":").append(strs(types)).append(",\"supers\":")
-									.append(strs(t.supers())).append(",\"fields\":").append(typeMap(t.fieldAccess()))
+									.append(strs(t.supers())).append(",\"annotations\":").append(strs(t.annotations()))
+									.append(",\"decl\":").append(q(t.decl()))
+									.append(",\"fields\":").append(typeMap(t.fieldAccess()))
 									.append(",\"constants\":").append(strs(new TreeSet<>(t.constants())))
 									.append(",\"state\":").append(strs(state(t))).append('}');
 						}
@@ -1655,6 +1667,8 @@ public final class Pull {
 									.append(",\"types\":").append(strs(new TreeSet<>(varTypes(m.node()).values())))
 									.append(",\"calls\":").append(strs(calls(m)))
 									.append(",\"access\":").append(q(access(m.node())))
+									.append(",\"annotations\":").append(strs(annotationNames(m.node())))
+									.append(",\"param_annotations\":").append(strs(paramAnnotationNames(m.node())))
 									.append(",\"reads\":").append(strs(reads(m)))
 									.append(",\"own\":").append(strs(own(m)))
 									.append(",\"returns\":").append(returns(m.node()))
@@ -1864,7 +1878,7 @@ public final class Pull {
 				rd.getParameters().forEach(p -> fieldAccess.putIfAbsent(p.getNameAsString(), "private"));
 			}
 			T tt = new T(rel, qualifiedName(t), oline, fields, utilities, methods, injectedFields(t), constants,
-					fieldTypes, supers(t), fieldAccess);
+					fieldTypes, supers(t), fieldAccess, annotationNames(t), declKind(t));
 			typeOf.put(t, tt);
 			types.add(tt);
 		}
@@ -1913,6 +1927,41 @@ public final class Pull {
 			}
 		}
 		return false;
+	}
+
+	/** The simple names of a node's annotations, as declared (PLAN.md §11 row 31: raw, none dropped here). */
+	static Set<String> annotationNames(Node n) {
+		Set<String> out = new TreeSet<>();
+		if (n instanceof com.github.javaparser.ast.nodeTypes.NodeWithAnnotations<?> w) {
+			for (com.github.javaparser.ast.expr.AnnotationExpr a : w.getAnnotations()) {
+				String s = a.getNameAsString();
+				out.add(s.substring(s.lastIndexOf('.') + 1));
+			}
+		}
+		return out;
+	}
+
+	/** The simple names of the annotations on a method's or constructor's parameters (row 31). */
+	static Set<String> paramAnnotationNames(Node n) {
+		Set<String> out = new TreeSet<>();
+		if (n instanceof com.github.javaparser.ast.body.CallableDeclaration<?> c) {
+			c.getParameters().forEach(p -> out.addAll(annotationNames(p)));
+		}
+		return out;
+	}
+
+	/** A type's kind of declaration (row 31): class, abstract, interface, enum, record or annotation. */
+	static String declKind(TypeDeclaration<?> t) {
+		if (t instanceof com.github.javaparser.ast.body.ClassOrInterfaceDeclaration c) {
+			return c.isInterface() ? "interface" : c.isAbstract() ? "abstract" : "class";
+		}
+		if (t instanceof com.github.javaparser.ast.body.EnumDeclaration) {
+			return "enum";
+		}
+		if (t instanceof com.github.javaparser.ast.body.RecordDeclaration) {
+			return "record";
+		}
+		return t instanceof com.github.javaparser.ast.body.AnnotationDeclaration ? "annotation" : "class";
 	}
 
 	/**

@@ -10,6 +10,7 @@ moved and renamed code is set apart; the tree before the unit is read for its cl
 - ``classes.csv``: every class in the tree before each unit, with size (positions of its methods'
   bodies), shape S1 to S5, coupling and cohesion (CK), PMD's GodClass and DataClass. Rows are intervals: the values hold for the trees before units ``cp_from`` to
   ``cp_to`` (so a long history does not repeat a class that did not change).
+  Beside them the class's raw declarations (PLAN.md §11 row 31, ``declarations``).
 - ``sinew.csv``: per class and unit that changed it, its sinew after the unit (re-use beyond chance
   over the members its changes bound, cores.py), its cores, veins and kind, and how many units
   changed it (the change-frequency hotspot).
@@ -41,7 +42,10 @@ from pathlib import Path
 from . import chains, cores, gitio, lines, manifest, paths, registry, stream, tools
 from .progress import Progress, phase
 
-MEASURE_VERSION = 8          # 8: a folder named ``it`` is a test folder only as ``src/it`` (it is
+MEASURE_VERSION = 9          # 9: the raw declarations of each class and method (PLAN.md §11 row 31; Pull
+                             #    VERSION 23): annotations, supertypes, kind of declaration, per class the
+                             #    count of its methods by their annotations and their parameters'
+                             # 8: a folder named ``it`` is a test folder only as ``src/it`` (it is
                              #    Italy's package root); renamed paths read whole when commits are chosen
                              # 7: paths with non-ASCII characters read as they are (git quoted them);
                              #    the members of other application classes each host's code uses (foreign)
@@ -438,6 +442,34 @@ def encapsulation(places: dict[str, dict]) -> dict[str, dict]:
     return out
 
 
+def method_decl(annotations, param_annotations) -> str:
+    """One method's raw declarations as a token (PLAN.md §11 row 31): its annotations and its
+    parameters', each sorted and joined by ``+``, the two parted by ``|`` (``|`` alone: none)."""
+    return "+".join(sorted(annotations or [])) + "|" + "+".join(sorted(param_annotations or []))
+
+
+def declarations(places: dict[str, dict]) -> dict[str, dict]:
+    """Per class key, the raw declarations row 31's role and kin are formed from, in Python
+    (model/data.py), so the definition can change without measuring again: the class's kind of
+    declaration, its own annotations and the types it extends or implements, and its methods counted
+    by their declarations (``method_decl``), as ``token=count`` joined by ``;``. An anonymous class's
+    methods count in the class around it (row 28)."""
+    out: dict[str, dict] = {}
+    for p, f in places.items():
+        for c in f.get("classes", []):
+            out[class_key(p, c["name"])] = {"decl": c.get("decl") or "", "annotations": " ".join(c.get("annotations") or []),
+                                            "supers": " ".join(c.get("supers") or []), "_m": {}}
+    for p, f in places.items():
+        for m in f.get("methods", []):
+            k = class_key(p, m["type"])
+            if k in out:
+                t = method_decl(m.get("annotations"), m.get("param_annotations"))
+                out[k]["_m"][t] = out[k]["_m"].get(t, 0) + 1
+    for v in out.values():
+        v["method_decls"] = ";".join(f"{t}={n}" for t, n in sorted(v.pop("_m").items()))
+    return out
+
+
 # ---------------------------------------------------------------- forced: could another class hold it?
 
 def choice_class(r: dict, members_field: list[str], injected: list[str], members_method: list[str],
@@ -519,6 +551,12 @@ def placement_rows(records: list[dict], places_by_unit: dict[str, dict], intrude
             "fields_visible": visible, "bystanders": max(0, visible - used),
             "foreign_members": len(foreign), "foreign_classes": len({v.split("#")[0] for v in foreign}),
             "foreign": " ".join(foreign),
+            # the raw declarations (PLAN.md §11 row 31): the receiving method's and its class's, after the
+            # unit; the candidates' before it are in classes.csv
+            "method_annotations": " ".join(r.get("method_annotations") or []),
+            "param_annotations": " ".join(r.get("param_annotations") or []),
+            "class_annotations": " ".join(r.get("class_annotations") or []),
+            "class_supers": " ".join(r.get("class_supers") or []), "class_decl": r.get("class_decl") or "",
         })
     return rows
 
@@ -707,6 +745,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
         shaped = class_shape(shapes, text_of)
         coup = coupling(places)
         enc = encapsulation(places)
+        decls = declarations(places)
         quality = {}
         if u.tag in read_at:
             ck = ck_at.get(u.tag) or {}
@@ -722,6 +761,7 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
                                         "s4_outliers", "s4_max_z", "s5_gini", "cognitive")},
                    **coup.get(k, {"calls_out": 0, "calls_in": 0}),
                    **{c: enc.get(k, {}).get(c, 0) for c in ENCAPSULATION},
+                   **{c: decls.get(k, {}).get(c, "") for c in DECLARATIONS},
                    **{c: quality.get(k, {}).get(c, "") for c in QUALITY}}
             row["link_weight"] = row["calls_out"] + row["calls_in"] + row["state_links"]
             values = tuple(row.values())
@@ -760,16 +800,18 @@ def measure(repo: Path, units: list[Unit], work: Path, out: Path, *, root: str, 
 
 
 ENCAPSULATION = ("fields", "state_fields", "private_members", "state_links")
+DECLARATIONS = ("decl", "annotations", "supers", "method_decls")     # PLAN.md §11 row 31
 QUALITY = ("ck_cbo", "ck_wmc", "ck_rfc", "ck_lcom_star", "ck_tcc", "ck_fanin", "ck_fanout",
            "pmd_god_class", "pmd_data_class")
 PLACEMENT_FIELDS = ["cp", "cls", "path", "type", "signature", "host_new", "class_new", "injected", "pre_positions",
                     "added", "moved", "removed", "edits", "replacement", "placed", "intrudes", "new_lines_simple",
                     "new_lines", "choice_class", "forced", "held_by", "forced_necessity", "params_injected", "binding_method", "binding_class", "members",
-                    "fields_visible", "bystanders", "foreign_members", "foreign_classes", "foreign"]
+                    "fields_visible", "bystanders", "foreign_members", "foreign_classes", "foreign",
+                    "method_annotations", "param_annotations", "class_annotations", "class_supers", "class_decl"]
 CLASS_FIELDS = ["cp_from", "cp_to", "cls", "path", "type", "methods", "size", "largest_share", "s1_long", "s2_stuck",
                 "s3_junctions", "s4_outliers", "s4_max_z", "s5_gini", "cognitive", "calls_out", "calls_in",
                 *ENCAPSULATION, "link_weight",
-                *QUALITY]
+                *QUALITY, *DECLARATIONS]
 SINEW_FIELDS = ["cp", "cls", "sinew", "gained", "changes", "placed_changes", "core_members", "cores", "veins", "kind",
                 "core"]
 
