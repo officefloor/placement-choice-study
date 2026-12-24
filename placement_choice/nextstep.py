@@ -17,7 +17,7 @@ STEPS = {
     "01": ("step01_setup.sh", "the environment: Python, the pinned tools, R"),
     "02": ("step02_selftest.sh", "phase 0: tests, the lock, parameter recovery, the R cross-check"),
     "03": ("step03_pin_chains.sh", "phase 1: pin the petclinic chains at the predecessor's heads"),
-    "04": ("step04_measure_chains.sh", "phase 1: measure every chain (hours: one heavy job)"),
+    "04": ("step04_measure_chains.sh", "phase 1: measure every chain and read its agent sessions (hours: one heavy job)"),
     "05": ("step05_relevance.sh", "phase 1: the relevance judge (D5; claude -p)"),
     "06": ("step06_model.sh", "phase 1: the model, the hypotheses, simulation, forecasts"),
     "07": ("step07_phase1_report.sh", "phase 1: the exploration beside the pipeline; brief for lab note 1"),
@@ -25,7 +25,7 @@ STEPS = {
     "09": ("step09_measure_histories.sh", "phase 2: measure the histories (long: one heavy job)"),
     "10": ("step10_model_histories.sh", "phase 2: the model on the histories; brief for lab note 2"),
     "11": ("step11_freeze.sh", "phase 3: power at the confirmatory design; the freeze checklist; brief for lab note 3"),
-    "12": ("step12_confirm_paper_a.sh", "phase 4: paper A on ui-primary (LOCKED until plan-v1)"),
+    "12": ("step12_confirm_paper_a.sh", "phase 4: paper A on ui-primary, its sessions read (LOCKED until plan-v1)"),
     "13": ("step13_confirm_paper_b.sh", "phase 5: paper B on the confirming samples (LOCKED until plan-v1)"),
 }
 
