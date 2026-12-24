@@ -18,6 +18,10 @@ fitted forces, not the fitting alone. The process is the model's own:
   Poisson(``gain_chosen``); each also re-uses a run of the class's earlier members, from its first, so
   cores form. Sinew is read from them by the measurement's own code (cores.Tracker)
 - size grows by the lines placed
+- with ``convention`` (PLAN.md §11 row 31; off unless given, and then no draw is made for it, so the
+  other synthetic data are unchanged): each class has a role (an annotation, or none) and methods of
+  kinds; each checkpoint's new code has a kind; the choice adds the role's constant and kin · log(1 + the
+  class's methods of that kind); the receiving class gains a method of the kind
 """
 
 from __future__ import annotations
@@ -44,6 +48,9 @@ class Truth:
     #: (normal, this SD, on the logit), whatever its sinew. With ``forcing["sinew"]`` at 0, sinew and
     #: forcing still rise together across classes, with no force between them.
     trait_sd: float = 0.0
+    #: Row 31's process: {"roles": {annotation or "": constant}, "role_p": [probabilities], "kin": weight,
+    #: "kinds": [method annotations, "" for plain]}; None: no roles or kinds.
+    convention: dict | None = None
     start_classes: int = 25
     checkpoints: int = 60
     choices: float = 1.5
@@ -57,6 +64,18 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
     trait = lambda: float(rng.normal(0, t.trait_sd)) if t.trait_sd else 0.0
     classes = {f"pkg/C{i}": {"size": float(rng.integers(5, 80)), "mass": 0, "members": [], "trait": trait()}
                for i in range(t.start_classes)}
+    cv = t.convention
+    roles = list(cv["roles"]) if cv else []
+
+    def give_role(c: dict) -> None:
+        if cv:
+            c["role"] = roles[int(rng.choice(len(roles), p=cv.get("role_p")))]
+            c["kinds"] = {}
+            for _ in range(1 + int(rng.integers(3))):
+                k = cv["kinds"][int(rng.integers(len(cv["kinds"])))]
+                c["kinds"][k] = c["kinds"].get(k, 0) + 1
+    for c in classes.values():
+        give_role(c)
     tracker = Tracker()
     sinew_rows: list[dict] = []
     placements, class_rows, units = [], [], []
@@ -71,7 +90,10 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
             class_rows.append({"cp_from": cp, "cp_to": cp, "cls": k, "path": k + ".java", "type": k.split("/")[-1],
                                "methods": 1, "size": c["size"], "cognitive": 1,
                                # encapsulation and link weight for H10's code path: they grow with what is bound
-                               "fields": len(c["members"]), "link_weight": 2 * c["mass"] + len(c["members"])})
+                               "fields": len(c["members"]), "link_weight": 2 * c["mass"] + len(c["members"]),
+                               **({"decl": "class", "annotations": c["role"], "supers": "",
+                                   "method_decls": ";".join(f"{k}|={n}" for k, n in sorted(c["kinds"].items()))}
+                                  if cv else {})})
         units.append({"cp": cp, "commit": f"c{cp}", "parent": f"c{cp - 1}", "label": f"p{cp}", "noop": False, "date": "",
                       "type": "mutative" if labelled else "additive", "mutates": " ".join(map(str, mutates)),
                       "problem": f"p{cp}"})
@@ -87,12 +109,15 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
         mutative = bool(edits)
         rows_here = [_row(cp, k, False, 2, False, [], new=False) for k, n in sorted(edits.items()) for _ in range(n)]
         taken: set[str] = set()
+        # one kind of new code per checkpoint: kin is read against the unit's kinds (data.load_cluster)
+        kind = cv["kinds"][int(rng.integers(len(cv["kinds"])))] if cv else None
         for _ in range(1 + rng.poisson(t.choices)):
             b = t.birth
             if rng.random() < _logistic(b["one"] + b["mutative"] * mutative + b["stage"] * stage) or not (set(classes) - taken):
                 nb += 1
                 k = f"pkg/N{nb}"
                 classes[k] = {"size": 0.0, "mass": 0, "members": [], "trait": trait()}
+                give_role(classes[k])
                 born = True
             else:
                 cand = sorted(set(classes) - taken)
@@ -101,6 +126,9 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
                      "home": [math.log1p(edits.get(n, 0)) for n in cand],
                      "sinew": [math.log1p(sinew_lag.get(n, 0)) for n in cand]}
                 z = sum(t.choice[f] * np.array(x[f]) for f in t.choice)
+                if cv:
+                    z = z + np.array([cv["roles"][classes[n]["role"]] + cv["kin"] * math.log1p(classes[n]["kinds"].get(kind, 0))
+                                      for n in cand])
                 p = np.exp(z - z.max())
                 k = cand[rng.choice(len(cand), p=p / p.sum())]
                 born = False
@@ -119,6 +147,9 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
             c["members"] += new_members
             lines = int(3 + rng.poisson(5))
             rows_here.append(_row(cp, k, born, lines, forced, old + new_members, new=True))
+            if cv:
+                rows_here[-1]["method_annotations"] = kind
+                c["kinds"][kind] = c["kinds"].get(kind, 0) + 1
         placements += rows_here
         bound: dict[str, set | None] = {}
         for r in rows_here:
