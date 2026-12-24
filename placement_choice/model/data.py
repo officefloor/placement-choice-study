@@ -136,6 +136,7 @@ class Cluster:
     kind_counts: dict = field(default_factory=dict)
     seconds: list = field(default_factory=list)
     sessions: dict = field(default_factory=dict)    # unit -> its agent session was found and parsed (reading c)
+    globs: dict = field(default_factory=dict)       # the sessions' globs: expanded, unmatched, unresolvable
 
     def training(self) -> "Cluster":
         """The cluster up to the split: its choices before split_cp."""
@@ -405,9 +406,14 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
     # reading c: the files each unit's agent session printed before its first edit (sessions.py)
     parsed: dict[int, bool] = {}
     reads_at: dict[int, set[str]] = {}
-    if conv is not None and (d / "sessions.json").exists() and ct.path_vals:
-        parsed = {int(k): bool(v.get("parsed")) for k, v in json.loads((d / "sessions.json").read_text()).items()}
-        for r in _read(d / "reads.csv"):
+    globs: dict[str, int] = {}
+    sd = d / "sessions"
+    if conv is not None and (sd / "sessions.json").exists() and ct.path_vals:
+        per = json.loads((sd / "sessions.json").read_text())
+        parsed = {int(k): bool(v.get("parsed")) for k, v in per.items()}
+        for g in ("globs_expanded", "globs_unmatched", "globs_unresolvable"):
+            globs[g] = sum(int(v.get(g, 0)) for v in per.values())
+        for r in _read(sd / "reads.csv"):
             reads_at.setdefault(int(r["cp"]), set()).add(r["path"])
     seen_in_tree: set[str] = set()
     first_tree = True
@@ -606,7 +612,7 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
                    snapshot=snapshot, series=series, edits_at=edits_at, size_end=size_end, kind_end=kind_end,
                    births=births, methods=methods, touched=touched, breakups=breakups, god_end=god_end,
                    uses=uses, members=members, declared=conv is not None, kind_counts=kind_counts, seconds=seconds,
-                   sessions=parsed)
+                   sessions=parsed, globs=globs)
 
 
 def load_dataset(ds: dict, settings: dict, relevance: dict | None = None, seed: int = 0) -> dict[str, list[Cluster]]:

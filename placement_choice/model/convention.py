@@ -202,7 +202,8 @@ def read_on_mass(clusters: list[Cluster]) -> fitting.Fit | None:
 def coverage(clusters: list[Cluster]) -> dict:
     units = sum(len(c.units) for c in clusters)
     parsed = sum(sum(1 for v in c.sessions.values() if v) for c in clusters)
-    return {"units": units, "sessions parsed": parsed, "share": parsed / units if units else None}
+    globs = {g: sum(c.globs.get(f"globs_{g}", 0) for c in clusters) for g in ("expanded", "unmatched", "unresolvable")}
+    return {"units": units, "sessions parsed": parsed, "share": parsed / units if units else None, "globs": globs}
 
 
 def plain_share(clusters: list[Cluster]) -> float | None:
@@ -329,7 +330,8 @@ def report_lines(conv: dict, fmt) -> list[str]:
         else:
             cv = sal["coverage"]
             L += ["", f"Salience (c): sessions found and parsed for {cv['sessions parsed']} of {cv['units']} units "
-                  f"({fmt(cv['share'])}). The read rows above: mass's weight with the read term over without it, on "
+                  f"({fmt(cv['share'])}); their globs {cv['globs']['expanded']} expanded against the checkpoint's tree, "
+                  f"{cv['globs']['unmatched']} matching nothing, {cv['globs']['unresolvable']} unresolvable. The read rows above: mass's weight with the read term over without it, on "
                   "those units; the read term's weight; the chance a class is read, a logit on log(1 + mass). A bound, "
                   "not a separation: agents read a class because they mean to change it as well as before choosing "
                   "it, so what was read before the first edit bounds the pull of looking."]

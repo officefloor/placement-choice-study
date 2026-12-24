@@ -14,11 +14,19 @@ its content before the session's first edit of any file. Tool calls of subagents
   program and the values of its options are not files.
 - Not printed: commands that only name or list files (``grep -l``, ``find``, ``ls``, ``wc``, ``git
   status``, and any other command); a ``grep -r`` on a directory (which files it printed from is not
-  read here); an argument holding a glob (``*``, ``?``, ``[``), which is skipped, as which files it
-  matched is not known; text arriving on a pipe.
+  read here); text arriving on a pipe.
+- **Globs** in a file argument are expanded as the session's shell would, against the repository's
+  tree as it stood at the checkpoint (the chain commit before the checkpoint's change, ``git ls-tree``,
+  no checkout): ``*`` and ``?`` within one path segment, ``[...]`` (``!`` or ``^`` negating), a segment
+  starting with ``.`` only by a pattern starting with ``.``, and ``**`` as ``*`` (bash without
+  ``globstar``, the shell's default: the sessions never set it). Files only, as ``cat src/*`` on a
+  directory prints nothing. A quoted glob is not expanded (the shell passes it as it is, and no file
+  bears that name), nor is one in a command's pattern or option. A glob that matches nothing counts
+  nothing. Counted per session: globs ``expanded`` (matched a file), ``unmatched`` and ``unresolvable``
+  (no tree to expand against, or outside the root).
 - A command line is split on newlines, and on ``;``, ``&&``, ``||``, ``|`` and ``&`` outside quotes
-  (heredoc bodies dropped first); each part is read on its own (``xargs``'s files arrive on a pipe). ``cd`` moves the working directory for the rest of the session, and
-  relative paths resolve against it. The repository's root is the session's first ``cwd`` (its init
+  (heredoc bodies dropped first); each part is read on its own (``xargs``'s files arrive on a pipe).
+  ``cd`` moves the working directory for the rest of the session, and relative paths resolve against it. The repository's root is the session's first ``cwd`` (its init
   record); paths outside it, and files that are not ``.java``, are not kept.
 - **The first edit**: an ``Edit``, ``MultiEdit``, ``Write`` or ``NotebookEdit`` call, or a ``Bash`` part
   that writes inside the repository: ``sed -i``, ``perl -i``, ``tee``, ``cp``, ``mv``, ``rm``, ``patch``,
@@ -30,13 +38,19 @@ skipped. The bound the row states: an agent reads a class because it means to ch
 before choosing it, so what was read before the first edit bounds the pull of looking; it does not
 separate it from the choice.
 
-    python -m placement_choice.sessions --dataset NAME [--out DIR]
+Written per chain into ``sessions/`` in its measured directory: ``reads.csv`` (cp, path),
+``sessions.json`` (per checkpoint: found, parsed, edited, files read, globs) and its own manifest, so the
+chain's measurement manifest stays as it was written. A chain whose head and reader version are
+unchanged is not read again. Step 04 (and 12, after the tag) run it after measuring the chains.
+
+    python -m placement_choice.sessions --dataset NAME [NAME ...] [--out DIR] [--force]
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import fnmatch
 import json
 import posixpath
 import re
@@ -44,7 +58,10 @@ import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import chains, gitio, paths, registry
+from . import chains, gitio, manifest, paths, registry
+
+#: Bump whenever the rule changes: a chain read under another version is read again. 2: globs expanded.
+READER_VERSION = 2
 
 CAPTURE = "evolve-results/capture/cp{n:02d}.agent.jsonl"
 EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
@@ -69,7 +86,9 @@ class Session:
     read: set[str] = field(default_factory=set)          # repo-relative .java paths printed before the first edit
     edited: bool = False
     tool_uses: int = 0
-    globs_skipped: int = 0
+    globs_expanded: int = 0
+    globs_unmatched: int = 0
+    globs_unresolvable: int = 0
     bad_lines: int = 0
 
 
@@ -91,19 +110,36 @@ def _strip_heredocs(cmd: str) -> str:
 SEPARATORS = {";", "&&", "||", "|", "&", "|&", ";;"}
 
 
-def _parts(cmd: str) -> list[list[str]]:
+class Word(str):
+    """A shell word with its quotes removed; ``quoted``: it held a quote, so the shell does not glob it."""
+    quoted: bool = False
+
+
+def _word(tok: str) -> Word:
+    if "'" in tok or '"' in tok:
+        try:
+            got = shlex.split(tok)
+            w = Word(got[0] if got else "")
+        except ValueError:
+            w = Word(tok.replace("'", "").replace('"', ""))
+        w.quoted = True
+        return w
+    return Word(tok)
+
+
+def _parts(cmd: str) -> list[list[Word]]:
     """The command line's parts as words, quote-aware within a line: split on newlines and on ``;``,
     ``&&``, ``||``, ``|`` and ``&`` outside quotes; redirection operators kept as words of their own."""
-    out: list[list[str]] = []
+    out: list[list[Word]] = []
     for line in cmd.split("\n"):
-        lex = shlex.shlex(line, posix=True, punctuation_chars=True)
+        lex = shlex.shlex(line, posix=False, punctuation_chars=True)
         lex.whitespace_split = True
         lex.commenters = ""
         try:
-            toks = list(lex)
+            toks = [_word(t) for t in lex]
         except ValueError:                        # an unbalanced quote: words as the spaces part them
-            toks = line.split()
-        cur: list[str] = []
+            toks = [_word(t) for t in line.split()]
+        cur: list[Word] = []
         for t in toks:
             if t in SEPARATORS:
                 if cur:
@@ -116,11 +152,41 @@ def _parts(cmd: str) -> list[list[str]]:
     return out
 
 
+def _segment(name: str, pat: str) -> bool:
+    if name.startswith(".") and not pat.startswith("."):
+        return False
+    return fnmatch.fnmatchcase(name, pat.replace("[^", "[!"))
+
+
+def expand(pattern: str, tree: list[str]) -> list[str]:
+    """The files of ``tree`` (repo-relative paths) a repo-relative glob matches, as bash expands it
+    without globstar (``**`` is ``*``): segment by segment, files only."""
+    pat = [p.replace("**", "*") for p in pattern.split("/")]
+    out = []
+    for path in tree:
+        seg = path.split("/")
+        if len(seg) == len(pat) and all(_segment(n, p) for n, p in zip(seg, pat)):
+            out.append(path)
+    return sorted(out)
+
+
 class _Reader:
-    def __init__(self, root: str):
+    def __init__(self, root: str, tree=None):
         self.root = posixpath.normpath(root)
         self.cwd = self.root
         self.s = Session(parsed=True, root=self.root)
+        self._tree_of = tree                      # () -> the checkpoint's tree, or None; read when first needed
+        self._tree: list[str] | None = None
+        self._tree_read = False
+
+    def tree(self) -> list[str] | None:
+        if not self._tree_read:
+            self._tree_read = True
+            try:
+                self._tree = self._tree_of() if self._tree_of else None
+            except Exception:                     # noqa: BLE001 - no tree: the glob is unresolvable
+                self._tree = None
+        return self._tree
 
     def rel(self, p: str) -> str | None:
         """A path as the repository names it, or None outside the root."""
@@ -133,7 +199,19 @@ class _Reader:
 
     def keep(self, p: str) -> None:
         if GLOB.search(p):
-            self.s.globs_skipped += 1
+            if getattr(p, "quoted", False):
+                return                            # passed as it is: no file of that name
+            r = self.rel(p)
+            tree = self.tree() if r is not None else None
+            if r is None or tree is None:
+                self.s.globs_unresolvable += 1
+                return
+            got = expand(r, tree)
+            if not got:
+                self.s.globs_unmatched += 1
+                return
+            self.s.globs_expanded += 1
+            self.s.read.update(g for g in got if g.endswith(".java"))
             return
         r = self.rel(p)
         if r is not None and r.endswith(".java"):
@@ -249,9 +327,10 @@ class _Reader:
             self.bash(str(inp.get("command") or ""))
 
 
-def parse(lines) -> Session:
+def parse(lines, tree=None) -> Session:
     """One session's jsonl, defensively: records that are not JSON are counted and skipped; tool calls
-    are the ``tool_use`` blocks of assistant messages, in order."""
+    are the ``tool_use`` blocks of assistant messages, in order. ``tree``: () -> the repo-relative files
+    of the tree before the checkpoint, for globs (called once, only if a glob needs it)."""
     reader: _Reader | None = None
     bad = 0
     for line in lines:
@@ -267,7 +346,7 @@ def parse(lines) -> Session:
             continue
         if reader is None:
             if r.get("type") == "system" and r.get("cwd"):
-                reader = _Reader(str(r["cwd"]))
+                reader = _Reader(str(r["cwd"]), tree)
             continue
         if r.get("type") != "assistant":
             continue
@@ -280,34 +359,44 @@ def parse(lines) -> Session:
     return s
 
 
-def chain_sessions(repo: Path, sha: str, cps: list[int]) -> dict[int, Session | None]:
-    """Each checkpoint's session at the chain's head; None where none was kept."""
+def chain_sessions(repo: Path, sha: str, parents: dict[int, str]) -> dict[int, Session | None]:
+    """Each checkpoint's session at the chain's head (``parents``: checkpoint -> the commit before its
+    change, whose tree globs expand against); None where none was kept."""
     out: dict[int, Session | None] = {}
-    for n in cps:
+    for n, parent in sorted(parents.items()):
         try:
             text = gitio.show(repo, sha, CAPTURE.format(n=n))
         except Exception:                    # noqa: BLE001 - no session kept for this checkpoint
             out[n] = None
             continue
-        out[n] = parse(text.splitlines()) if text else None
+        out[n] = parse(text.splitlines(), lambda p=parent: gitio.ls(repo, p)) if text else None
     return out
 
 
-def write_chain(d: Path, sessions: dict[int, Session | None]) -> dict:
-    """``reads.csv`` (cp, path) and ``sessions.json`` (per checkpoint: found, parsed) in a chain's
-    measured directory; data.load_cluster reads them beside the tables."""
-    d.mkdir(parents=True, exist_ok=True)
-    with (d / "reads.csv").open("w", newline="") as f:
+GLOB_COUNTS = ("globs_expanded", "globs_unmatched", "globs_unresolvable")
+
+
+def write_chain(d: Path, sessions: dict[int, Session | None], head: dict | None = None) -> dict:
+    """``sessions/`` in a chain's measured directory: ``reads.csv`` (cp, path), ``sessions.json`` (per
+    checkpoint: found, parsed, edited, files read, globs) and its manifest; data.load_cluster reads them
+    beside the tables."""
+    out = d / "sessions"
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / "reads.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["cp", "path"])
         for n, s in sorted(sessions.items()):
             for p in sorted(s.read if s else ()):
                 w.writerow([n, p])
     per = {str(n): {"found": s is not None, "parsed": bool(s and s.parsed), "edited": bool(s and s.edited),
-                    "read": len(s.read) if s else 0, "globs_skipped": s.globs_skipped if s else 0,
+                    "read": len(s.read) if s else 0, **{g: getattr(s, g) if s else 0 for g in GLOB_COUNTS},
                     "bad_lines": s.bad_lines if s else 0} for n, s in sorted(sessions.items())}
-    (d / "sessions.json").write_text(json.dumps(per, indent=1) + "\n")
-    return coverage(per)
+    (out / "sessions.json").write_text(json.dumps(per, indent=1) + "\n")
+    cov = coverage(per)
+    manifest.write(out, "sessions", settings={"reader_version": READER_VERSION},
+                   extra={"chain": {"sha": (head or {}).get("sha"), "reader_version": READER_VERSION},
+                          "coverage": cov})
+    return cov
 
 
 def coverage(per: dict) -> dict:
@@ -315,31 +404,36 @@ def coverage(per: dict) -> dict:
     return {"checkpoints": n, "found": sum(v["found"] for v in per.values()),
             "parsed": sum(v["parsed"] for v in per.values()),
             "with reads": sum(v["read"] > 0 for v in per.values()),
+            **{g: sum(v.get(g, 0) for v in per.values()) for g in GLOB_COUNTS},
             "share parsed": sum(v["parsed"] for v in per.values()) / n if n else None}
 
 
-def dataset(name: str, out: Path | None = None) -> dict:
-    """Every chain of a data set (through the lock): its sessions read and written beside its tables."""
+SUMMED = ("checkpoints", "found", "parsed", "with reads", *GLOB_COUNTS)
+
+
+def dataset(name: str, out: Path | None = None, force: bool = False) -> dict:
+    """Every chain of a data set (through the lock): its sessions read and written beside its tables.
+    A chain already read at the same head by the same reader version is kept as it is."""
     reg = registry.load()
     ds = registry.dataset(reg, name)
     if ds["kind"] != "chains":
         return {"note": "not available: a history keeps no agent sessions"}
     out = out or paths.RESULTS / "measure"
-    repos = reg["repos"]
-    res: dict[str, dict] = {}
+    res: dict[str, list] = {}
     for h in chains.read_heads():
         if h["dataset"] != name:
             continue
-        repo = Path(repos[h["repo"]]["path"]).expanduser()
-        d = out / name / Path(str(_chain_dir(h))).name
-        units = d / "units.csv"
-        cps = sorted({int(r["cp"]) for r in csv.DictReader(units.open())}) if units.exists() else \
-            list(range(1, 251))
-        cov = write_chain(d, {n: s for n, s in chain_sessions(repo, h["sha"], cps).items()
-                              if units.exists() or s is not None})
-        res.setdefault(h["arm"], []).append(cov)
-    return {a: {k: sum(c[k] for c in cs) for k in ("checkpoints", "found", "parsed", "with reads")}
-            for a, cs in res.items()}
+        repo = reg["repos"][h["repo"]]
+        path = Path(repo["path"]).expanduser()
+        d = out / name / _chain_dir(h).name
+        meta = {"sha": h["sha"], "reader_version": READER_VERSION}
+        old = manifest.read(d / "sessions")
+        if not force and old and old.get("chain") == meta:
+            res.setdefault(h["arm"], []).append(old["coverage"])
+            continue
+        parents = {c.cp: c.parent for c in chains.checkpoints(path, h["sha"], repo["base_ref"])}
+        res.setdefault(h["arm"], []).append(write_chain(d, chain_sessions(path, h["sha"], parents), h))
+    return {a: {k: sum(c.get(k, 0) for c in cs) for k in SUMMED} for a, cs in res.items()}
 
 
 def _chain_dir(h: dict) -> Path:
@@ -349,10 +443,20 @@ def _chain_dir(h: dict) -> Path:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--dataset", required=True)
+    ap.add_argument("--dataset", nargs="+", required=True)
     ap.add_argument("--out", type=Path, help="where the chains' directories are (default results/measure)")
+    ap.add_argument("--force", action="store_true", help="read every chain again")
     a = ap.parse_args()
-    print(json.dumps(dataset(a.dataset, a.out), indent=1))
+    for name in a.dataset:
+        got = dataset(name, a.out, a.force)
+        if "note" in got:
+            print(f"sessions {name}: {got['note']}", flush=True)
+            continue
+        for arm, c in got.items():
+            print(f"sessions {name} [{arm}]: {c['parsed']} of {c['checkpoints']} checkpoints found and parsed, "
+                  f"{c['with reads']} with a file read before the first edit; globs {c['globs_expanded']} "
+                  f"expanded, {c['globs_unmatched']} matching nothing, {c['globs_unresolvable']} unresolvable",
+                  flush=True)
 
 
 if __name__ == "__main__":

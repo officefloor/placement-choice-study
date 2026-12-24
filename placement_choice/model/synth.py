@@ -184,8 +184,8 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
     write_csv(out / "sinew.csv", sinew_rows, SINEW_FIELDS)
     if rd:
         import json
-        write_csv(out / "reads.csv", read_rows, ["cp", "path"])
-        (out / "sessions.json").write_text(json.dumps(sessions) + "\n")
+        write_csv(out / "sessions" / "reads.csv", read_rows, ["cp", "path"])
+        (out / "sessions" / "sessions.json").write_text(json.dumps(sessions) + "\n")
 
 
 def _row(cp, k, born, lines, forced, members, new: bool) -> dict:

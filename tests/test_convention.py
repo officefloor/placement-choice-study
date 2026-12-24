@@ -159,7 +159,7 @@ def test_a_read_file_marks_every_class_it_holds(tmp_path):
     nested = rows[1].split(",")
     nested[ci], nested[pi] = "pkg/C0.Inner", "pkg/C0.java"
     (d / "classes.csv").write_text("\n".join(rows + [",".join(nested)]) + "\n")
-    (d / "reads.csv").write_text("cp,path\n" + "".join(f"{cp},pkg/C0.java\n" for cp in range(1, 41)))
+    (d / "sessions" / "reads.csv").write_text("cp,path\n" + "".join(f"{cp},pkg/C0.java\n" for cp in range(1, 41)))
     c = load_cluster(d, "a", convention=Convention(min_role_classes=1))
     ch = next(ch for ch in c.choices if not ch.born and str(ch.cp) == first_cp and "pkg/C0.Inner" in ch.cand)
     got = {n for n, r in zip(ch.cand, ch.read) if r}
