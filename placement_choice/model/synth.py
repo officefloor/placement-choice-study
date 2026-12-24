@@ -22,6 +22,9 @@ fitted forces, not the fitting alone. The process is the model's own:
   other synthetic data are unchanged): each class has a role (an annotation, or none) and methods of
   kinds; each checkpoint's new code has a kind; the choice adds the role's constant and kin · log(1 + the
   class's methods of that kind); the receiving class gains a method of the kind
+- with ``convention["read"]`` (reading c): each checkpoint the agent reads each class's file with
+  chance logistic(logit · [1, log(1 + mass)]); the choice adds read's weight; written as the session
+  reader writes them (reads.csv, sessions.json)
 """
 
 from __future__ import annotations
@@ -76,6 +79,9 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
                 c["kinds"][k] = c["kinds"].get(k, 0) + 1
     for c in classes.values():
         give_role(c)
+    rd = cv.get("read") if cv else None
+    read_rows: list[dict] = []
+    sessions: dict[str, dict] = {}
     tracker = Tracker()
     sinew_rows: list[dict] = []
     placements, class_rows, units = [], [], []
@@ -111,6 +117,12 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
         taken: set[str] = set()
         # one kind of new code per checkpoint: kin is read against the unit's kinds (data.load_cluster)
         kind = cv["kinds"][int(rng.integers(len(cv["kinds"])))] if cv else None
+        seen: set[str] = set()
+        if rd:
+            a0, a1 = rd["logit"]
+            seen = {k for k in sorted(classes) if rng.random() < _logistic(a0 + a1 * math.log1p(classes[k]["mass"]))}
+            read_rows += [{"cp": cp, "path": k + ".java"} for k in sorted(seen)]
+            sessions[str(cp)] = {"found": True, "parsed": True, "read": len(seen)}
         for _ in range(1 + rng.poisson(t.choices)):
             b = t.birth
             if rng.random() < _logistic(b["one"] + b["mutative"] * mutative + b["stage"] * stage) or not (set(classes) - taken):
@@ -129,6 +141,8 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
                 if cv:
                     z = z + np.array([cv["roles"][classes[n]["role"]] + cv["kin"] * math.log1p(classes[n]["kinds"].get(kind, 0))
                                       for n in cand])
+                if rd:
+                    z = z + rd["weight"] * np.array([n in seen for n in cand], float)
                 p = np.exp(z - z.max())
                 k = cand[rng.choice(len(cand), p=p / p.sum())]
                 born = False
@@ -168,6 +182,10 @@ def chain(t: Truth, rng: np.random.Generator, out: Path) -> None:
     write_csv(out / "placements.csv", placements, PLACEMENT_FIELDS)
     write_csv(out / "classes.csv", class_rows, CLASS_FIELDS)
     write_csv(out / "sinew.csv", sinew_rows, SINEW_FIELDS)
+    if rd:
+        import json
+        write_csv(out / "reads.csv", read_rows, ["cp", "path"])
+        (out / "sessions.json").write_text(json.dumps(sessions) + "\n")
 
 
 def _row(cp, k, born, lines, forced, members, new: bool) -> dict:

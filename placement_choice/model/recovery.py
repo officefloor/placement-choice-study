@@ -8,8 +8,9 @@ sinew a placement gains is not a parameter: the loop is checked by its direction
 gains more sinew than a chosen one, PLAN.md H7) over the replications.
 
 Row 31's refit (convention or mass) is recovered on data of its own (``CONVENTION``): classes with
-roles and methods of kinds, choices drawn with the roles' constants and kin beside the core forces,
-the refit's mass, kin and role constants (against role none) checked the same way.
+roles and methods of kinds, files the agent read, choices drawn with the roles' constants, kin and
+the read term beside the core forces; the refit's mass, kin, read and role constants (against role
+none), and the chance of a read on mass (salience), checked the same way.
 
     python -m placement_choice.model.recovery [--replications R] [--chains C]
 """
@@ -37,7 +38,10 @@ MIN_COVERAGE = 0.85
 #: Row 31's synthetic roles (an annotation, "" for none), their constants against none, and kin. Role
 #: none is the commonest, so it is the reference the refit sets at 0.
 CONVENTION = {"roles": {"": 0.0, "Service": 1.0, "RestController": -0.7, "Repository": 0.5},
-              "role_p": [0.4, 0.2, 0.2, 0.2], "kin": 0.8, "kinds": ["", "GetMapping", "Transactional"]}
+              "role_p": [0.4, 0.2, 0.2, 0.2], "kin": 0.8, "kinds": ["", "GetMapping", "Transactional"],
+              # reading c: the agent reads a class's file with chance logistic(-1 + 0.6 log(1 + mass)); a read
+              # class takes the choice's weight 0.9 more
+              "read": {"weight": 0.9, "logit": [-1.0, 0.6]}}
 
 
 def replicate(t: Truth, chains: int, seed: int) -> dict:
@@ -71,17 +75,20 @@ def replicate_convention(chains: int, seed: int) -> dict:
         root = dataset(Path(d), {"a": t}, chains, seed)
         clusters = [c for c in (load_cluster(p, "a", convention=conv) for p in sorted(root.iterdir())) if c is not None]
         ref = convention.reference_role(clusters)
-        fit, _ = convention.fit_role(clusters, ref=ref)
+        fit, _ = convention.fit_role(clusters, ref=ref, read=True)
+        lg = convention.read_on_mass(clusters)
     out = {}
     if fit is None or ref != "none":
         return out
-    truth = {**{f: t.choice[f] for f in CORE}, "kin": CONVENTION["kin"],
+    truth = {**{f: t.choice[f] for f in CORE}, "kin": CONVENTION["kin"], "read": CONVENTION["read"]["weight"],
              **{f"role:{role_of('class', r, '', conv)}": v for r, v in CONVENTION["roles"].items() if r}}
-    for name, true in truth.items():
-        if name in fit.names:
-            i = fit.names.index(name)
-            b, s = float(fit.beta[i]), float(fit.se[i])
-            out[f"convention.{name}"] = {"true": true, "est": b, "se": s, "covered": abs(b - true) <= fit.crit * s}
+    for part, f, tr in (("convention", fit, truth),
+                        ("salience", lg, dict(zip(["one", "mass"], CONVENTION["read"]["logit"])))):
+        for name, true in tr.items():
+            if f is not None and name in f.names:
+                i = f.names.index(name)
+                b, s = float(f.beta[i]), float(f.se[i])
+                out[f"{part}.{name}"] = {"true": true, "est": b, "se": s, "covered": abs(b - true) <= f.crit * s}
     return out
 
 
