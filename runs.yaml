@@ -255,6 +255,16 @@ model:
   bootstrap_confirm: 1000
   seed: 20261129             # fixed again at registration
   simulations: 200           # replays per chain in the simulation check
+  # PLAN.md §11 row 31 (convention or mass, readings): how role and kind are formed from the raw declarations
+  convention_ignore: [Override, Deprecated, SuppressWarnings, SafeVarargs, FunctionalInterface,
+                      Nullable, NonNull, NotNull, Nonnull, CheckForNull]
+                             # annotations that mark no role or kind (java.lang's, and nullability), dropped
+                             # before role and kind are formed; the instrument records every one as declared
+  convention_min_role_classes: 5  # a role held by fewer classes of a chain or history is pooled into "other"
+  convention_kind_params: true    # the kind of new code reads its method's parameters' annotations too (row 31
+                             # as amended: OfficeFloor declares on its parameters, its functions carry no
+                             # annotation of their own); the method's own alone is read beside it. false
+                             # swaps the two
 
 # D5: problem relevance, judged by a model reading only the problem's spec and the class names (no code).
 relevance:

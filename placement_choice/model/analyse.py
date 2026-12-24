@@ -21,7 +21,7 @@ import numpy as np
 
 from .. import manifest, paths, registry
 from ..progress import Progress, phase, say
-from . import forecast, parts
+from . import convention, forecast, parts
 from .data import CORE, EXTRA, SHAPE, Cluster, arms_of, load_dataset, load_relevance
 
 OUT = paths.RESULTS / "model"
@@ -1023,7 +1023,7 @@ def fmt(v, digits=2):
 
 
 def report(ds: dict, out: Path, point: dict, hyp: list[dict], fits: dict, sim: dict, shp: dict, fc: dict,
-           settings: dict, registered: bool, counts: dict, short: dict | None = None) -> str:
+           settings: dict, registered: bool, counts: dict, short: dict | None = None, conv: dict | None = None) -> str:
     L = [f"# {ds['name']}: the model", "",
          f"Role: **{ds['role']}**. " + ("Readings are verdicts (registered)." if registered else
                                         "Before the registration: every reading is exploratory, not a verdict."),
@@ -1106,6 +1106,8 @@ def report(ds: dict, out: Path, point: dict, hyp: list[dict], fits: dict, sim: d
                                                                  if k != "changes"))
             s3 = v["s3"]
             L += ["", f"S3: {s3}", ""]
+    if conv:
+        L += convention.report_lines(conv, fmt)
     L += ["## How some rows are read", "",
           "- The core model (mass, size, home by line, sinew) is the same on any code; handlers are not read. The "
           "extended choice beside it adds the labelled home and problem relevance (D5) where the agent runs give them.",
@@ -1189,6 +1191,10 @@ def write(ds: dict, arms: dict[str, list[Cluster]], settings: dict, out: Path, B
                    "converged": {"birth": b.converged, "choice": c.converged if c else None,
                                  "forcing": f.converged if f else None}}
     shp = shape_pull(ds, arms)
+    # convention or mass (PLAN.md §11 row 31): readings beside the rest, on a seed of their own so no
+    # other reading's draws change
+    conv = convention.reading(arms, B, seed + 3, bootstrap, interval, label=f"{label}: convention or mass",
+                              kind_params=bool(settings.get("convention_kind_params", True)))
     dump = lambda p, x: (out / p).write_text(json.dumps(x, indent=1, default=_json) + "\n")
     dump("point.json", point)
     dump("hypotheses.json", hyp)
@@ -1196,15 +1202,16 @@ def write(ds: dict, arms: dict[str, list[Cluster]], settings: dict, out: Path, B
     dump("simulation.json", sim)
     dump("shape_pull.json", shp)
     dump("forecast.json", fc)
+    dump("convention.json", conv)
     with (out / "hypotheses.csv").open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["hypothesis", "family", "what", "statistic", "estimate", "lo", "hi", "p",
                                           "reading", "holm", "holm_threshold", "note"], lineterminator="\n",
                            extrasaction="ignore")
         w.writeheader()
         w.writerows(hyp)
-    report(ds, out, point, hyp, fits, sim, shp, fc, settings, registered, counts, short)
+    report(ds, out, point, hyp, fits, sim, shp, fc, settings, registered, counts, short, conv)
     manifest.write(out, "model analyse", inputs={"measure": paths.RESULTS / "measure" / name},
-                   seeds={"bootstrap": seed, "simulation": seed + 1, "forecast": seed + 2},
+                   seeds={"bootstrap": seed, "simulation": seed + 1, "forecast": seed + 2, "convention": seed + 3},
                    settings={**settings, "bootstrap_draws": B, "relevance judged": judged},
                    extra={"counts": counts, "registered": registered, **({"short histories": short} if short else {})})
     return out

@@ -18,6 +18,12 @@ earlier placements of the problems it mutates into the class) and ``relevance`` 
 implied by the problem's spec, D5). And the competitors: ``changes`` (earlier units that changed it,
 the change-frequency hotspot), shape S1 to S5 and the quality metrics (H9, S2, S3).
 
+Beside the core, apart from it (PLAN.md §11 row 31; ``convention``): each candidate's **role** (its
+kind of declaration, own annotations and supertypes, rare roles pooled), its **kin** (how many of its
+methods are of the unit's kinds of new code) and whether a chosen class had a **rival** of its role in
+the tree. They are kept on the choice beside ``feats``, never in them, so the core model and every
+reading built on ``feats`` are unchanged by them.
+
 A unit is **mutative** by line: it edits existing lines of a class that was in the tree before it (the
 same on any code). The stream's label is kept as ``labelled`` for H5's labelled reading. A choice is
 **forced** when any of its new-line placements had no other class to go to.
@@ -78,6 +84,12 @@ class Choice:
     handed: bool = False      # the code used a parameter the framework fills (free: no member of the class)
     cand: list[str] = field(default_factory=list)
     feats: dict[str, np.ndarray] = field(default_factory=dict)
+    # PLAN.md §11 row 31, filled only when load_cluster is given ``convention`` settings
+    roles: list[str] = field(default_factory=list)       # per candidate, its role (pooled)
+    kin: np.ndarray | None = None                        # per candidate, its methods of the unit's kinds
+    kin_beside: np.ndarray | None = None                 # the same under the other kind (kind_params flipped)
+    kinds: frozenset = frozenset()                       # the kinds of this choice's new code
+    rival: bool = False                                  # another class of the chosen class's role was in the tree
 
     @property
     def late(self) -> bool:
@@ -115,6 +127,12 @@ class Cluster:
     stratum: str = ""                               # the stack within its arm (the front end), where runs.yaml gives one
     uses: dict = field(default_factory=dict)        # class -> the member sets its changes bound, in order (row 16)
     members: dict = field(default_factory=dict)     # class -> its members (methods and fields) at its last reading
+    # PLAN.md §11 row 31 (``convention``): whether the tables carry the raw declarations (MEASURE_VERSION 9),
+    # the new-lines placements counted by kind, and each class born into a role that already had a class
+    # with code of the same kind (reading b)
+    declared: bool = False
+    kind_counts: dict = field(default_factory=dict)
+    seconds: list = field(default_factory=list)
 
     def training(self) -> "Cluster":
         """The cluster up to the split: its choices before split_cp."""
@@ -160,6 +178,8 @@ _ROW_FIELDS = ["size", "methods", "largest_share", "s1_long", "s2_stuck", "s3_ju
                "private_members", "state_links", "link_weight", "ck_cbo", "ck_wmc", "ck_rfc",
                "ck_lcom_star", "ck_tcc", "ck_fanin", "ck_fanout"]
 _PMD = ("", "True", "False")
+#: The raw declarations of a class (PLAN.md §11 row 31; measure.DECLARATIONS), read only when present
+_DECL_FIELDS = ("decl", "annotations", "supers", "method_decls")
 
 
 class _ClassTable:
@@ -176,15 +196,23 @@ class _ClassTable:
         self.row_cls: list[str] = []
         self.by_cls: dict[str, list[int]] = {}
         self.order: list[int] = []
+        # the raw declarations (row 31): per row an index into the distinct tuples, as a long history
+        # repeats a class's declarations over many intervals
+        self.decl_idx = array("i")
+        self.decl_vals: list[tuple[str, ...]] = []
+        self.declared = False
         if not path.exists() or path.stat().st_size == 0:
             return
         index: dict[str, str] = {}
+        decl_at: dict[tuple, int] = {}
         with path.open(newline="") as f:
             reader = csv.reader(f)
             header = next(reader)
             at = {name: i for i, name in enumerate(header)}
             cls_i, from_i, to_i = at["cls"], at["cp_from"], at["cp_to"]
             god_i, data_i = at["pmd_god_class"], at["pmd_data_class"]
+            self.declared = all(f in at for f in _DECL_FIELDS)
+            decl_i = [at[f] for f in _DECL_FIELDS] if self.declared else []
             for row in reader:
                 cls = index.setdefault(row[cls_i], row[cls_i])
                 i = len(self.cp_from)
@@ -198,6 +226,10 @@ class _ClassTable:
                 g, d = row[god_i], row[data_i]
                 self.pmd_god.append(1 if g == "True" else 2 if g == "False" else 0)
                 self.pmd_data.append(1 if d == "True" else 2 if d == "False" else 0)
+                if decl_i:
+                    t = tuple(row[j] for j in decl_i)
+                    self.decl_idx.append(decl_at.setdefault(t, len(decl_at)))
+        self.decl_vals = [t for t, _ in sorted(decl_at.items(), key=lambda kv: kv[1])]
         self.order = sorted(range(len(self.cp_from)), key=self.cp_from.__getitem__)
         for v in self.by_cls.values():
             v.sort(key=self.cp_from.__getitem__)
@@ -238,6 +270,66 @@ class _Row:
         return default if col is None else col[self.i]
 
 
+# ---- convention: role, kind and kin (PLAN.md §11 row 31) ----
+
+#: Annotations that mark no role or kind, dropped before role and kind are formed (the instrument
+#: records every annotation as declared). runs.yaml ``model: convention_ignore`` overrides it.
+CONVENTION_IGNORE = ("Override", "Deprecated", "SuppressWarnings", "SafeVarargs", "FunctionalInterface",
+                     "Nullable", "NonNull", "NotNull", "Nonnull", "CheckForNull")
+
+
+@dataclass(frozen=True)
+class Convention:
+    """How role and kind are formed from the raw declarations (row 31): the annotations dropped first,
+    the classes of a chain or history a role needs not to be pooled into ``other``, and whether the
+    kind of new code reads its method's parameters' annotations too (on: the row's definition, as
+    amended; off: the method's own annotations alone, the reading beside it)."""
+    ignore: frozenset = frozenset(CONVENTION_IGNORE)
+    min_role_classes: int = 5
+    kind_params: bool = True
+
+
+def convention_of(settings: dict) -> Convention:
+    ig = settings.get("convention_ignore")
+    return Convention(frozenset(CONVENTION_IGNORE if ig is None else ig),
+                      int(settings.get("convention_min_role_classes", 5)),
+                      bool(settings.get("convention_kind_params", True)))
+
+
+def role_of(decl: str, annotations: str, supers: str, conv: Convention) -> str:
+    """A class's role (row 31): its kind of declaration, its own annotations (those marking no role
+    dropped) and the types it extends or implements. A plain class declaring neither is ``none``; an
+    interface, enum, record or abstract class declaring neither is its kind of declaration alone."""
+    a = sorted(set(str(annotations or "").split()) - conv.ignore)
+    sp = sorted(set(str(supers or "").split()))
+    d = decl or "class"
+    if not a and not sp:
+        return "none" if d == "class" else d
+    return f"{d}@{'+'.join(a)}:{'+'.join(sp)}"
+
+
+def kind_of(annotations, param_annotations, conv: Convention) -> str:
+    """The kind of new code (row 31, as amended): the annotations of the method that receives it and of
+    its parameters (after ``|``), ``plain`` if there are none; without ``kind_params``, the method's
+    own annotations alone (the reading beside it)."""
+    a = sorted(set(annotations or ()) - conv.ignore)
+    pa = sorted(set(param_annotations or ()) - conv.ignore) if conv.kind_params else []
+    if not a and not pa:
+        return "plain"
+    return "+".join(a) + ("|" + "+".join(pa) if conv.kind_params else "")
+
+
+def method_kinds(method_decls: str, conv: Convention) -> dict[str, int]:
+    """A class's methods counted by kind, from measure.declarations' ``token=count;...``."""
+    out: dict[str, int] = {}
+    for tok in filter(None, str(method_decls or "").split(";")):
+        t, n = tok.rsplit("=", 1)
+        a, _, pa = t.partition("|")
+        k = kind_of(a.split("+") if a else [], pa.split("+") if pa else [], conv)
+        out[k] = out.get(k, 0) + int(n)
+    return out
+
+
 def simple(key: str) -> str:
     return key.rsplit("/", 1)[-1].split(".")[-1]
 
@@ -259,7 +351,7 @@ def load_relevance(stream: str | None) -> dict[str, set[str]]:
 
 def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", relevance=None,
                  alt_sample: int | None = None, rng: np.random.Generator | None = None,
-                 split: float | None = None) -> Cluster | None:
+                 split: float | None = None, convention: Convention | None = None) -> Cluster | None:
     units = {int(u["cp"]): u for u in _read(d / "units.csv")}
     if not units:
         return None
@@ -282,6 +374,25 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
         kind_end[r["cls"]] = r.get("kind") or ""
     for v in list(sinew_at.values()) + list(changes_at.values()):
         v.sort()
+    # role and kin (PLAN.md §11 row 31): only with ``convention`` and tables that carry the declarations
+    conv = convention if convention is not None and ct.declared else None
+    if conv is not None:
+        raw_role = [role_of(t[0], t[1], t[2], conv) for t in ct.decl_vals]
+        held_kinds = [method_kinds(t[3], conv) for t in ct.decl_vals]
+        # the reading beside it (row 31): the kind with kind_params flipped, for kin alone
+        conv_b = Convention(conv.ignore, conv.min_role_classes, not conv.kind_params)
+        held_b = [method_kinds(t[3], conv_b) for t in ct.decl_vals]
+        holders: dict[str, int] = {}
+        for idxs in rows_of.values():
+            for r in {raw_role[ct.decl_idx[i]] for i in idxs}:
+                holders[r] = holders.get(r, 0) + 1
+        pooled = [r if holders.get(r, 0) >= conv.min_role_classes else "other" for r in raw_role]
+        role_at = lambda i: pooled[ct.decl_idx[i]]
+        kinds_at = lambda i: held_kinds[ct.decl_idx[i]]
+    kind_counts: dict[str, int] = {}
+    seconds: list[dict] = []
+    seen_in_tree: set[str] = set()
+    first_tree = True
 
     def as_of(series: dict[str, list[tuple[int, int]]], cls: str, cp: int) -> int:
         v = 0
@@ -324,6 +435,26 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
             if r is not None and r.i == i:
                 del active[cls]
         cands = active
+        if conv is not None:
+            by_role: dict[str, list[str]] = {}
+            for n, r in active.items():
+                by_role.setdefault(role_at(r.i), []).append(n)
+            # reading b: a class first in the tree here, born into a role that already had a class with
+            # code of the same kind (the classes of the first tree read are not births)
+            for n in sorted(set(active) - seen_in_tree):
+                if first_tree:
+                    break
+                ro = role_at(active[n].i)
+                mine = {k for k, v in kinds_at(active[n].i).items() if v > 0}
+                if ro == "other" or not mine:
+                    continue
+                older = [o for o in sorted(by_role.get(ro, [])) if o in seen_in_tree
+                         and mine & {k for k, v in kinds_at(active[o].i).items() if v > 0}]
+                if older:
+                    shared = mine & {k for o in older for k, v in kinds_at(active[o].i).items() if v > 0}
+                    seconds.append({"cls": n, "cp": cp, "role": ro, "kinds": sorted(shared), "older": older})
+            seen_in_tree.update(active)
+            first_tree = False
         if cp == start_cp:
             start_sizes = {n: _num(r.get("size")) for n, r in active.items()}
         rows = by_cp[cp]
@@ -344,7 +475,14 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
         chosen: dict[str, dict] = {}
         for p in rows:
             if _bool(p[rule]):
-                c = chosen.setdefault(p["cls"], {"forced": False, "necessity": False, "handed": False, "lines": 0})
+                c = chosen.setdefault(p["cls"], {"forced": False, "necessity": False, "handed": False, "lines": 0,
+                                                 "kinds": set(), "kinds_b": set()})
+                if conv is not None:
+                    ma, pa = str(p.get("method_annotations") or "").split(), str(p.get("param_annotations") or "").split()
+                    k = kind_of(ma, pa, conv)
+                    c["kinds"].add(k)
+                    c["kinds_b"].add(kind_of(ma, pa, conv_b))
+                    kind_counts[k] = kind_counts.get(k, 0) + 1
                 c["forced"] = c["forced"] or _bool(p["forced"])
                 c["necessity"] = c["necessity"] or _bool(p.get("forced_necessity"))
                 c["handed"] = c["handed"] or _num(p.get("params_injected")) > 0
@@ -371,6 +509,16 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
         # A class receives new lines at most once a unit, so a unit's choices into existing classes are
         # one set drawn without repeats; its likelihood sums over the orders it could have been drawn in
         # (fitting.clogit). Every choice of the unit carries the same candidates.
+        if conv is not None:
+            unit_kinds = {k for c in chosen.values() for k in c["kinds"]}
+            roles_all = [role_at(cands[n].i) for n in names]
+            kin_all = np.array([sum(kinds_at(cands[n].i).get(k, 0) for k in unit_kinds) for n in names], float)
+            unit_b = {k for c in chosen.values() for k in c["kinds_b"]}
+            kin_b = np.array([sum(held_b[ct.decl_idx[cands[n].i]].get(k, 0) for k in unit_b) for n in names], float)
+            role_n: dict[str, int] = {}
+            for r in roles_all:
+                role_n[r] = role_n.get(r, 0) + 1
+            pos = {n: i for i, n in enumerate(names)}
         idx = list(range(len(names)))
         if alt_sample and len(names) > alt_sample + len(chosen) and rng is not None:
             others = [i for i in idx if names[i] not in chosen]
@@ -390,6 +538,13 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
                 labelled=labelled, forced_necessity=info["necessity"], handed=info["handed"],
                 cand=[names[i] for i in idx],
                 feats={k: v[idx].astype(np.float32) for k, v in base.items()}))
+            if conv is not None:
+                ch = choices[-1]
+                ch.roles = [roles_all[i] for i in idx]
+                ch.kin = kin_all[idx].astype(np.float32)
+                ch.kin_beside = kin_b[idx].astype(np.float32)
+                ch.kinds = frozenset(info["kinds"])
+                ch.rival = not born and role_n.get(roles_all[pos[c]], 0) >= 2
         for c in chosen:
             mass[c] = mass.get(c, 0) + 1
         pb = placed_by.setdefault(cp, {})
@@ -428,7 +583,7 @@ def load_cluster(d: Path, arm: str, *, lag: int = 1, rule: str = "new_lines", re
     return Cluster(str(d), arm, last, choices, sinew_end, sinew_at, start, added, units, split_cp=split_cp,
                    snapshot=snapshot, series=series, edits_at=edits_at, size_end=size_end, kind_end=kind_end,
                    births=births, methods=methods, touched=touched, breakups=breakups, god_end=god_end,
-                   uses=uses, members=members)
+                   uses=uses, members=members, declared=conv is not None, kind_counts=kind_counts, seconds=seconds)
 
 
 def load_dataset(ds: dict, settings: dict, relevance: dict | None = None, seed: int = 0) -> dict[str, list[Cluster]]:
@@ -441,7 +596,7 @@ def load_dataset(ds: dict, settings: dict, relevance: dict | None = None, seed: 
         arm = "history" if history else d.name.split("-")[0]
         c = load_cluster(d, arm, lag=int(settings.get("sinew_lag", 1)), rule=settings.get("new_lines_rule", "new_lines"),
                          relevance=relevance, alt_sample=settings.get("alt_sample") if history else None, rng=rng,
-                         split=float(settings.get("forecast_split", 0.6)))
+                         split=float(settings.get("forecast_split", 0.6)), convention=convention_of(settings))
         if c is not None and c.choices:
             # a chain's directory is <arm>-chain<n>, or <arm>-<front end>-chain<n> where the data set
             # crosses the forms with front ends (measure.chain_dir)

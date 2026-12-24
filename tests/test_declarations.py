@@ -112,6 +112,10 @@ def test_the_places_pass_reads_each_class_and_method_declarations(tmp_path):
     assert c["method_decls"] == "GetMapping|PathVariable=1;GetMapping|PathVariable+RequestParam=1;Override|=1"
     f = decls[measure.class_key("src/p/BuildOwnersPet.java", "BuildOwnersPet")]
     assert (f["annotations"], f["supers"], f["method_decls"]) == ("", "", "|Val=1")
+    # row 31 as amended: the function's kind is {Val}, read from its parameter (the method carries none)
+    from placement_choice.model.data import Convention, method_kinds
+    assert method_kinds(f["method_decls"], Convention()) == {"|Val": 1}
+    assert method_kinds(c["method_decls"], Convention())["plain"] == 1        # toString: @Override only
     kinds = {k.split("/")[-1]: v["decl"] for k, v in decls.items()}
     assert kinds["Api"] == "interface" and kinds["Base"] == "abstract"
     assert kinds["Colour"] == "enum" and kinds["Point"] == "record"
